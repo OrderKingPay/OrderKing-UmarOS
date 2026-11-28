@@ -548,7 +548,7 @@ export const saveAddon = createServerFn({ method: "POST" })
     });
   });
 
-export const listPublicCatalog = createServerFn({ method: "GET" }).handler(async () => {
+export async function fetchPublicCatalog() {
   const { getSql } = await import("@/lib/db");
   const sql = await getSql();
   const rows = await sql<{
@@ -568,8 +568,12 @@ export const listPublicCatalog = createServerFn({ method: "GET" }).handler(async
     order by display_name
   `;
   return {
-    apiVersion: "v1",
+    apiVersion: "v1" as const,
     restaurants: rows,
-    note: "Only verified real kitchens. Simulated kitchens are excluded.",
+    note: "Only verified real kitchens.",
   };
+}
+
+export const listPublicCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchPublicCatalog();
 });
