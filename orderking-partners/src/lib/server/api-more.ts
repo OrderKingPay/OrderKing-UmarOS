@@ -791,9 +791,25 @@ export const getKingAiNotificationConfig = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     return withVendor(context.userId, data.restaurantId, "notifications.view", async (sql, ctx) => {
       const key = `notif_config:${ctx.restaurantId}`;
-      const rows = await sql<{ key: string; value_json: string }>`
-        select key, value_json from platform_settings where key = ${key} limit 1
-      `;
+      let rawConfigValue: unknown = null;
+      try {
+        const rows = await sql<{ key: string; value_json: unknown }>`
+          select key, value_json from platform_settings where key = ${key} limit 1
+        `;
+        rawConfigValue = rows[0]?.value_json ?? null;
+      } catch {
+        // Shared HDmaster DB uses org_id/settings_json on platform_settings and key/value_json on app_configurations
+      }
+      if (rawConfigValue == null) {
+        try {
+          const appRows = await sql<{ key: string; value_json: unknown }>`
+            select key, value_json from app_configurations where key = ${key} limit 1
+          `;
+          rawConfigValue = appRows[0]?.value_json ?? null;
+        } catch {
+          // ignore
+        }
+      }
       const rest = await sql<{ phone: string; email: string; display_name: string }>`
         select phone, email, display_name from restaurants where id = ${ctx.restaurantId} limit 1
       `;
@@ -801,9 +817,12 @@ export const getKingAiNotificationConfig = createServerFn({ method: "GET" })
       const fallbackEmail = rest[0]?.email ?? "";
 
       let saved: Partial<KingAiNotificationSettings> = {};
-      if (rows[0]?.value_json) {
+      if (rawConfigValue) {
         try {
-          saved = JSON.parse(rows[0].value_json);
+          saved =
+            typeof rawConfigValue === "string"
+              ? JSON.parse(rawConfigValue)
+              : (rawConfigValue as Partial<KingAiNotificationSettings>);
         } catch {
           // ignore
         }
@@ -852,11 +871,24 @@ export const updateKingAiNotificationConfig = createServerFn({ method: "POST" })
     return withVendor(context.userId, data.restaurantId, "settings.view", async (sql, ctx) => {
       const key = `notif_config:${ctx.restaurantId}`;
       const json = JSON.stringify(data.config);
-      await sql`
-        insert into platform_settings (key, value_json, updated_at)
-        values (${key}, ${json}, now())
-        on conflict (key) do update set value_json = excluded.value_json, updated_at = now()
-      `;
+      let persisted = false;
+      try {
+        await sql`
+          insert into platform_settings (key, value_json, updated_at)
+          values (${key}, ${json}, now())
+          on conflict (key) do update set value_json = excluded.value_json, updated_at = now()
+        `;
+        persisted = true;
+      } catch {
+        // Shared HDmaster DB stores keyed governance/channel configs in app_configurations
+      }
+      if (!persisted) {
+        await sql`
+          insert into app_configurations (key, value_json, category, description, updated_at)
+          values (${key}, ${json}::jsonb, 'notifications', 'Partner notification channel configuration', now())
+          on conflict (key) do update set value_json = excluded.value_json, updated_at = now()
+        `;
+      }
       await writeAudit(sql, {
         restaurantId: ctx.restaurantId,
         actorUserId: context.userId,
