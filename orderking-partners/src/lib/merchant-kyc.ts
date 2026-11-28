@@ -482,24 +482,24 @@ export interface BankBranchDetails {
   rtgsSupported: boolean;
 }
 
-export const KNOWN_INDIAN_BANKS: Record<string, { name: string; defaultBranch: string; defaultCity: string; defaultState: string }> = {
-  HDFC: { name: "HDFC Bank Ltd", defaultBranch: "Indiranagar 100ft Road Branch", defaultCity: "Bengaluru", defaultState: "Karnataka" },
-  SBIN: { name: "State Bank of India", defaultBranch: "Corporate Center / Main Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  ICIC: { name: "ICICI Bank Ltd", defaultBranch: "Bandra Kurla Complex Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  UTIB: { name: "Axis Bank Ltd", defaultBranch: "MG Road Main Branch", defaultCity: "Bengaluru", defaultState: "Karnataka" },
-  KKBK: { name: "Kotak Mahindra Bank", defaultBranch: "Nariman Point Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  PUNB: { name: "Punjab National Bank", defaultBranch: "Connaught Place Branch", defaultCity: "New Delhi", defaultState: "Delhi" },
-  BARB: { name: "Bank of Baroda", defaultBranch: "Mandvi Branch", defaultCity: "Vadodara", defaultState: "Gujarat" },
-  CNRB: { name: "Canara Bank", defaultBranch: "Town Hall Branch", defaultCity: "Bengaluru", defaultState: "Karnataka" },
-  YESB: { name: "Yes Bank Ltd", defaultBranch: "Nehru Centre Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  IDIB: { name: "Indian Bank", defaultBranch: "Rajaji Salai Main Branch", defaultCity: "Chennai", defaultState: "Tamil Nadu" },
-  UBIN: { name: "Union Bank of India", defaultBranch: "Fort Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  INDB: { name: "IndusInd Bank", defaultBranch: "Barakhamba Road Branch", defaultCity: "New Delhi", defaultState: "Delhi" },
-  IDFB: { name: "IDFC First Bank", defaultBranch: "Bandra West Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  FDRL: { name: "Federal Bank", defaultBranch: "Aluva Main Branch", defaultCity: "Kochi", defaultState: "Kerala" },
-  RBLN: { name: "RBL Bank Ltd", defaultBranch: "Lower Parel Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  SCBL: { name: "Standard Chartered Bank", defaultBranch: "Crescent Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
-  HSBC: { name: "HSBC Bank India", defaultBranch: "Fort Branch", defaultCity: "Mumbai", defaultState: "Maharashtra" },
+export const KNOWN_INDIAN_BANKS: Record<string, { name: string }> = {
+  HDFC: { name: "HDFC Bank Ltd" },
+  SBIN: { name: "State Bank of India" },
+  ICIC: { name: "ICICI Bank Ltd" },
+  UTIB: { name: "Axis Bank Ltd" },
+  KKBK: { name: "Kotak Mahindra Bank" },
+  PUNB: { name: "Punjab National Bank" },
+  BARB: { name: "Bank of Baroda" },
+  CNRB: { name: "Canara Bank" },
+  YESB: { name: "Yes Bank Ltd" },
+  IDIB: { name: "Indian Bank" },
+  UBIN: { name: "Union Bank of India" },
+  INDB: { name: "IndusInd Bank" },
+  IDFB: { name: "IDFC First Bank" },
+  FDRL: { name: "Federal Bank" },
+  RBLN: { name: "RBL Bank Ltd" },
+  SCBL: { name: "Standard Chartered Bank" },
+  HSBC: { name: "HSBC Bank India" },
 };
 
 /**
@@ -512,30 +512,13 @@ export function lookupIfscDetails(ifsc: string | null | undefined): BankBranchDe
   const branchCode = clean.slice(5);
 
   const bank = KNOWN_INDIAN_BANKS[bankCode];
-  if (bank) {
-    const branchName = branchCode === "000000" || branchCode === "000001" || branchCode === "000123" || branchCode === "002049"
-      ? bank.defaultBranch
-      : `${bank.defaultBranch.replace(/ Branch$/, "")} (Code: ${branchCode})`;
-
-    return {
-      bankCode,
-      bankName: bank.name,
-      branchName,
-      city: bank.defaultCity,
-      state: bank.defaultState,
-      ifsc: clean,
-      micr: `560${branchCode.slice(0, 3)}012`,
-      neftSupported: true,
-      impsSupported: true,
-      rtgsSupported: true,
-    };
-  }
+  const bankName = bank ? bank.name : `${bankCode} Scheduled Commercial Bank`;
 
   return {
     bankCode,
-    bankName: `${bankCode} Scheduled Commercial Bank`,
-    branchName: `Core Branch #${branchCode}`,
-    city: "Metropolitan Banking Area",
+    bankName,
+    branchName: `Branch (Code: ${branchCode})`,
+    city: "India",
     state: "India",
     ifsc: clean,
     neftSupported: true,

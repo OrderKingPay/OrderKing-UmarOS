@@ -12,7 +12,7 @@ interface InStoreMarketingKitProps {
 }
 
 export function InStoreMarketingKit({
-  restaurantId = "default-outlet",
+  restaurantId = "",
   restaurantName = "Your Restaurant Kitchen",
 }: InStoreMarketingKitProps) {
   const commissionTokens = useCommissionTokens();
@@ -29,9 +29,15 @@ export function InStoreMarketingKit({
 
   const printAreaRef = useRef<HTMLDivElement>(null);
 
-  const customerOrderUrl = `https://orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(String(tableNumber ?? ""))}&promo=DINEIN${discountPercent}`;
+  const customerOrderUrl = restaurantId
+    ? `https://orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(String(tableNumber ?? ""))}&promo=DINEIN${discountPercent}`
+    : "";
 
   const handleCopyLink = () => {
+    if (!customerOrderUrl) {
+      toast.error("Register or select an outlet first to generate its Table QR URL.");
+      return;
+    }
     navigator.clipboard.writeText(customerOrderUrl);
     setCopied(true);
     toast.success("Customer Table Ordering Link copied!");
@@ -52,7 +58,7 @@ export function InStoreMarketingKit({
       <Card className="border border-emerald-200 bg-emerald-50/70 p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="size-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-700">
               <QrCode className="size-5" />
             </div>
             <div>
@@ -99,11 +105,11 @@ export function InStoreMarketingKit({
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
             <span className="text-[10px] font-mono text-gray-500 uppercase">Guest Engagement</span>
             <div className="font-bold text-amber-700 mt-0.5 text-sm">Direct Digital Dining</div>
-            <p className="text-[10px] text-gray-500">Diners view live outlet menu and order seamlessly</p>
+            <p className="text-[10px] text-gray-500">Diners view live outlet menu and order directly from phone</p>
           </div>
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
             <span className="text-[10px] font-mono text-gray-500 uppercase">Table Service Velocity</span>
-            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Instant KDS &amp; KOT Print</div>
+            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Direct KDS &amp; KOT Print</div>
             <p className="text-[10px] text-gray-500">Orders route straight to kitchen stations</p>
           </div>
         </div>
@@ -206,7 +212,7 @@ export function InStoreMarketingKit({
                   "Direct Digital Ordering",
                   "Complimentary Welcome Drink",
                   "Chef's Special Tasting Portion",
-                  "Instant Table Discount",
+                  "Table Discount",
                 ].map((c) => (
                   <button
                     key={c}
@@ -266,17 +272,17 @@ export function InStoreMarketingKit({
         {/* Live Print Preview Card (Wired for window.print) */}
         <div className="lg:col-span-2">
           <Card className="border-gray-200 bg-gray-50 p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+            <div className="flex items-center gap-2 border-b border-gray-200 pb-3 justify-between">
               <div>
-                <h4 className="font-semibold text-sm text-white">2. Live Print Preview</h4>
+                <h4 className="font-semibold text-sm text-gray-900">2. Live Print Preview</h4>
                 <p className="text-xs text-gray-500">
                   {isBatchMode
                     ? `Showing ${tableList.length} Table Cards for Batch Print`
-                    : "Actual look of your branded in-store customer collateral"}
+                    : "Actual look of your printable in-store table card"}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono text-emerald-400 uppercase bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded">
+                <span className="text-[10px] font-mono text-emerald-800 uppercase bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                   Format: {selectedFormat.replace("_", " ").toUpperCase()}
                 </span>
                 <Button
@@ -311,7 +317,7 @@ export function InStoreMarketingKit({
                     <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
                       Official Dine-In QR Order
                     </span>
-                    <h2 className="font-display text-xl font-black text-white tracking-tight">
+                    <h2 className="font-display text-xl font-black text-gray-900 tracking-tight">
                       {restaurantName}
                     </h2>
                     <div className="inline-block rounded-lg bg-slate-100 border border-slate-200 px-3 py-0.5 text-xs font-bold font-mono text-slate-800">
@@ -319,20 +325,14 @@ export function InStoreMarketingKit({
                     </div>
                   </div>
 
-                  {/* High-Res QR Code Representation */}
-                  <div className="mx-auto w-44 h-44 rounded-2xl border-2 border-gray-900 p-2.5 bg-white flex flex-col items-center justify-center shadow-inner relative group">
-                    <div className="w-full h-full border border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center p-2 bg-slate-50">
-                      <QrCode className="size-28 text-gray-900" />
-                      <span className="text-[9px] font-mono font-bold text-slate-600 mt-1">
-                        SCAN WITH CAMERA / UPI
-                      </span>
-                    </div>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 bg-white/95 rounded-2xl transition text-xs font-bold text-emerald-700 p-2">
-                      <span>OrderKing Pay Engine</span>
-                      <span className="text-[9px] font-mono text-slate-500 font-normal mt-0.5">
-                        table={tableName}
-                      </span>
-                    </div>
+                  {/* Direct Table Order Card Link */}
+                  <div className="mx-auto w-full max-w-[240px] rounded-2xl border-2 border-gray-900 p-3 bg-white flex flex-col items-center justify-center shadow-inner gap-1.5">
+                    <QrCode className="size-20 text-gray-900" />
+                    <span className="text-[10px] font-mono font-bold text-slate-700 break-all">
+                      {restaurantId
+                        ? `orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(tableName)}`
+                        : "Select outlet to generate table ordering link"}
+                    </span>
                   </div>
 
                   {/* Promo & Cashback Callout */}

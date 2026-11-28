@@ -411,7 +411,7 @@ export function OrderKingSparkModal({
     const sparkMsg: ChatMessage = {
       id: `spark-stockout-${Date.now()}`,
       sender: "spark",
-      text: "Select any dish below to instantly mark it as Sold Out (86) or restore it to Available stock. Active on customer apps in real time.",
+      text: "Select any dish below to mark it as Sold Out (86) or restore it to Available stock. Active on customer apps in real time.",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       actionCardType: "STOCKOUT",
     };

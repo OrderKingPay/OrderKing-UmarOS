@@ -262,7 +262,7 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-gray-900 font-sans flex flex-col justify-between selection:bg-red-500 selection:text-white">
-      {/* 1. Header (Zomato for Business Standard) */}
+      {/* 1. Header (Restaurant Partner Portal) */}
       <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/login" className="flex items-center gap-3 group">
@@ -311,7 +311,7 @@ export function LoginPage() {
         </div>
       </header>
 
-      {/* 2. Main Login Card (Focused, Centered, Native Zomato Partner Experience) */}
+      {/* 2. Main Login Card (Focused, Centered, Restaurant Partner Experience) */}
       <main className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6">
         <div className="w-full max-w-[440px]">
           <div className="rounded-3xl border border-gray-200 bg-white p-7 sm:p-9 shadow-lg">

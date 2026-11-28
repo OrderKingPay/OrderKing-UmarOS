@@ -31,7 +31,7 @@ export const en = {
     title: "Restaurant Onboarding & Kitchen Operations",
     body: "Order King partner platform for real-time kitchen order dispatch, live menu management, and direct daily bank settlements.",
     cta: "Register Restaurant",
-    forOwners: "Dedicated portal for restaurant partners. Live orders, instant menu availability, kitchen display, and verified bank payouts.",
+    forOwners: "Dedicated portal for restaurant partners. Live orders, real-time menu availability, kitchen display, and verified bank payouts.",
   },
   nav: {
     home: "Home",
@@ -201,7 +201,7 @@ export const en = {
     title: "Guest Reviews & Feedback",
     respond: "Send Chef Response",
     empty: "No guest reviews yet.",
-    cannotDelete: "Guest reviews reflect authentic culinary feedback and cannot be deleted or modified.",
+    cannotDelete: "Guest reviews reflect authentic customer feedback and cannot be deleted or modified.",
   },
   assistant: {
     title: "King AI Assistant",

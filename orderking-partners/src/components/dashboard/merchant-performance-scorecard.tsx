@@ -131,6 +131,8 @@ export interface MerchantPerformanceScorecardProps {
 }
 
 export function MerchantPerformanceScorecard({ data, className }: MerchantPerformanceScorecardProps) {
+  const hasOrders = (data?.totalOrders ?? 0) > 0;
+  const hasRealPrep = hasOrders && data?.avgPrepMinutes != null && data.avgPrepMinutes > 0;
   const scorecard = calculateMerchantScorecard({
     totalOrders: data?.totalOrders ?? 0,
     acceptedOrders: data?.acceptedOrders ?? 0,
@@ -178,10 +180,10 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
             )}
           >
             {scorecard.overallHealthScore >= 90
-              ? "PLATINUM TIER"
+              ? "OPTIMAL HEALTH"
               : scorecard.overallHealthScore >= 75
-              ? "STANDARD TIER"
-              : "AT RISK"}
+              ? "GOOD HEALTH"
+              : "ACTION REQUIRED"}
           </div>
         </div>
       </div>
@@ -202,7 +204,7 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
               )}
             </div>
             <div className="text-2xl font-black text-gray-900 mt-1 tabular font-display">
-              {scorecard.acceptanceRatePct}%
+              {hasOrders ? `${scorecard.acceptanceRatePct}%` : "—"}
             </div>
             <div className="text-[11px] text-gray-500">
               Target: <span className="font-bold text-gray-800">&gt;= 98.0%</span>
@@ -212,14 +214,18 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
             <span
               className={cn(
                 "font-bold",
-                scorecard.acceptanceStatus === "OPTIMAL"
+                !hasOrders
+                  ? "text-gray-500"
+                  : scorecard.acceptanceStatus === "OPTIMAL"
                   ? "text-emerald-700"
                   : scorecard.acceptanceStatus === "ATTENTION"
                   ? "text-amber-700"
                   : "text-rose-700 font-black animate-pulse"
               )}
             >
-              {scorecard.acceptanceStatus === "OPTIMAL"
+              {!hasOrders
+                ? "Awaiting first orders"
+                : scorecard.acceptanceStatus === "OPTIMAL"
                 ? "Optimal (No Auto-Rejection)"
                 : scorecard.acceptanceStatus === "ATTENTION"
                 ? "Attention (<98% Target)"
@@ -244,10 +250,10 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
             <div
               className={cn(
                 "text-2xl font-black mt-1 tabular font-display",
-                scorecard.cancellationStatus === "WARNING" ? "text-rose-600" : "text-gray-900"
+                hasOrders && scorecard.cancellationStatus === "WARNING" ? "text-rose-600" : "text-gray-900"
               )}
             >
-              {scorecard.cancellationRatePct}%
+              {hasOrders ? `${scorecard.cancellationRatePct}%` : "—"}
             </div>
             <div className="text-[11px] text-gray-500">
               Target: <span className="font-bold text-gray-800">&lt; 0.5%</span> (SLA max 1.0%)
@@ -257,14 +263,18 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
             <span
               className={cn(
                 "font-bold",
-                scorecard.cancellationStatus === "EXCELLENT"
+                !hasOrders
+                  ? "text-gray-500"
+                  : scorecard.cancellationStatus === "EXCELLENT"
                   ? "text-emerald-700"
                   : scorecard.cancellationStatus === "ACCEPTABLE"
                   ? "text-amber-700"
                   : "text-rose-700 font-black"
               )}
             >
-              {scorecard.cancellationStatus === "EXCELLENT"
+              {!hasOrders
+                ? "Awaiting first orders"
+                : scorecard.cancellationStatus === "EXCELLENT"
                 ? "Excellent (No Fault Fees)"
                 : scorecard.cancellationStatus === "ACCEPTABLE"
                 ? "Acceptable (<1.0%)"
@@ -281,7 +291,13 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
               <Clock3 className="size-4 text-emerald-600" />
             </div>
             <div className="text-2xl font-black text-gray-900 mt-1 tabular font-display">
-              {scorecard.avgPrepMinutes} <span className="text-xs font-normal text-gray-500">mins</span>
+              {hasRealPrep ? (
+                <>
+                  {scorecard.avgPrepMinutes} <span className="text-xs font-normal text-gray-500">mins</span>
+                </>
+              ) : (
+                "—"
+              )}
             </div>
             <div className="text-[11px] text-gray-500">
               Target: <span className="font-bold text-gray-800">&lt;= 15 mins</span> (Delay &gt; 25m)
@@ -291,14 +307,18 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
             <span
               className={cn(
                 "font-bold",
-                scorecard.prepTimeStatus === "FAST"
+                !hasRealPrep
+                  ? "text-gray-500"
+                  : scorecard.prepTimeStatus === "FAST"
                   ? "text-emerald-700"
                   : scorecard.prepTimeStatus === "NORMAL"
                   ? "text-gray-700"
                   : "text-rose-700 font-black"
               )}
             >
-              {scorecard.prepTimeStatus === "FAST"
+              {!hasRealPrep
+                ? "Awaiting completed orders"
+                : scorecard.prepTimeStatus === "FAST"
                 ? "Fast Prep (Rider Ready)"
                 : scorecard.prepTimeStatus === "NORMAL"
                 ? "Standard Pacing"
@@ -327,7 +347,7 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
               )}
             </div>
             <div className="text-[11px] text-gray-500">
-              Target: <span className="font-bold text-gray-800">4.5+ Top Rated</span>
+              Target: <span className="font-bold text-gray-800">&gt;= 4.5</span>
             </div>
           </div>
           <div className="pt-2 border-t border-gray-200/60 flex items-center justify-between text-[11px]">
@@ -342,9 +362,9 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
               )}
             >
               {scorecard.rating === 0
-                ? "Awaiting verified diner reviews"
+                ? "Awaiting customer reviews"
                 : scorecard.ratingStatus === "TOP_RATED"
-                ? "Top Rated Outlet"
+                ? "High Rating (>= 4.5)"
                 : scorecard.ratingStatus === "GOOD"
                 ? "Good Standing"
                 : "Needs Quality Attention"}
@@ -361,7 +381,7 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
             <span className="font-bold text-gray-900">Priority Listing Eligibility: </span>
             <span className="text-gray-600">
               {scorecard.isEligibleForPromotedPlacement
-                ? "Your outlet meets all operational SLAs for Top Partner priority listing in customer search results."
+                ? "Your outlet meets operational SLAs for top search placement."
                 : "Maintain Acceptance >= 98%, Cancellation < 0.5%, and Rating >= 4.5 to qualify for priority listing."}
             </span>
           </div>
@@ -375,7 +395,7 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
                 : "bg-gray-100 text-gray-600 border-gray-300"
             )}
           >
-            {scorecard.isEligibleForPromotedPlacement ? "PRIORITY LISTING ELIGIBLE" : "STANDARD LISTING"}
+            {scorecard.isEligibleForPromotedPlacement ? "PROMOTED ELIGIBLE" : "STANDARD LISTING"}
           </span>
         </div>
       </div>

@@ -174,7 +174,7 @@ export function OutletStatusPill({ restaurantId, restaurantName: _restaurantName
           </div>
 
           <p className="text-[11px] text-gray-500 px-1">
-            Switching status updates customer apps instantly and pauses incoming tickets.
+            Switching status updates customer apps in real time and pauses incoming tickets.
           </p>
 
           <div className="space-y-1.5 pt-1">

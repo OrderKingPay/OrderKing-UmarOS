@@ -87,7 +87,7 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
     subtitle: "Anti-spill lock containers, vented fried boxes & tamper-evident seals",
     badge: "Zero-Spill Standard",
     summary:
-      "Transit vibrations on two-wheelers cause 82% of customer packaging complaints. Follow strict sealing protocols to eliminate merchant liability in transit disputes.",
+      "Transit vibrations on two-wheelers are the primary cause of customer packaging complaints. Follow strict container and sealing protocols to prevent leaks during delivery.",
     slaTarget: "100% Sealed & Vented",
     keyMetric: "< 0.2% Spill Rate",
     steps: [
@@ -112,7 +112,7 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
         instruction:
           "Place tamper-evident cross tape over the bag handles or box folds. The seal must display a visible 'VOID' or torn pattern if peeled open.",
         criticalInvariant:
-          "Dispute arbitration mandates photographic proof of tamper seals. Intact seals shift 100% transit spill liability to logistics.",
+          "Dispute arbitration mandates photographic proof of tamper seals. Intact seals shift transit spill liability to logistics.",
       },
       {
         stepNumber: 4,
@@ -127,7 +127,7 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
       "Failing to seal the bag with tamper-evident tape before handing over to the rider.",
     ],
     arbitrationProtection:
-      "Orders dispatched with verified tamper seals are 100% indemnified against rider transit mishandling disputes.",
+      "Orders dispatched with verified tamper seals are protected against spill and transit damage chargebacks.",
   },
   {
     id: "sop-rider-handover-otp",
@@ -136,7 +136,7 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
     subtitle: "4-digit OTP verification, order code matching & <2 min counter turnaround",
     badge: "OTP Secure Handover",
     summary:
-      "Dispatch mistakes (handing the wrong bag or missing an addon) cost restaurants thousands in chargebacks. Enforce 4-digit OTP checks and item count confirmations.",
+      "Dispatch mistakes such as handing the wrong bag or missing an addon lead to customer complaints and refund debits. Enforce 4-digit OTP checks and item count confirmations.",
     slaTarget: "< 2 Minutes Counter Turnaround",
     keyMetric: "100% Correct Bag Handover",
     steps: [

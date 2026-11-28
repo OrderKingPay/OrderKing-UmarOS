@@ -80,54 +80,53 @@ export const ALL_INDIAN_LANGUAGES = INDIAN_LANGUAGE_CATALOG;
 const LEGAL_SECTIONS = [
   {
     id: "commercial-terms",
-    title: "1. Restaurant Partner Terms & Commercial Standards",
-    badge: "Commercial Standards",
+    title: "1. Commercial Terms & Customer Refunds",
+    badge: "Commercial Terms",
     body: [
-      "Order King Marketplace Role: Order King operates as an electronic marketplace platform under Section 79 of the Information Technology Act, 2000. The Restaurant Partner remains the master culinary creator, seller, and packager of all food and beverage creations listed on its digital storefront.",
-      "Order Acceptance & Kitchen Preparation: Upon receiving a customer order, the Restaurant Partner acknowledges acceptance within the prep window and prepares items with care within the published preparation time (Standard 20m or Rush 35m).",
-      "Menu Pricing Integrity & Packaging: Menu prices and dish packaging fees are configured directly by the Restaurant Partner in integer paise. Unexplained surcharges or off-ledger fees are strictly prohibited.",
-      "Fair Refund Attribution: Customer refunds triggered by missing items, packaging spills, or food quality issues are attributed to the Restaurant Partner ledger with a transparent reason code. Transit delays and delivery mishaps are fully protected and borne by the logistics network.",
+      "Platform Role: OrderKing provides an online marketplace platform connecting restaurants with customers and delivery riders. The restaurant prepares, packages, and prices all food items.",
+      "Order Fulfillment: The restaurant accepts orders within the prep window and prepares food within the standard (20 mins) or rush (35 mins) kitchen preparation time.",
+      "Menu Pricing: Dish prices and packaging fees are set directly by the restaurant. Prices must match in-store or approved digital rates.",
+      "Refunds & Disputes: If an item is missing or spoiled due to kitchen error, the refund is adjusted on the restaurant ledger with photographic proof. Spillages or delays during delivery transit are protected by the logistics network.",
     ],
   },
   {
     id: "privacy-dpdp",
-    title: "2. Partner Privacy & Guest Data Protection",
+    title: "2. Privacy & Customer Data Protection",
     badge: "DPDP Act, 2023",
     body: [
-      "Lawful & Respectful Data Handling: Under the Digital Personal Data Protection Act, 2023 (DPDP Act), Order King collects merchant KYC records (PAN, optional GSTIN if registered [turnover < ₹20L exempt], 14-digit FSSAI license, bank account & IFSC, authorized signatory details) solely to verify your kitchen, process fast direct bank payouts, and fulfill tax requirements.",
-      "Guest Privacy on Kitchen Tickets: Guest names, delivery notes, and masked contact numbers shared on Kitchen Order Tickets (KOT) are provided exclusively for order preparation and customer receipts. Preserving guest privacy is paramount; phone numbers may not be extracted for external promotional messaging.",
-      "Secure Record Retention: Financial ledgers, settlement batches, and tax invoices are securely archived for 8 financial years in accordance with Indian financial reporting standards.",
+      "Business Information: OrderKing collects partner KYC details (PAN, optional GSTIN, FSSAI license, bank account and IFSC) strictly to verify your outlet, process daily payouts, and fulfill statutory tax requirements.",
+      "Customer Details on Kitchen Tickets: Customer names, delivery instructions, and contact details on Kitchen Order Tickets (KOT) are provided only to prepare and pack orders. Contact numbers may not be stored or used for promotional marketing.",
+      "Record Retention: Invoices and settlement records are safely archived in accordance with Indian financial reporting laws.",
     ],
   },
   {
     id: "fssai-undertaking",
-    title: "3. FSSAI Food Safety, Hygiene & Packaging Standards",
+    title: "3. Food Safety, FSSAI License & Packaging",
     badge: "Food Safety",
     body: [
-      "14-Digit FoSCoS License: The Restaurant Partner warrants that it maintains an active, valid 14-digit FSSAI License or Registration Certificate displayed on its storefront and printed on customer receipts.",
-      "Dedicated Prep & Dietary Labeling: Kitchens maintain dedicated prep surfaces, utensils, and storage for vegetarian and non-vegetarian dishes, clearly labeling every culinary creation with the official Green (Veg) or Red (Non-Veg) symbol.",
-      "Fresh & Tamper-Evident Packaging: All delivery orders must be packed in food-grade, tamper-evident containers before handover to our delivery partners, ensuring meals arrive in pristine condition.",
+      "Valid FSSAI License: Every partner kitchen must maintain an active 14-digit FSSAI license or registration certificate.",
+      "Veg and Non-Veg Separation: Kitchens must maintain separate handling for vegetarian and non-vegetarian items, clearly marking each dish with green (Veg) or red (Non-Veg) labels.",
+      "Tamper-Evident Packaging: All food containers must be securely sealed with tamper-evident tape or seals before handing over to the delivery partner.",
     ],
   },
   {
     id: "tax-settlement-policy",
-    title: "4. Settlement Transparency & Tax Guidelines",
+    title: "4. Tax Remittance & Daily T+1 Settlements",
     badge: "Tax & Settlements",
     body: [
-      "Settlement Formula: Net Restaurant Payable = (Food Value + Packaging Charges − Restaurant Discount) − Platform Commission + Platform-Funded Promo − Refund Adjustments.",
-      "GST on Restaurant Services (Section 9(5) CGST Act, 2017): For notified restaurant dining and delivery services, 5% GST is collected from the customer and remitted directly to the Government by Order King under Section 9(5) without debiting your payout.",
-      "Tax Collected at Source (Section 52 CGST Act): Where applicable on net taxable supplies, 0.5% TCS (0.25% CGST + 0.25% SGST or 0.5% IGST) is deposited with the Government and credited to your GSTR-8 ledger.",
-      "Tax Deducted at Source (Section 194-O Income Tax Act, 1961): TDS of 0.1% under Section 194-O (10 bps) is credited directly against your registered PAN, backed by quarterly Form 16A certificates.",
+      "Settlement Formula: Net Payout = (Food Sales + Packaging - Restaurant Discounts) - Platform Commission (+18% GST) - Payment Gateway Fees (1.84% + 18% GST) - Statutory Taxes (0.5% TCS + 0.1% TDS) - Approved Refund Adjustments.",
+      "5% Restaurant GST (Section 9(5) CGST): Orderkingpay directly collects and remits 5% restaurant GST to the government under GSTIN 18AFXPH9838M1Z9; this is not deducted from your food earnings.",
+      "TCS (Section 52 CGST) & TDS (Section 194-O Income Tax): 0.5% TCS is deposited with the government for credit in your GSTR-8; 0.1% TDS is deposited against your PAN with quarterly Form 16A certificates.",
     ],
   },
   {
     id: "grievance-redressal",
-    title: "5. Partner Concierge & Dedicated Support",
-    badge: "Dedicated Support",
+    title: "5. Partner Support & Grievance Contact",
+    badge: "Support Contact",
     body: [
-      `Dedicated Partner Escalation: Designated pursuant to the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021.`,
-      `Official Partner Support Email: ${platformConfig.support.email} (Include your Restaurant ID, Order Number, or Settlement Batch ID for immediate priority assistance).`,
-      "Prompt Care Commitment: All commercial, settlement, and operational inquiries are acknowledged within 24 hours with dedicated follow-through.",
+      `Official Partner Support Email: ${platformConfig.support.email} (Please mention your Restaurant ID or Order Number for fast assistance).`,
+      "Partner Helpline: Call or WhatsApp our partner desk at +91 9395065587.",
+      "Resolution Time: Operational, menu, and payment queries are reviewed and addressed promptly within standard business support hours.",
     ],
   },
 ] as const;
@@ -780,7 +779,7 @@ function SettingsPage() {
                           type="tel"
                           value={currentWaPhone}
                           onChange={(e) => setWaPhone(e.target.value)}
-                          placeholder="+91 98765 43210"
+                          placeholder="10-digit mobile number"
                           className="h-9 text-xs bg-white border-gray-200 font-mono"
                         />
                       </div>
@@ -842,7 +841,7 @@ function SettingsPage() {
                           type="tel"
                           value={currentSmsPhone}
                           onChange={(e) => setSmsPhone(e.target.value)}
-                          placeholder="+91 98765 43210"
+                          placeholder="10-digit mobile number"
                           className="h-9 text-xs bg-white border-gray-200 font-mono"
                         />
                       </div>
@@ -904,7 +903,7 @@ function SettingsPage() {
                           type="email"
                           value={currentEmailAddress}
                           onChange={(e) => setEmailAddress(e.target.value)}
-                          placeholder="accounts@restaurant.in"
+                          placeholder="accounts@yourrestaurant.in"
                           className="h-9 text-xs bg-white border-gray-200 font-mono"
                         />
                       </div>
@@ -1043,7 +1042,7 @@ function SettingsPage() {
                     <Label className="text-xs text-gray-700">{t("auth.email")}</Label>
                     <Input
                       value={email}
-                      placeholder="staff@restaurant.in"
+                      placeholder="staff@yourrestaurant.in"
                       onChange={(e) => setEmail(e.target.value)}
                       className="border-gray-200 bg-white text-xs h-10"
                     />

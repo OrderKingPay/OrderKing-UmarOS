@@ -510,7 +510,7 @@ function resolveBankFromIfsc(ifsc: string): string {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-gray-900 font-sans flex flex-col justify-between">
-      {/* 1. Dedicated Header (Zomato for Business Onboarding Standard) */}
+      {/* 1. Dedicated Header (Restaurant Partner Portal) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/login" className="flex items-center gap-3 group">
@@ -635,7 +635,7 @@ function resolveBankFromIfsc(ifsc: string): string {
                     maxLength={10}
                     value={form.phone}
                     onChange={(e) => updateField("phone", e.target.value.replace(/\D/g, "").slice(0, 10))}
-                    placeholder="9876543210"
+                    placeholder="10-digit mobile number"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11 font-mono"
                   />
                 </div>

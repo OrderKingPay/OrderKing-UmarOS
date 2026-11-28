@@ -1304,7 +1304,7 @@ export function TableReservationManager({
                 ₹{totalPlatformFee.toLocaleString("en-IN")}
               </div>
               <p className="text-[11px] text-gray-500">
-                Guest instant table concierge fee
+                Guest platform booking fee
               </p>
             </Card>
 
@@ -1477,7 +1477,7 @@ export function TableReservationManager({
                   <input
                     type="tel"
                     required
-                    placeholder="+91 98765 43210"
+                    placeholder="10-digit mobile number"
                     value={wiPhone}
                     onChange={(e) => setWiPhone(e.target.value)}
                     className="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-xs text-gray-900 focus:border-emerald-400 focus:outline-none"
@@ -1530,7 +1530,7 @@ export function TableReservationManager({
                     onChange={(e) => setWiTable(e.target.value)}
                     className="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-xs text-gray-900 focus:border-emerald-400 focus:outline-none"
                   >
-                    <option value="">Auto-Assign Best Table</option>
+                    <option value="">Auto-Assign Available Table</option>
                     {availableTablesForWalkIn.map((t) => (
                       <option key={t.id} value={t.tableNumber}>
                         {t.tableNumber} ({t.capacityTag})
@@ -1599,7 +1599,7 @@ export function TableReservationManager({
                 <div>
                   <div className="font-bold text-gray-900">Auto-Accept Bookings</div>
                   <div className="text-gray-500 text-[11px]">
-                    Instantly confirm incoming reservations when tables are free
+                    Automatically confirm incoming reservations when tables are free
                   </div>
                 </div>
                 <input

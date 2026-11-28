@@ -458,7 +458,7 @@ function DiningPage() {
                       Auto-Accept Bookings
                     </div>
                     <div className="text-gray-500 text-[11px]">
-                      Instantly confirm reservations when free tables match party size
+                      Automatically confirm reservations when free tables match party size
                     </div>
                   </div>
                   <input
@@ -474,7 +474,7 @@ function DiningPage() {
                     <ShieldCheck className="size-3.5 text-orange-400" /> Order King Table Reservation Management
                   </div>
                   <p className="text-gray-700 leading-relaxed">
-                    Order King manages table reservations directly with verified guests. Guests pay a nominal platform fee for instant table confirmation and automated concierge SMS. Net cover deposits are credited straight into guest dining settlements.
+                    OrderKing enables online table reservations for your restaurant. Guests pay a standard platform fee for confirmed bookings and SMS updates. Any cover deposits are settled directly into your dining account.
                   </p>
                 </div>
               </div>

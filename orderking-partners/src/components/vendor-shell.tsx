@@ -140,7 +140,7 @@ export function VendorShell({
   }
   if (!user) return <RedirectToSignIn />;
 
-  // Zomato Parity Gate: Un-onboarded merchants must complete restaurant registration before accessing operational facilities
+  // Onboarding Gate: Un-onboarded merchants must complete restaurant registration before accessing operational facilities
   if (vendor.memberships.length === 0 && pathname !== "/onboarding") {
     if (typeof window !== "undefined") {
       window.location.replace("/onboarding");
