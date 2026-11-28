@@ -494,7 +494,7 @@ export function KitchenPage({
       <Card className="border-gray-200 bg-white shadow-xs p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <ChefHat className="size-5 text-emerald-400 shrink-0" />
+            <ChefHat className="size-5 text-emerald-600 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-gray-900">
@@ -532,7 +532,7 @@ export function KitchenPage({
               onClick={() => stopContinuousAlarm()}
               className="text-xs border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800"
             >
-              <BellOff className="mr-1.5 size-3.5 text-orange-400" />
+              <BellOff className="mr-1.5 size-3.5 text-orange-600" />
               Silence Alarm
             </Button>
             <Button
@@ -545,7 +545,7 @@ export function KitchenPage({
               }}
               className="text-xs border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800"
             >
-              <BellRing className="mr-1.5 size-3.5 text-emerald-400" />
+              <BellRing className="mr-1.5 size-3.5 text-emerald-600" />
               Test Speaker ({testVoiceLang.toUpperCase()})
             </Button>
             <Button

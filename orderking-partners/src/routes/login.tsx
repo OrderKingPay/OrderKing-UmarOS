@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { setPhoneSession, getPhoneSession } from "@/lib/auth/client";
+import { authClient, setPhoneSession, getPhoneSession } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { OrderKingMark } from "@/components/mark";
@@ -227,6 +227,39 @@ export function LoginPage() {
     }
   }
 
+  async function handleEmailPasswordSignIn() {
+    if (!email.trim() || !password) {
+      setError("Please enter your registered corporate email and password.");
+      return;
+    }
+    setWorking(true);
+    setError(null);
+    try {
+      const res = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
+      if (res?.error) {
+        throw new Error(res.error.message || "Authentication failed. Please verify your credentials.");
+      }
+      const u = res?.data?.user;
+      if (u) {
+        setPhoneSession({
+          id: u.id,
+          phone: (u as any).phone || "",
+          email: u.email,
+          name: u.name || "Partner",
+          role: (u as any).role || "partner",
+        });
+      }
+      window.location.assign("/dashboard");
+    } catch (err: any) {
+      setError(err instanceof Error ? err.message : "Authentication failed. Please verify your credentials.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-gray-900 font-sans flex flex-col justify-between selection:bg-red-500 selection:text-white">
       {/* 1. Header (Zomato for Business Standard) */}
@@ -236,7 +269,7 @@ export function LoginPage() {
             <OrderKingMark className="size-9 text-[#E23744] transition-transform group-hover:scale-105" />
             <div>
               <div className="font-display text-xl font-black tracking-tight text-gray-900 flex items-center gap-1.5">
-                <span>{branding.appName || platformConfig.brand.appName}</span>
+                <span>{platformConfig.brand.name}</span>
                 <span className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E23744]">
                   Partner
                 </span>
@@ -529,7 +562,7 @@ export function LoginPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="partner@restaurant.com"
+                      placeholder="partner@orderkingpay.com"
                       className="pl-10 border-gray-300 bg-white text-gray-900 h-12 text-sm focus:border-[#E23744] rounded-xl"
                     />
                   </div>
@@ -540,16 +573,6 @@ export function LoginPage() {
                     <Label htmlFor="login-corporate-password" className="text-xs font-semibold text-gray-700">
                       Password *
                     </Label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMethod("otp");
-                        setError("Enter your phone number to sign in via verified OTP.");
-                      }}
-                      className="text-[11px] font-semibold text-[#E23744] hover:underline cursor-pointer"
-                    >
-                      Sign in with OTP instead
-                    </button>
                   </div>
                   <div className="relative mt-1 flex items-center">
                     <Lock className="size-4 absolute left-3 text-gray-400" />
@@ -580,13 +603,11 @@ export function LoginPage() {
                 <Button
                   type="button"
                   disabled={working || !email || !password}
-                  onClick={() => {
-                    setError("For security, restaurant accounts use direct mobile phone OTP authentication. Switch to Mobile OTP tab to sign in.");
-                  }}
+                  onClick={handleEmailPasswordSignIn}
                   className="w-full h-12 bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-md shadow-red-500/20 text-sm cursor-pointer transition-all"
                 >
                   <Lock className="size-4" />
-                  <span>Sign In with Password</span>
+                  <span>{working ? "Signing in..." : "Sign In with Password"}</span>
                 </Button>
               </div>
             )}
@@ -637,7 +658,7 @@ export function LoginPage() {
             <span className="font-bold text-gray-900">OrderKing Restaurant Partner Portal</span>
           </div>
           <div className="text-center sm:text-right">
-            <div>Order King Foods Private Limited • GSTIN: 18AFXPH9838M1Z9 • Assam - 788710</div>
+            <div>Orderkingpay • GSTIN: 18AFXPH9838M1Z9 • Assam - 788710</div>
             <div className="text-[11px] text-gray-400 mt-0.5">Section 9(5) CGST Compliance • SAC 996331 Restaurant Services</div>
           </div>
         </div>

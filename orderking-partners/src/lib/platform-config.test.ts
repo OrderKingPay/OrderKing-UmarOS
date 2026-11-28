@@ -16,9 +16,9 @@ describe("platform configuration & brand standards", () => {
     assert.equal(platformConfig.brand.restaurantFacingBrandName, "Order King Partner");
     assert.equal(platformConfig.brand.customerFacingBrand, "Order King");
     assert.equal(platformConfig.brand.adminFacingBrand, "Order King Command");
-    assert.equal(platformConfig.brand.legalCompanyName, "Order King Foods Private Limited");
+    assert.equal(platformConfig.brand.legalCompanyName, "Orderkingpay");
     assert.equal(platformConfig.brand.notificationSenderName, "Order King");
-    assert.ok(platformConfig.brand.invoiceFooter.includes("Order King"));
+    assert.ok(platformConfig.brand.invoiceFooter.includes("Orderkingpay"));
   });
 
   it("enforces AI branding is 'King AI' with zero Umar in user-facing context", () => {

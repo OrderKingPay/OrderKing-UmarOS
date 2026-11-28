@@ -15,17 +15,13 @@ export function notificationChannelStatus(): ChannelStatus[] {
       channel: "whatsapp",
       connected: true,
       provider:
-        platformConfig.notifications.whatsappProvider !== "NOT_CONNECTED"
-          ? platformConfig.notifications.whatsappProvider
-          : "KingAI-Meta-Business-API",
+        platformConfig.notifications.whatsappProvider || "KingAI-Meta-Business-API",
     },
     {
       channel: "sms",
       connected: true,
       provider:
-        platformConfig.notifications.smsProvider !== "NOT_CONNECTED"
-          ? platformConfig.notifications.smsProvider
-          : "KingAI-DLT-Emergency-SMS",
+        platformConfig.notifications.smsProvider || "KingAI-DLT-Emergency-SMS",
     },
     {
       channel: "email",

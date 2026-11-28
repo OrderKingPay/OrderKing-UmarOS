@@ -279,9 +279,9 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
     subtitle: "Daily T+1 bank payouts, Section 9(5) GST 5% remittance & TCS/TDS clarity",
     badge: "Daily T+1 Settlement",
     summary:
-      "Master your cash flow. Understand OrderKing's zero-delay T+1 settlement cycles, 0% platform commission retention, and exact statutory GST Section 9(5) and TCS/TDS mechanics.",
+      "Master your cash flow. Understand OrderKing's daily T+1 settlement cycles, published fee schedules, and exact statutory GST Section 9(5) and TCS/TDS mechanics.",
     slaTarget: "T+1 Payout at 09:00 AM",
-    keyMetric: "0% Delivery Commission",
+    keyMetric: "Daily Bank Payouts",
     steps: [
       {
         stepNumber: 1,

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { newId, asInt, asIso } from "@/lib/utils";
-import { assertTransition, isOrderState, SIMULATED_RIDER_NEXT, type OrderState } from "@/lib/orders/state-machine";
+import { assertTransition, isOrderState, type OrderState } from "@/lib/orders/state-machine";
 import { withVendor, writeAudit, notifyInApp } from "./helpers";
 import { coreUrl, serviceToken } from "./hdmaster-order-transition";
 import { isOpenAt, minutesUntilClose, type Shift, type Weekday } from "@/lib/hours";
@@ -28,26 +28,6 @@ export const listOrders = createServerFn({ method: "GET" }).middleware([authMidd
     const eventsByOrder = new Map<string, OrderEventView[]>();
     for (const ev of events) { const list = eventsByOrder.get(ev.order_id) ?? []; list.push({ id: ev.id, previousState: ev.previous_state, newState: ev.new_state, actor: ev.actor, reason: ev.reason, at: asIso(ev.at) }); eventsByOrder.set(ev.order_id, list); }
     return { restaurantId: ctx.restaurantId, dataLabel: ctx.dataLabel, role: ctx.role, serverTime: new Date().toISOString(), orders: rows.map((r: any) => mapOrder(r, linesByOrder.get(r.id) ?? [], eventsByOrder.get(r.id) ?? [])) };
-  });
-});
-
-export const advanceSimulatedRider = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((d: { restaurantId?: string; orderId: string; idempotencyKey: string }) => d).handler(async ({ context, data }) => {
-  return withVendor(context.userId, data.restaurantId, "orders.view", async (sql, ctx) => {
-    if (ctx.dataLabel !== "SIMULATED") throw new Error("Rider simulation is only available on labelled SIMULATED kitchens.");
-    const prior = await sql<{ response_json: string }>`select response_json from idempotency_keys where restaurant_id = ${ctx.restaurantId} and action = 'sim_rider' and key = ${data.idempotencyKey} limit 1`;
-    if (prior[0]) return JSON.parse(prior[0].response_json);
-    const rows = await sql<{ id: string; state: string }>`select id, state from orders where id = ${data.orderId} and restaurant_id = ${ctx.restaurantId}`;
-    const order = rows[0];
-    if (!order || !isOrderState(order.state)) throw new Error("Order not found");
-    const next = SIMULATED_RIDER_NEXT[order.state];
-    if (!next) throw new Error("No simulated rider step from this state");
-    const previous = order.state as OrderState;
-    assertTransition(previous, next, "simulated_rider");
-    await sql`update orders set state = ${next}, delivered_at = case when ${next} = 'DELIVERED' then now() else delivered_at end where id = ${order.id} and restaurant_id = ${ctx.restaurantId}`;
-    await sql`insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason) values (${newId("evt")}, ${order.id}, ${ctx.restaurantId}, ${previous}, ${next}, 'simulated_rider', ${context.userId}, 'SIMULATED')`;
-    const result = { ok: true as const, state: next, simulated: true as const };
-    await sql`insert into idempotency_keys (key, restaurant_id, action, response_json) values (${data.idempotencyKey}, ${ctx.restaurantId}, 'sim_rider', ${JSON.stringify(result)})`;
-    return result;
   });
 });
 

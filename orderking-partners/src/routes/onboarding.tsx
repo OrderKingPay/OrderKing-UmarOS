@@ -130,17 +130,17 @@ function OnboardingPage() {
     designation: "Sole Proprietor / Authorized Signatory",
     phone: "",
     email: "",
-    city: "Guwahati",
+    city: "",
     address: "",
     landmark: "",
-    pincode: "788710",
-    state: "Assam",
-    lat: "26.1445",
-    lng: "91.7362",
+    pincode: "",
+    state: "",
+    lat: "",
+    lng: "",
     hasDelivery: true,
     hasDining: true,
     hasTakeaway: true,
-    cuisine: "North Indian, Biryani, Mughlai",
+    cuisine: "",
     diet: "NONVEG",
     description: "",
     prepMinutes: "20",
@@ -371,7 +371,7 @@ function OnboardingPage() {
     const effectiveDisplayName = (form.displayName || form.name).trim();
     const effectiveOwner = form.ownerName.trim();
     const effectivePhone = cleanPhone;
-    const effectiveEmail = (form.email || `${cleanPhone}@partner.orderking.in`).trim();
+    const effectiveEmail = (form.email || `${cleanPhone}@partner.orderkingpay.com`).trim();
     const effectiveAddress = form.address.trim();
     const effectiveLandmark = form.landmark.trim();
     const effectiveCuisine = form.cuisine.trim() || "North Indian, Biryani";
@@ -1086,7 +1086,7 @@ function OnboardingPage() {
                 </div>
                 <ul className="space-y-1.5 text-[11px] text-gray-600 list-disc pl-4">
                   <li>
-                    <strong className="text-gray-900">Dine-In Commission Tier:</strong> 0% platform commission on direct dine-in table QR orders and advance table reservations.
+                    <strong className="text-gray-900">Dine-In Orders:</strong> Direct table QR orders and table reservations are processed under the self-fulfillment schedule.
                   </li>
                   <li>
                     <strong className="text-gray-900">Delivery Orders:</strong> Agreed platform commission schedule (18.0% to 28.0% + 18% GST) and 1.84% payment gateway processing on completed delivery orders.
@@ -1145,7 +1145,7 @@ function OnboardingPage() {
           <span className="font-bold text-gray-900">OrderKing Restaurant Partner Network</span>
         </div>
         <div className="text-center sm:text-right">
-          <div>Order King Foods Private Limited • GSTIN: 18AFXPH9838M1Z9 • Assam - 788710</div>
+          <div>Orderkingpay • GSTIN: 18AFXPH9838M1Z9 • Assam - 788710</div>
           <div className="text-[11px] text-gray-400 mt-0.5">Section 9(5) CGST Compliance • SAC 996331 Restaurant Services</div>
         </div>
       </div>

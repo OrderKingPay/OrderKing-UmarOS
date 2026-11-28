@@ -132,7 +132,7 @@ for (const targetDir of targets) {
 					if (staticFallback && staticFallback.status < 400) return staticFallback;
 				} catch {}
 			}
-			return new Response("<!DOCTYPE html><html><head><meta http-equiv='refresh' content='2'><title>OrderKing Partners</title></head><body style='font-family:sans-serif;text-align:center;padding:40px;background:#0d3b2e;color:#fff;'><h2>👑 OrderKing Partners Edge Recovery</h2><p>Auto-refreshing live session...</p></body></html>", {
+			return new Response("<!DOCTYPE html><html><head><meta http-equiv='refresh' content='2'><title>OrderKing Partners | Orderkingpay</title></head><body style='font-family:sans-serif;text-align:center;padding:40px;background:#ffffff;color:#111827;'><h2>OrderKing Partner Portal</h2><p>Reconnecting live session...</p></body></html>", {
 				status: 200,
 				headers: { "Content-Type": "text/html; charset=utf-8" }
 			});

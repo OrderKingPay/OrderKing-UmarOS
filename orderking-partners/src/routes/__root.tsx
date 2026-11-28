@@ -240,11 +240,6 @@ function Root() {
           </QueryClientProvider>
         </AuthProvider>
         <Scripts />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if('caches' in window){caches.keys().then(keys=>Promise.all(keys.map(k=>caches.delete(k)))).catch(()=>{});}if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>{for(const reg of regs){reg.unregister().catch(()=>{});}}).catch(()=>{});}`,
-          }}
-        />
       </body>
     </html>
   );

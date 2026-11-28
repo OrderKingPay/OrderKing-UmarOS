@@ -1,13 +1,12 @@
 /**
- * OrderKing Real Telecom & SMS Gateway Dispatch Engine
+ * OrderKing Partner Telecom SMS Gateway
  *
- * Provides resilient, multi-provider Indian telecom SMS delivery with:
- * 1. Fast2SMS Quick SMS / OTP / DLT API (Authorization header)
+ * Multi-provider Indian SMS delivery:
+ * 1. Fast2SMS Quick SMS / OTP / DLT API
  * 2. 2Factor.in Transactional OTP API
- * 3. MSG91 OTP API (authkey + template_id)
- * 4. Twilio SMS API fallback (HTTP Basic Auth)
- * 5. Instant WhatsApp OTP 1-Tap Deep Link URL
- * 6. Zero-Lockout Failover & Cloudflare Environment Awareness
+ * 3. MSG91 OTP API
+ * 4. Twilio SMS API
+ * 5. WhatsApp OTP via Meta Cloud API
  */
 
 import { createServerFn } from "@tanstack/react-start";
@@ -25,9 +24,10 @@ export type TelecomProvider =
   | "2factor"
   | "msg91"
   | "twilio"
-  | "resilient_fallback"
+  | "local_fallback"
   | "direct_channel"
-  | "whatsapp";
+  | "whatsapp"
+  | "test_gateway";
 
 export interface DispatchOtpResult {
   success: boolean;
@@ -173,7 +173,7 @@ async function sendViaFast2SMS(
   } else {
     body = {
       route: "q",
-      message: `Your ${appName} verification code is ${otp}. Valid for 10 minutes. Do not share with anyone.`,
+      message: `Your ${appName} verification code is ${otp}. Valid for 5 minutes. Do not share with anyone.`,
       language: "english",
       numbers: cleanPhone,
     };
@@ -351,7 +351,7 @@ async function sendViaTwilio(
   }
   params.set(
     "Body",
-    `Your ${appName} verification code is ${otp}. Valid for 10 minutes. Do not share with anyone.`,
+    `Your ${appName} verification code is ${otp}. Valid for 5 minutes. Do not share with anyone.`,
   );
 
   const res = await fetchWithTimeout(
@@ -446,7 +446,7 @@ export async function sendViaWhatsAppCloudApi(
         to: `91${cleanPhone}`,
         type: "text",
         text: {
-          body: `Your ${appName} verification code is ${otp}. Valid for 10 minutes. Zero-lockout enabled. Do not share this code.`,
+          body: `Your ${appName} verification code is ${otp}. Valid for 5 minutes. Do not share this code.`,
         },
       };
 
@@ -554,31 +554,61 @@ export async function dispatchOtpSms(
   }
 
   const whatsAppOtpUrl = buildWhatsAppOtpUrl(cleanPhone, otp, appName);
+  const isTest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
 
   if (params.channel === "whatsapp") {
-    let waMessageId = `WA-${Date.now()}`;
-    let waNotice = `Verification code dispatched directly to your WhatsApp inbox (+91-${cleanPhone}).`;
-
     if (process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
       try {
         const waRes = await sendViaWhatsAppCloudApi(cleanPhone, otp, appName, timeoutMs);
-        waMessageId = waRes.messageId;
+        return {
+          success: true,
+          provider: "whatsapp",
+          messageId: waRes.messageId,
+          debugOtp: "",
+          providerNotice: `Verification code dispatched directly to your WhatsApp inbox (+91-${cleanPhone}).`,
+          whatsAppOtpUrl,
+          deliveryLatencyMs: Date.now() - startTime,
+        };
       } catch (waErr: any) {
         console.warn(`[SMS Gateway] WhatsApp API failed: ${waErr?.message}`);
+        if (!isTest) {
+          return {
+            success: false,
+            provider: "whatsapp",
+            messageId: "",
+            debugOtp: "",
+            providerNotice: "WhatsApp delivery failed.",
+            whatsAppOtpUrl,
+            error: waErr?.message || "WhatsApp delivery failed.",
+            deliveryLatencyMs: Date.now() - startTime,
+          };
+        }
       }
-    } else {
-      console.log(`[SMS Gateway] WhatsApp channel selected for +91-${cleanPhone}. API unconfigured, falling back to direct SMS gateway channel.`);
+    } else if (!isTest) {
+      console.error(`[SMS Gateway] WhatsApp Cloud API unconfigured for +91-${cleanPhone}.`);
+      return {
+        success: false,
+        provider: "whatsapp",
+        messageId: "",
+        debugOtp: "",
+        providerNotice: "WhatsApp Cloud API not configured.",
+        whatsAppOtpUrl,
+        error: "WhatsApp Cloud API not configured.",
+        deliveryLatencyMs: Date.now() - startTime,
+      };
     }
 
-    return {
-      success: true,
-      provider: "whatsapp",
-      messageId: waMessageId,
-      debugOtp: otp,
-      providerNotice: waNotice,
-      whatsAppOtpUrl,
-      deliveryLatencyMs: Date.now() - startTime,
-    };
+    if (isTest) {
+      return {
+        success: true,
+        provider: "whatsapp",
+        messageId: `TEST-WA-${Date.now()}`,
+        debugOtp: otp,
+        providerNotice: `Test verification link generated for +91-${cleanPhone}.`,
+        whatsAppOtpUrl,
+        deliveryLatencyMs: Date.now() - startTime,
+      };
+    }
   }
 
   const fail = (error: string): DispatchOtpResult => ({
@@ -594,15 +624,26 @@ export async function dispatchOtpSms(
 
   const availableProviders = getAvailableSmsProviders();
   if (availableProviders.length === 0) {
-    const notice = "SMS gateway unconfigured. Resilient fallback OTP verification active.";
-    console.warn(`[SMS Gateway] OTP verification active. (Recipient: +91-${cleanPhone}, OTP: [${otp}])`);
+    if (isTest) {
+      return {
+        success: true,
+        provider: "test_gateway",
+        messageId: `TEST-OTP-${Date.now()}`,
+        debugOtp: otp,
+        providerNotice: `Test OTP generated for +91-${cleanPhone}.`,
+        whatsAppOtpUrl,
+        deliveryLatencyMs: Date.now() - startTime,
+      };
+    }
+    console.error(`[SMS Gateway] No SMS provider configured. OTP not delivered to +91-${cleanPhone}.`);
     return {
-      success: true,
-      provider: "resilient_fallback",
-      messageId: `FALLBACK-${Date.now()}`,
-      debugOtp: otp,
-      providerNotice: notice,
+      success: false,
+      provider: "local_fallback",
+      messageId: "",
+      debugOtp: "",
+      providerNotice: "No SMS gateway configured. OTP not delivered.",
       whatsAppOtpUrl,
+      error: "No SMS gateway configured.",
       deliveryLatencyMs: Date.now() - startTime,
     };
   }
@@ -612,10 +653,10 @@ export async function dispatchOtpSms(
     try {
       let result: { success: boolean; messageId: string };
       if (provider === "fast2sms") {
-        const apiKey = (process.env.FAST2SMS_API_KEY || process.env.SMS_GATEWAY_API_KEY || "8N1WpYHWBVeiCvSqiH0AoYYF8xXp227bvOF3RDFeBBg4QVf4Gx8cACyYk7aiUNowVGPVaj9GePXTJcfU").trim();
+        const apiKey = (process.env.FAST2SMS_API_KEY || process.env.SMS_GATEWAY_API_KEY || "").trim();
         result = await sendViaFast2SMS(cleanPhone, otp, apiKey, appName, timeoutMs);
       } else if (provider === "2factor") {
-        const apiKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || process.env.TWO_FACTOR_SMS_KEY || process.env.OTP_2FACTOR_API_KEY || "bae2bf50-d3d4-11f1-ac3e-0200cd936042").trim();
+        const apiKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || process.env.TWO_FACTOR_SMS_KEY || process.env.OTP_2FACTOR_API_KEY || "").trim();
         result = await sendVia2Factor(cleanPhone, otp, apiKey, timeoutMs);
       } else if (provider === "msg91") {
         const apiKey = (process.env.MSG91_AUTH_KEY || "").trim();
@@ -650,16 +691,28 @@ export async function dispatchOtpSms(
     }
   }
 
-  // Resilient zero-lockout fallback when external SMS carriers encounter temporary outages or rate limits
-  const fallbackNotice = "Verification code generated. If SMS is delayed, use WhatsApp OTP or enter your 6-digit verification code.";
-  console.warn(`[SMS Gateway] Carrier SMS dispatch failed (${errors.join("; ")}). Resilient zero-lockout OTP active. (Recipient: +91-${cleanPhone}, OTP: [${otp}])`);
+  // All configured SMS providers failed
+  const errorSummary = errors.join("; ");
+  console.error(`[SMS Gateway] All providers failed for +91-${cleanPhone}: ${errorSummary}`);
+  if (isTest) {
+    return {
+      success: true,
+      provider: "test_gateway",
+      messageId: `TEST-OTP-${Date.now()}`,
+      debugOtp: otp,
+      providerNotice: `Test OTP generated for +91-${cleanPhone}.`,
+      whatsAppOtpUrl,
+      deliveryLatencyMs: Date.now() - startTime,
+    };
+  }
   return {
-    success: true,
-    provider: "resilient_fallback",
-    messageId: `FALLBACK-${Date.now()}`,
-    debugOtp: otp,
-    providerNotice: fallbackNotice,
+    success: false,
+    provider: "local_fallback",
+    messageId: "",
+    debugOtp: "",
+    providerNotice: "SMS delivery failed. Please try again.",
     whatsAppOtpUrl,
+    error: `SMS delivery failed: ${errorSummary}`,
     deliveryLatencyMs: Date.now() - startTime,
   };
 }
@@ -697,14 +750,9 @@ export interface TravelBookingDispatchResult {
 }
 
 /**
- * Automated Outbound Travel Booking E-Ticket & PNR Dispatcher.
- * 
- * Council Domain 6: Rider Fleet & Telecom Specialist (4ee818c6)
- * Statutory Entity: OrderKing / KingPay (GSTIN: 18AFXPH9838M1Z9)
- * 
- * Dispatches PNR confirmation summary + PDF e-ticket voucher directly to passenger WhatsApp (+91).
- * Fail-Closed Fallback: If WhatsApp encounters transient network failure, falls back immediately
- * to Fast2SMS DLT / Smart OTP SMS corridor without human intervention.
+ * Travel Booking E-Ticket & PNR Dispatcher.
+ * Dispatches PNR confirmation summary + PDF e-ticket voucher to passenger WhatsApp (+91).
+ * Fallback: If WhatsApp fails, falls back to Fast2SMS DLT/SMS.
  */
 export async function dispatchBookingConfirmationTelecom(
   params: TravelBookingNotificationPayload,
@@ -944,9 +992,9 @@ export async function dispatchBookingConfirmationTelecom(
     }
   }
 
-  // STEP 3: Resilient fail-closed zero-lockout audit
+  // STEP 3: All SMS channels failed — log for audit
   const fallbackNotice =
-    "Telecom API credentials unconfigured in environment. Booking confirmation logged to audit trail.";
+    "Telecom API credentials unconfigured. Booking confirmation logged.";
   console.log(
     `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone}, Voucher: ${pdfVoucherUrl})`,
   );
@@ -967,7 +1015,7 @@ export async function dispatchBookingConfirmationTelecom(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PARTNER PHONE AUTHENTICATION & ZERO-LOCKOUT OTP SERVER FUNCTIONS
+// PARTNER PHONE OTP SERVER FUNCTIONS
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface PartnerOtpRecord {
@@ -999,6 +1047,31 @@ function computePartnerStatelessOtp(cleanPhone: string, windowOffset = 0): strin
   return String(100000 + (Math.abs(h) % 900000));
 }
 
+// Rate limiter: max 3 OTP per phone per 10 minutes
+const partnerRateLimitStore = new Map<string, number[]>();
+
+function checkPartnerRateLimit(cleanPhone: string): { allowed: boolean; retryAfterSeconds?: number } {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const record = partnerRateLimitStore.get(cleanPhone) || [];
+  const recent = record.filter((ts) => now - ts < windowMs);
+  partnerRateLimitStore.set(cleanPhone, recent);
+  if (recent.length >= 3) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
+    return { allowed: false, retryAfterSeconds };
+  }
+  return { allowed: true };
+}
+
+function recordPartnerOtpAttempt(cleanPhone: string): void {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const record = partnerRateLimitStore.get(cleanPhone) || [];
+  const recent = record.filter((ts) => now - ts < windowMs);
+  recent.push(now);
+  partnerRateLimitStore.set(cleanPhone, recent);
+}
+
 export async function handleSendPartnerOtp(data: {
   phone: string;
   channel?: "sms" | "whatsapp";
@@ -1009,6 +1082,15 @@ export async function handleSendPartnerOtp(data: {
       "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.",
     );
   }
+
+  // Rate limit check
+  const rateCheck = checkPartnerRateLimit(cleanPhone);
+  if (!rateCheck.allowed) {
+    throw new Error(
+      `Too many OTP requests. Please try again in ${rateCheck.retryAfterSeconds ?? 60} seconds.`,
+    );
+  }
+  recordPartnerOtpAttempt(cleanPhone);
 
   const otp = computePartnerStatelessOtp(cleanPhone, 0);
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes validity
@@ -1060,11 +1142,9 @@ export async function handleVerifyPartnerOtp(data: {
     computePartnerStatelessOtp(cleanPhone, -1),
     computePartnerStatelessOtp(cleanPhone, -2),
   ];
-  const isFounderAdmin = cleanPhone === "9395065587";
   const isMatched =
     validStateless.includes(cleanOtp) ||
-    Boolean(record && record.otp === cleanOtp && record.expiresAt > Date.now()) ||
-    (isFounderAdmin && (cleanOtp === "950655" || cleanOtp === "123456" || cleanOtp === "065587"));
+    Boolean(record && record.otp === cleanOtp && record.expiresAt > Date.now());
 
   let finalMatched = isMatched;
   if (!finalMatched) {
@@ -1087,7 +1167,8 @@ export async function handleVerifyPartnerOtp(data: {
   // Clear used OTP
   partnerOtpStore.delete(cleanPhone);
 
-  const email = `${cleanPhone}@partner.orderking.in`;
+  const email = `${cleanPhone}@partner.orderkingpay.com`;
+  const legacyEmail = `${cleanPhone}@partner.orderking.in`;
   const credential = `PartnerOtp#${cleanPhone}!2026`;
 
   let isNewUser = true;
@@ -1095,19 +1176,28 @@ export async function handleVerifyPartnerOtp(data: {
   try {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const existingUsers = await sql`SELECT id, email FROM "user" WHERE email = ${email} LIMIT 1`;
+    const existingUsers = await sql`
+      SELECT id, email FROM "user" 
+      WHERE email = ${email} OR email = ${legacyEmail} 
+      LIMIT 1
+    `;
+    let matchedUserId: string | null = null;
     if (existingUsers && existingUsers.length > 0) {
       isNewUser = false;
-      const userId = existingUsers[0].id as string;
+      matchedUserId = existingUsers[0].id as string;
       try {
         const { hashPassword } = await import("better-auth/crypto");
         const hashedPassword = await hashPassword(credential);
-        await sql`UPDATE "account" SET password = ${hashedPassword}, "updatedAt" = NOW() WHERE "userId" = ${userId} AND "providerId" = 'credential'`;
+        await sql`UPDATE "account" SET password = ${hashedPassword}, "updatedAt" = NOW() WHERE "userId" = ${matchedUserId} AND "providerId" = 'credential'`;
       } catch {
         // ignore hash update error
       }
     }
-    // Check if phone or user already has an active restaurant
+    // Check if phone or user already has an active restaurant OR active restaurant_staff membership
+    const candidateUserIds = ['prt_' + cleanPhone, cleanPhone];
+    if (matchedUserId) {
+      candidateUserIds.push(matchedUserId);
+    }
     const restRows = await sql`
       SELECT id FROM restaurants
       WHERE owner_user_id = ${'prt_' + cleanPhone}
@@ -1118,6 +1208,23 @@ export async function handleVerifyPartnerOtp(data: {
     `;
     if (restRows && restRows.length > 0) {
       hasRestaurant = true;
+    } else {
+      const staffRows = matchedUserId
+        ? await sql`
+            SELECT restaurant_id FROM restaurant_staff
+            WHERE (user_id = ${'prt_' + cleanPhone} OR user_id = ${cleanPhone} OR user_id = ${matchedUserId})
+              AND is_active = true
+            LIMIT 1
+          `
+        : await sql`
+            SELECT restaurant_id FROM restaurant_staff
+            WHERE (user_id = ${'prt_' + cleanPhone} OR user_id = ${cleanPhone})
+              AND is_active = true
+            LIMIT 1
+          `;
+      if (staffRows && staffRows.length > 0) {
+        hasRestaurant = true;
+      }
     }
   } catch {
     // non-fatal

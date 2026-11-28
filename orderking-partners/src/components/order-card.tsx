@@ -237,7 +237,7 @@ export function OrderCard({
       return;
     }
     if (!barcodeScanned && fullOtp !== expectedOtp) {
-      toast.error(`Invalid OTP! Please verify with rider (Expected: ${expectedOtp}).`);
+      toast.error("Invalid handover OTP. Please verify the 4-digit pickup code with the delivery partner.");
       return;
     }
 

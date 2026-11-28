@@ -124,7 +124,7 @@ function DiningPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-200/80 pb-5">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5">
-                <div className="flex size-10 items-center justify-center rounded-2xl bg-orange-500/15 border border-orange-500/30 text-orange-400">
+                <div className="flex size-10 items-center justify-center rounded-2xl bg-orange-50 border border-orange-200 text-orange-600">
                   <UtensilsCrossed className="size-5" />
                 </div>
                 <div>
@@ -198,7 +198,7 @@ function DiningPage() {
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-3.5 space-y-1">
               <div className="flex items-center justify-between text-gray-500 text-xs font-semibold">
                 <span>Active Reservations</span>
-                <CalendarDays className="size-4 text-orange-400" />
+                <CalendarDays className="size-4 text-orange-600" />
               </div>
               <div className="font-display text-2xl font-black text-gray-900 flex items-baseline gap-1.5">
                 {activeBookingsCount}
@@ -217,7 +217,7 @@ function DiningPage() {
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-1">
               <div className="flex items-center justify-between text-emerald-800 text-xs font-semibold">
                 <span>Cover Charges Collected</span>
-                <DollarSign className="size-4 text-emerald-400" />
+                <DollarSign className="size-4 text-emerald-600" />
               </div>
               <div className="font-display text-2xl font-black text-gray-900">
                 ₹{totalDeposits.toLocaleString("en-IN")}
@@ -231,13 +231,13 @@ function DiningPage() {
             <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-3.5 space-y-1">
               <div className="flex items-center justify-between text-orange-800 text-xs font-semibold">
                 <span>5% Guest Platform Fee</span>
-                <Sparkles className="size-4 text-orange-400" />
+                <Sparkles className="size-4 text-orange-600" />
               </div>
               <div className="font-display text-2xl font-black text-orange-700">
                 ₹{totalPlatformFee.toLocaleString("en-IN")}
               </div>
               <div className="text-[11px] text-orange-700">
-                Guest booking concierge (0% restaurant fee)
+                Guest booking concierge ({dineInCommissionDisplay} restaurant fee)
               </div>
             </div>
 

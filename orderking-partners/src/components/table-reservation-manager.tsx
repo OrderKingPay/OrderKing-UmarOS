@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useCommissionTokens } from "@orderking/ui";
 
 export type ReservationStatus =
   | "PENDING"
@@ -140,7 +141,7 @@ export interface ReservationBooking {
   platformFeePercent: number; // Platform fee percentage (5%)
   platformFeeAmount: number; // 5% fee in INR
   netRestaurantPayable: number; // Net payable to restaurant in INR
-  merchantCommissionPercent?: number; // Order King 0% merchant commission on dine-in
+  merchantCommissionPercent?: number; // Direct dine-in service rate
   seatedAt?: string;
   completedAt?: string;
   billAmount?: number;
@@ -150,7 +151,7 @@ export interface ReservationBooking {
 
 /**
  * Strict integer paise financial calculation with zero floating-point drift.
- * 1 INR = 100 paise. Platform fee = 500 bps (5.00%). Merchant dine-in commission = 0 bps (0.00%).
+ * 1 INR = 100 paise. Default platform fee = 500 bps (5.00%).
  */
 export function calculateReservationFinancesPaise(
   depositRupees: number,
@@ -703,6 +704,11 @@ export function TableReservationManager({
 }: TableReservationManagerProps = {}) {
   const localState = useTableReservations(restaurantId);
   const state = externalState ?? localState;
+  const commissionTokens = useCommissionTokens();
+  const dineInPctDisplay =
+    commissionTokens.dineInBps === 0
+      ? "0%"
+      : `${(commissionTokens.dineInBps / 100).toFixed(commissionTokens.dineInBps % 100 === 0 ? 0 : 1)}%`;
 
   const {
     reservations,
@@ -789,7 +795,7 @@ export function TableReservationManager({
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition shadow-xs",
               activeSection === "BOOKINGS"
                 ? "bg-amber-500 text-white font-extrabold shadow-amber-500/20"
-                : "bg-white text-gray-700 hover:bg-gray-100 hover:text-white border border-gray-200"
+                : "bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900 border border-gray-200"
             )}
           >
             <CalendarDays className="size-4" />
@@ -806,7 +812,7 @@ export function TableReservationManager({
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition shadow-xs",
               activeSection === "FLOOR_PLAN"
                 ? "bg-emerald-500 text-white font-extrabold shadow-emerald-500/20"
-                : "bg-white text-gray-700 hover:bg-gray-100 hover:text-white border border-gray-200"
+                : "bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900 border border-gray-200"
             )}
           >
             <Armchair className="size-4" />
@@ -823,7 +829,7 @@ export function TableReservationManager({
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition shadow-xs",
               activeSection === "FINANCIAL_LEDGER"
                 ? "bg-indigo-500 text-white font-extrabold shadow-indigo-500/20"
-                : "bg-white text-gray-700 hover:bg-gray-100 hover:text-white border border-gray-200"
+                : "bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900 border border-gray-200"
             )}
           >
             <Receipt className="size-4" />
@@ -840,7 +846,7 @@ export function TableReservationManager({
             size="sm"
             variant="outline"
             onClick={() => (onOpenWalkInModal ? onOpenWalkInModal() : setWalkInDialogOpen(true))}
-            className="text-xs bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/50"
+            className="text-xs border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-semibold"
           >
             <UserPlus className="size-3.5 mr-1" />
             Add Walk-In Guest
@@ -923,7 +929,7 @@ export function TableReservationManager({
                         <div className="flex items-center gap-2">
                           <h3 className="font-bold text-sm text-gray-900">{res.guestName}</h3>
                           {res.isWalkIn && (
-                            <span className="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.2 text-[9.5px] font-bold text-emerald-300">
+                            <span className="rounded-md bg-emerald-50 border border-emerald-300 px-1.5 py-0.2 text-[9.5px] font-bold text-emerald-800">
                               WALK-IN
                             </span>
                           )}
@@ -932,7 +938,7 @@ export function TableReservationManager({
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 flex items-center gap-2 mt-0.5">
-                          <Phone className="size-3 text-emerald-400" />
+                          <Phone className="size-3 text-emerald-600" />
                           <span>{res.phone}</span>
                           <span className="text-slate-600">•</span>
                           <span>Requested {res.createdAgo}</span>
@@ -942,16 +948,16 @@ export function TableReservationManager({
 
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="rounded-xl bg-gray-50 border border-gray-200 px-2.5 py-1 font-semibold text-gray-800 flex items-center gap-1.5">
-                        <Clock className="size-3.5 text-amber-400" />
+                        <Clock className="size-3.5 text-amber-600" />
                         <span>{res.timeSlot} ({res.date})</span>
                       </span>
 
-                      <span className="rounded-xl bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1 font-semibold text-indigo-300">
+                      <span className="rounded-xl bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-semibold text-indigo-800">
                         {res.areaPreference}
                       </span>
 
                       {res.assignedTable && (
-                        <span className="rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 font-bold text-emerald-300 flex items-center gap-1">
+                        <span className="rounded-xl bg-emerald-50 border border-emerald-300 px-2.5 py-1 font-bold text-emerald-800 flex items-center gap-1">
                           <Armchair className="size-3.5" />
                           Table {res.assignedTable}
                         </span>
@@ -963,7 +969,7 @@ export function TableReservationManager({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {res.occasion && (
-                        <span className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-400 flex items-center gap-1">
+                        <span className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-semibold text-amber-800 flex items-center gap-1">
                           {res.occasion}
                         </span>
                       )}
@@ -973,12 +979,12 @@ export function TableReservationManager({
                         </span>
                       )}
                       {res.seatedAt && (
-                        <span className="text-xs text-indigo-400 font-medium">
+                        <span className="text-xs text-indigo-700 font-medium">
                           Seated at {res.seatedAt}
                         </span>
                       )}
                       {res.completedAt && (
-                        <span className="text-xs text-blue-400 font-medium">
+                        <span className="text-xs text-blue-700 font-medium">
                           Billed & Vacated at {res.completedAt}
                         </span>
                       )}
@@ -987,9 +993,9 @@ export function TableReservationManager({
                     {/* Pre-Booking Cover Charge Pill */}
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-1 text-xs">
                       <span className="text-gray-500">Cover Deposit:</span>
-                      <span className="font-bold text-emerald-400">₹{res.depositAmount}</span>
-                      <span className="text-slate-500 text-[10px]">
-                        (5% Guest Platform Fee: ₹{res.platformFeeAmount} · Net Restaurant Credit: ₹{res.netRestaurantPayable} · 0% Dine-In Commission)
+                      <span className="font-bold text-emerald-700">₹{res.depositAmount}</span>
+                      <span className="text-gray-600 text-[10px]">
+                        (5% Guest Platform Fee: ₹{res.platformFeeAmount} · Net Restaurant Credit: ₹{res.netRestaurantPayable} · {dineInPctDisplay} Dine-In Commission)
                       </span>
                     </div>
                   </div>
@@ -1001,12 +1007,12 @@ export function TableReservationManager({
                       {res.status === "CONFIRMED" && "Table reserved & ready. Seat party upon arrival"}
                       {res.status === "SEATED" && "Guests currently dining. Complete & apply bill credit when finished"}
                       {res.status === "COMPLETED" && (
-                        <span className="text-blue-400 font-semibold flex items-center gap-1">
+                        <span className="text-blue-700 font-semibold flex items-center gap-1">
                           <CheckCircle2 className="size-3.5" /> Total Bill: ₹{res.billAmount ?? 3500} (₹{res.depositAmount} cover credit applied)
                         </span>
                       )}
                       {res.status === "CANCELLED" && (
-                        <span className="text-rose-400 font-semibold flex items-center gap-1">
+                        <span className="text-rose-700 font-semibold flex items-center gap-1">
                           <XCircle className="size-3.5" /> Table Released
                         </span>
                       )}
@@ -1045,7 +1051,7 @@ export function TableReservationManager({
                             size="sm"
                             variant="ghost"
                             onClick={() => handleCancelOrNoShow(res.id, "Unable to accommodate party")}
-                            className="text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                            className="text-xs text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                           >
                             <X className="size-3.5" /> Decline Party
                           </Button>
@@ -1067,7 +1073,7 @@ export function TableReservationManager({
                             size="sm"
                             variant="ghost"
                             onClick={() => handleCancelOrNoShow(res.id, "Guest No-Show / Released")}
-                            className="text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                            className="text-xs text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                           >
                             <X className="size-3.5" /> Release Table (No-Show)
                           </Button>
@@ -1100,7 +1106,7 @@ export function TableReservationManager({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
             <div>
               <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <Armchair className="size-4 text-emerald-400" />
+                <Armchair className="size-4 text-emerald-600" />
                 Live Restaurant Floor Plan & Seating Grid
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
@@ -1116,8 +1122,8 @@ export function TableReservationManager({
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
                   selectedZoneFilter === "ALL"
-                    ? "bg-slate-100 text-white font-bold"
-                    : "bg-gray-100 text-gray-700 hover:bg-slate-700"
+                    ? "bg-gray-900 text-white font-bold"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 )}
               >
                 All Zones ({tables.length})
@@ -1140,8 +1146,8 @@ export function TableReservationManager({
                     className={cn(
                       "rounded-lg px-2.5 py-1 text-xs font-semibold transition flex items-center gap-1",
                       selectedZoneFilter === zone
-                        ? "bg-emerald-500 text-white font-bold"
-                        : "bg-gray-100 text-gray-700 hover:bg-slate-700"
+                        ? "bg-emerald-600 text-white font-bold"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     )}
                   >
                     <span>{zoneBadge}</span>
@@ -1166,11 +1172,11 @@ export function TableReservationManager({
                   key={tbl.id}
                   className={cn(
                     "relative border p-4 space-y-3 transition duration-200",
-                    isAvail && "border-emerald-500/40 bg-emerald-950/20 hover:border-emerald-500/70",
-                    isRes && "border-sky-500/40 bg-sky-950/20 hover:border-sky-500/70",
-                    isOcc && "border-rose-500/40 bg-rose-950/20 hover:border-rose-500/70",
-                    isBilled && "border-amber-500/40 bg-amber-950/20 hover:border-amber-500/70",
-                    isBlk && "border-gray-200 bg-white/40 opacity-70"
+                    isAvail && "border-emerald-300 bg-emerald-50 hover:border-emerald-400",
+                    isRes && "border-sky-300 bg-sky-50 hover:border-sky-400",
+                    isOcc && "border-rose-300 bg-rose-50 hover:border-rose-400",
+                    isBilled && "border-amber-300 bg-amber-50 hover:border-amber-400",
+                    isBlk && "border-gray-200 bg-gray-100/70 opacity-75"
                   )}
                 >
                   <div className="flex items-start justify-between">
@@ -1190,10 +1196,10 @@ export function TableReservationManager({
                     <span
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider",
-                        isAvail && "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40",
-                        isRes && "bg-sky-500/20 text-sky-300 border border-sky-500/40",
-                        isOcc && "bg-rose-500/20 text-rose-300 border border-rose-500/40",
-                        isBilled && "bg-amber-500/20 text-amber-300 border border-amber-500/40",
+                        isAvail && "bg-emerald-100 text-emerald-800 border border-emerald-300",
+                        isRes && "bg-sky-100 text-sky-800 border border-sky-300",
+                        isOcc && "bg-rose-100 text-rose-800 border border-rose-300",
+                        isBilled && "bg-amber-100 text-amber-800 border border-amber-300",
                         isBlk && "bg-gray-100 text-gray-500 border border-gray-300"
                       )}
                     >
@@ -1248,87 +1254,87 @@ export function TableReservationManager({
       {/* SECTION 3: COVER CHARGE & PRE-BOOKING DEPOSIT FINANCIAL LEDGER */}
       {activeSection === "FINANCIAL_LEDGER" && (
         <div className="space-y-5">
-          {/* Order King 0% Merchant Commission Policy Banner */}
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Table Reservation & Cover Deposit Settlements Policy Banner */}
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <ShieldCheck className="size-5 text-emerald-400 shrink-0" />
+                <ShieldCheck className="size-5 text-emerald-600 shrink-0" />
                 <h4 className="font-bold text-sm text-gray-900">
-                  Order King 0% Merchant Dine-In Commission Policy
+                  Dine-In Reservation &amp; Cover Settlement Policy
                 </h4>
-                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
-                  KEEP 100% OF FOOD SALES
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                  SELF-FULFILLMENT
                 </span>
               </div>
-              <p className="text-xs text-gray-700 leading-relaxed">
-                Order King charges your restaurant <strong className="text-emerald-400">0% merchant commission</strong> on dine-in service. Guests pay a modest 5% platform convenience fee on advance reservations for instant table hold and automated SMS concierge. 100% of your net cover deposit is credited directly to the diner&apos;s food &amp; beverage bill.
+              <p className="text-xs text-gray-600 leading-relaxed">
+                Advance reservations collect table cover deposits to secure guest slots. Direct cover amounts are credited against the guest&apos;s food &amp; beverage bill upon table arrival and check settlement.
               </p>
             </div>
             <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 border-t sm:border-t-0 sm:border-l border-gray-200 pt-3 sm:pt-0 sm:pl-5">
-              <span className="text-[11px] text-gray-500">Restaurant Commission</span>
-              <span className="font-display text-2xl font-black text-emerald-400">0% DINE-IN</span>
+              <span className="text-[11px] text-gray-500">Service Model</span>
+              <span className="font-display text-lg font-bold text-emerald-700">DINE-IN DIRECT</span>
             </div>
           </div>
 
           {/* Financial KPI Banner */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <Card className="border-emerald-500/30 bg-emerald-950/20 p-4 space-y-1.5">
+            <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wide">
+                <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">
                   Total Cover Deposits
                 </span>
-                <DollarSign className="size-4 text-emerald-400" />
+                <DollarSign className="size-4 text-emerald-600" />
               </div>
               <div className="font-display text-2xl font-black text-gray-900">
                 ₹{totalDeposits.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-emerald-400/80">
+              <p className="text-[11px] text-gray-500">
                 Advance reservations revenue held for dining
               </p>
             </Card>
 
-            <Card className="border-amber-500/30 bg-amber-950/20 p-4 space-y-1.5">
+            <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-400 uppercase tracking-wide">
-                  5% Guest Platform Fee
+                <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">
+                  5% Guest Convenience Fee
                 </span>
-                <Sparkles className="size-4 text-amber-400" />
+                <Sparkles className="size-4 text-amber-600" />
               </div>
-              <div className="font-display text-2xl font-black text-amber-400">
+              <div className="font-display text-2xl font-black text-amber-800">
                 ₹{totalPlatformFee.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-amber-400/80">
-                Guest concierge fee (0% restaurant cut)
+              <p className="text-[11px] text-gray-500">
+                Guest instant table concierge fee
               </p>
             </Card>
 
-            <Card className="border-indigo-500/30 bg-indigo-950/20 p-4 space-y-1.5">
+            <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-indigo-400 uppercase tracking-wide">
+                <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">
                   Net Restaurant Credit
                 </span>
-                <Receipt className="size-4 text-indigo-400" />
+                <Receipt className="size-4 text-indigo-600" />
               </div>
-              <div className="font-display text-2xl font-black text-indigo-300">
+              <div className="font-display text-2xl font-black text-indigo-900">
                 ₹{totalNetPayable.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-indigo-300/80">
-                100% credited against dine-in table bills
+              <p className="text-[11px] text-gray-500">
+                Credited directly against dine-in table bills
               </p>
             </Card>
 
-            <Card className="border-emerald-500/30 bg-emerald-950/20 p-4 space-y-1.5">
+            <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-300 uppercase tracking-wide">
+                <span className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
                   Merchant Commission
                 </span>
-                <ShieldCheck className="size-4 text-emerald-400" />
+                <ShieldCheck className="size-4 text-emerald-600" />
               </div>
-              <div className="font-display text-2xl font-black text-emerald-400">
-                0%
+              <div className="font-display text-2xl font-black text-emerald-700">
+                {dineInPctDisplay}
               </div>
-              <p className="text-[11px] text-emerald-300/80">
-                Order King charges ₹0 on dine-in meals
+              <p className="text-[11px] text-emerald-700">
+                Configured Orderkingpay dine-in commission rate
               </p>
             </Card>
           </div>
@@ -1338,11 +1344,11 @@ export function TableReservationManager({
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <div>
                 <h4 className="font-bold text-sm text-gray-900 flex items-center gap-2">
-                  <Receipt className="size-4 text-emerald-400" />
+                  <Receipt className="size-4 text-emerald-600" />
                   Pre-Booking Cover Charges Settlement Statement
                 </h4>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Itemized ledger of table deposits collected, 5% guest platform fee, 0% restaurant commission, and dine-in bill credits.
+                  Itemized ledger of table deposits collected, 5% guest platform fee, {dineInPctDisplay} restaurant commission, and dine-in bill credits.
                 </p>
               </div>
             </div>
@@ -1367,7 +1373,7 @@ export function TableReservationManager({
                       <td className="py-3 px-3 font-bold text-gray-800">
                         {r.bookingRef}
                         {r.isWalkIn && (
-                          <span className="ml-1.5 text-[9px] bg-emerald-500/20 text-emerald-300 px-1 py-0.2 rounded font-sans">
+                          <span className="ml-1.5 text-[9px] bg-emerald-50 border border-emerald-200 text-emerald-800 px-1 py-0.2 rounded font-sans">
                             Walk-In
                           </span>
                         )}
@@ -1379,44 +1385,44 @@ export function TableReservationManager({
                       <td className="py-3 px-3 font-sans">
                         <span className="text-gray-800">{r.areaPreference}</span>
                         {r.assignedTable && (
-                          <span className="ml-1 text-emerald-400 font-bold">({r.assignedTable})</span>
+                          <span className="ml-1 text-emerald-700 font-bold">({r.assignedTable})</span>
                         )}
                       </td>
                       <td className="py-3 px-3 text-right font-bold text-gray-900">
                         ₹{r.depositAmount}
                       </td>
-                      <td className="py-3 px-3 text-right text-amber-400 font-bold">
+                      <td className="py-3 px-3 text-right text-amber-700 font-bold">
                         -₹{r.platformFeeAmount}
                       </td>
-                      <td className="py-3 px-3 text-right font-black text-emerald-400">
+                      <td className="py-3 px-3 text-right font-black text-emerald-700">
                         ₹{r.netRestaurantPayable}
                       </td>
-                      <td className="py-3 px-3 text-center font-bold text-emerald-400">
-                        0%
+                      <td className="py-3 px-3 text-center font-bold text-emerald-700">
+                        {dineInPctDisplay}
                       </td>
                       <td className="py-3 px-3 text-center font-sans">
                         {r.status === "COMPLETED" && (
-                          <span className="rounded-full bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-[10px] font-bold text-blue-300">
+                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-800">
                             Redeemed in Bill
                           </span>
                         )}
                         {r.status === "SEATED" && (
-                          <span className="rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-[10px] font-bold text-indigo-300">
+                          <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
                             Holding at Table
                           </span>
                         )}
                         {r.status === "CONFIRMED" && (
-                          <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                             Pre-Reserved
                           </span>
                         )}
                         {r.status === "PENDING" && (
-                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                          <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
                             Cover Reserved
                           </span>
                         )}
                         {r.status === "CANCELLED" && (
-                          <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                          <span className="rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-800">
                             Released
                           </span>
                         )}
@@ -1436,7 +1442,7 @@ export function TableReservationManager({
           <div className="w-full max-w-md rounded-2xl border border-gray-300 bg-white p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
-                <UserPlus className="size-4 text-emerald-400" />
+                <UserPlus className="size-4 text-emerald-600" />
                 Add Walk-In Guest & Immediate Seating
               </h3>
               <button
@@ -1631,13 +1637,13 @@ export function TableReservationManager({
                 </select>
               </div>
 
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-[11px] text-amber-300 space-y-1.5">
-                <div className="font-bold flex items-center gap-1.5 text-amber-200">
-                  <ShieldCheck className="size-3.5 text-amber-400" />
-                  Order King 0% Dine-In Commission Policy
+              <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 text-[11px] text-gray-700 space-y-1.5">
+                <div className="font-bold flex items-center gap-1.5 text-gray-900">
+                  <ShieldCheck className="size-3.5 text-emerald-600" />
+                  Dine-In Reservation Policy
                 </div>
-                <p className="text-gray-700 leading-relaxed">
-                  Every advance table reservation collects a modest cover deposit. Order King proudly operates on <strong className="text-emerald-400">0% merchant commission</strong> for dine-in service. Guests pay a 5% platform convenience fee for instant table hold and automated SMS concierge updates, while 100% of your net deposit (95% of total cover) is credited directly to the guest&apos;s food &amp; beverage bill.
+                <p className="text-gray-600 leading-relaxed">
+                  Advance table reservations collect cover deposits held towards the table food and beverage total. Guests pay a 5% platform convenience fee for automated table hold and SMS reminders.
                 </p>
               </div>
             </div>

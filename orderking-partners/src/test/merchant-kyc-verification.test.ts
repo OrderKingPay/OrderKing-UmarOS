@@ -171,7 +171,7 @@ describe("MerchantKYCVerification - OrderKing Restaurant Onboarding Standards", 
       expect(standardSchedule.onboardingFeeTotalPaise).toBe(99900); // ₹999.00
       expect(standardSchedule.onboardingFeePerCyclePaise).toBe(33300); // ₹333.00 amortized
       expect(standardSchedule.paymentGatewayFeePercent).toBe(1.84);
-      expect(standardSchedule.tcsSection52Percent).toBe(1.0);
+      expect(standardSchedule.tcsSection52Percent).toBe(0.5);
       expect(standardSchedule.tdsSection194OPercent).toBe(0.1);
 
       const noPanSchedule = computePartnerContractSchedule(18.0, false, 149900);

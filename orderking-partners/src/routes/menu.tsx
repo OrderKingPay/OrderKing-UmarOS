@@ -1546,21 +1546,21 @@ function MenuPage() {
 
       {/* Kitchen Rush / Surge Operational Overload Controls */}
       {kitchenRushMode && (
-        <div className="rounded-xl border border-orange-500/60 bg-orange-50 border-orange-200 text-orange-950 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-orange-200 font-mono shadow-md">
+        <div className="rounded-xl border border-orange-300 bg-orange-50 text-orange-950 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono shadow-xs">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-orange-500/20 border border-orange-500/40 text-orange-400">
-              <Flame className="size-4.5 animate-pulse text-orange-400" />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-orange-100 border border-orange-300 text-orange-700">
+              <Flame className="size-4.5 animate-pulse text-orange-700" />
             </span>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-gray-900 text-xs sm:text-sm">
                   Kitchen Rush Surge Active (+{kitchenRush.bufferMinutes}m Prep Buffer)
                 </span>
-                <span className="rounded bg-orange-500/30 border border-orange-400/50 px-1.5 py-0.2 text-[10px] font-bold text-orange-300 uppercase">
+                <span className="rounded bg-orange-100 border border-orange-300 px-1.5 py-0.2 text-[10px] font-bold text-orange-800 uppercase">
                   Tactile Touch Targets Active
                 </span>
               </div>
-              <p className="text-[11px] text-orange-300/80 font-sans mt-0.5">
+              <p className="text-[11px] text-orange-900/80 font-sans mt-0.5">
                 Incoming order prep windows expanded. Rider dispatch deferred automatically to prevent kitchen counter congestion. Dish stock toggles enlarged for high-speed touch input.
               </p>
             </div>
@@ -1571,8 +1571,8 @@ function MenuPage() {
                 type="button"
                 onClick={() => kitchenRush.setBuffer(10)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${kitchenRush.bufferMinutes === 10
-                    ? "bg-orange-500 text-black shadow-xs"
-                    : "text-orange-300 hover:text-white"
+                    ? "bg-orange-600 text-white shadow-xs"
+                    : "text-orange-800 hover:bg-orange-50 hover:text-orange-950"
                   }`}
               >
                 +10 Mins
@@ -1581,8 +1581,8 @@ function MenuPage() {
                 type="button"
                 onClick={() => kitchenRush.setBuffer(15)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${kitchenRush.bufferMinutes === 15
-                    ? "bg-orange-500 text-black shadow-xs"
-                    : "text-orange-300 hover:text-white"
+                    ? "bg-orange-600 text-white shadow-xs"
+                    : "text-orange-800 hover:bg-orange-50 hover:text-orange-950"
                   }`}
               >
                 +15 Mins
@@ -1591,7 +1591,7 @@ function MenuPage() {
             <button
               type="button"
               onClick={() => kitchenRush.deactivate()}
-              className="px-3 py-1 rounded-lg border border-orange-500/40 bg-orange-950/80 hover:bg-orange-950 text-orange-200 text-xs font-bold transition cursor-pointer"
+              className="px-3 py-1 rounded-lg border border-orange-300 bg-white hover:bg-orange-100 text-orange-900 text-xs font-bold transition cursor-pointer"
             >
               Turn Off Rush
             </button>
@@ -1601,9 +1601,9 @@ function MenuPage() {
 
       {/* Timed Out-of-Stock Status & Automated Inventory Replenishment Banner */}
       {timedOutOfStockItems.length > 0 && (
-        <div className="rounded-xl border border-orange-500/40 bg-orange-500/10 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-orange-300 font-mono">
+        <div className="rounded-xl border border-orange-300 bg-orange-50 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-orange-900 font-mono">
           <div className="flex items-center gap-2">
-            <Clock className="size-4 shrink-0 text-orange-400" />
+            <Clock className="size-4 shrink-0 text-orange-700" />
             <div>
               <span className="font-bold">
                 {timedOutOfStockItems.length} Timed Out-of-Stock Dish(es) Active
@@ -1617,7 +1617,7 @@ function MenuPage() {
             {timedOutOfStockItems.slice(0, 3).map((it) => (
               <span
                 key={it.id}
-                className="px-2 py-0.5 rounded bg-orange-950/80 border border-orange-700/60 text-[11px]"
+                className="px-2 py-0.5 rounded bg-white border border-orange-300 text-orange-800 text-[11px]"
               >
                 {it.name}: {formatStockoutRemaining(it.nextAvailableAt)}
               </span>
@@ -1681,8 +1681,8 @@ function MenuPage() {
                     void qc.invalidateQueries({ queryKey: ["menu"] });
                   }}
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${exists
-                      ? "border-emerald-500/30 bg-emerald-950/30 text-emerald-700 cursor-default"
-                      : "border-border bg-surface-2 text-gray-700 hover:border-orange-500/50 hover:text-white"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 cursor-default"
+                      : "border-border bg-surface-2 text-gray-700 hover:border-orange-400 hover:text-orange-900"
                     }`}
                 >
                   {exists ? (
@@ -1700,8 +1700,8 @@ function MenuPage() {
       ) : null}
 
       {canAvail && selected.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-orange-500/30 bg-orange-950/20 p-3">
-          <span className="text-xs font-mono font-bold text-orange-300 mr-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-orange-300 bg-orange-50 p-3">
+          <span className="text-xs font-mono font-bold text-orange-900 mr-2">
             {selected.length} Dish(es) Selected:
           </span>
           <Button variant="secondary" size="sm" onClick={() => void bulk("sold_out")}>
@@ -1845,10 +1845,10 @@ function MenuPage() {
                             e.stopPropagation();
                             void handleGeneratePhotoForItem(item);
                           }}
-                          className="h-16 w-20 shrink-0 rounded-lg border border-dashed border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 p-1 flex flex-col items-center justify-center gap-0.5 text-orange-400 text-[10px] font-bold text-center transition cursor-pointer"
+                          className="h-16 w-20 shrink-0 rounded-lg border border-dashed border-orange-400 bg-orange-50 hover:bg-orange-100 p-1 flex flex-col items-center justify-center gap-0.5 text-orange-700 text-[10px] font-bold text-center transition cursor-pointer"
                           title="Add Dish Photo"
                         >
-                          <Sparkles className="size-4 text-orange-400" />
+                          <Sparkles className="size-4 text-orange-600" />
                           <span>+ AI Photo</span>
                         </button>
                       ) : null}
@@ -1879,7 +1879,7 @@ function MenuPage() {
                                   <span
                                     key={idx}
                                     className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isAllergen
-                                        ? "bg-orange-950/40 border border-orange-500/30 text-orange-300 font-mono"
+                                        ? "bg-orange-50 border border-orange-300 text-orange-800 font-mono"
                                         : "bg-surface-2 border border-border/50 text-muted"
                                       }`}
                                   >
@@ -1943,7 +1943,7 @@ function MenuPage() {
                                     type="submit"
                                     disabled={savingQuickPrice}
                                     title="Save price (Enter)"
-                                    className="rounded p-0.5 text-emerald-700 hover:bg-emerald-950/60 transition"
+                                    className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100 transition"
                                   >
                                     <Check className="size-3.5" />
                                   </button>
@@ -1955,7 +1955,7 @@ function MenuPage() {
                                       setQuickEditingVariant(null);
                                     }}
                                     title="Cancel (Esc)"
-                                    className="rounded p-0.5 text-gray-500 hover:text-white transition"
+                                    className="rounded p-0.5 text-gray-500 hover:text-gray-900 transition"
                                   >
                                     <X className="size-3.5" />
                                   </button>
@@ -2195,7 +2195,7 @@ function MenuPage() {
                       <button
                         type="button"
                         onClick={handleAutoFillDishDetails}
-                        className="text-[11px] text-orange-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-[11px] text-orange-700 font-bold hover:underline flex items-center gap-1 cursor-pointer"
                         title="Auto-fill Category, Diet, Price & Plate AI Photo"
                       >
                         <Sparkles className="size-3" /> Auto-Fill &amp; AI Photo
@@ -2211,7 +2211,7 @@ function MenuPage() {
                     <div className="mt-1 flex items-center justify-between text-[10px] text-gray-500 font-mono">
                       <span>
                         Taxonomy:{" "}
-                        <strong className="text-orange-300">
+                        <strong className="text-orange-700">
                           {matchDishCulinaryTaxonomy(editor.name).category}
                         </strong>{" "}
                         ·{" "}
@@ -2248,22 +2248,22 @@ function MenuPage() {
                         value: "VEG",
                         code: "veg",
                         label: t("menu.veg"),
-                        sub: "Green Dot · 100% Vegetarian",
-                        activeClass: "border-emerald-500 bg-emerald-950/40 text-emerald-200",
+                        sub: "Green Dot · Pure Vegetarian",
+                        activeClass: "border-emerald-500 bg-emerald-50 text-emerald-900",
                       },
                       {
                         value: "NONVEG",
                         code: "non_veg",
                         label: t("menu.nonveg"),
                         sub: "Red/Brown Dot · Meat/Poultry",
-                        activeClass: "border-rose-500 bg-rose-950/40 text-rose-200",
+                        activeClass: "border-rose-500 bg-rose-50 text-rose-900",
                       },
                       {
                         value: "EGG",
                         code: "egg",
                         label: t("menu.egg"),
                         sub: "Amber Dot · Contains Egg",
-                        activeClass: "border-orange-500 bg-orange-950/40 text-orange-200",
+                        activeClass: "border-orange-500 bg-orange-50 text-orange-900",
                       },
                     ] as const
                   ).map((opt) => {
@@ -2324,11 +2324,11 @@ function MenuPage() {
                           variants[0] = { ...variants[0], price: recInr };
                           setEditor({ ...editor, variants });
                         }}
-                        className="mt-2 flex items-center justify-between gap-1.5 rounded-lg border border-orange-500/30 bg-orange-500/10 px-2 py-1 text-[11px] text-orange-300 hover:bg-orange-500/20 transition cursor-pointer w-full text-left"
+                        className="mt-2 flex items-center justify-between gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-2 py-1 text-[11px] text-orange-900 hover:bg-orange-100 transition cursor-pointer w-full text-left"
                         title={sparkDrawerPricing.commercialRationale}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <Sparkles className="size-3 text-orange-400 shrink-0" />
+                          <Sparkles className="size-3 text-orange-600 shrink-0" />
                           <span className="truncate font-semibold">
                             Recommended: ₹{(sparkDrawerPricing.recommendedPricePaise / 100).toFixed(0)}
                             <span className="text-gray-500 font-normal ml-1">
@@ -2336,7 +2336,7 @@ function MenuPage() {
                             </span>
                           </span>
                         </div>
-                        <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 uppercase tracking-wider shrink-0">
+                        <span className="rounded bg-orange-100 border border-orange-200 px-1.5 py-0.5 text-[10px] font-bold text-orange-800 uppercase tracking-wider shrink-0">
                           Apply
                         </span>
                       </button>
@@ -2352,8 +2352,8 @@ function MenuPage() {
                           type="button"
                           onClick={() => setEditor({ ...editor, prepMinutes: mins })}
                           className={`rounded-lg border py-2 text-xs font-mono font-bold transition ${editor.prepMinutes === mins
-                              ? "border-orange-500 bg-orange-500/20 text-orange-300"
-                              : "border-gray-200 bg-white text-gray-500 hover:text-white"
+                              ? "border-orange-500 bg-orange-50 text-orange-900"
+                              : "border-gray-200 bg-white text-gray-600 hover:text-gray-900 hover:border-gray-300"
                             }`}
                         >
                           {mins} mins
@@ -2400,7 +2400,7 @@ function MenuPage() {
                         servingSize: combined.join(" · "),
                       });
                     }}
-                    className="inline-flex items-center gap-1 text-[10px] text-orange-400 font-bold hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[10px] text-orange-700 font-bold hover:underline cursor-pointer"
                   >
                     <Sparkles className="size-3" /> Auto-Suggest AI Tags &amp; Description
                   </button>
@@ -2423,8 +2423,8 @@ function MenuPage() {
                           setEditor({ ...editor, servingSize: updated.join(" · ") });
                         }}
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${active
-                            ? "border-orange-500/60 bg-orange-500/15 text-orange-300"
-                            : "border-gray-200 bg-white text-gray-500 hover:text-white"
+                            ? "border-orange-500 bg-orange-50 text-orange-900"
+                            : "border-gray-200 bg-white text-gray-600 hover:text-gray-900 hover:border-gray-300"
                           }`}
                       >
                         {active ? (
@@ -2441,14 +2441,14 @@ function MenuPage() {
 
                 {/* Live Statutory GST Sec 9(5) & Customer Menu Price Preview */}
                 {basePriceRupees > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/20 bg-emerald-950/20 px-3 py-2 text-[11px] font-mono">
-                    <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] font-mono">
+                    <span className="flex items-center gap-1.5 text-emerald-800 font-semibold">
                       <Receipt className="size-3.5" /> Statutory Customer Price Preview (CGST Sec 9(5)):
                     </span>
                     <div className="flex flex-wrap items-center gap-3 text-gray-700">
                       <span>Base: ₹{basePriceRupees.toFixed(2)}</span>
                       <span>+ 5% GST (2.5% CGST + 2.5% SGST): ₹{gst5PercentRupees.toFixed(2)}</span>
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-gray-900">
                         Customer Menu Total: ₹{customerMenuTotalRupees.toFixed(2)}
                       </span>
                     </div>
@@ -2457,15 +2457,15 @@ function MenuPage() {
               </div>
 
               {/* 4. Dish Photo Studio & Studio Lighting */}
-              <div className="rounded-xl border border-orange-500/40 bg-white border-gray-200 p-4 space-y-4 shadow-sm">
+              <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Sparkles className="size-4 text-orange-400 animate-pulse" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-orange-300">
+                      <Sparkles className="size-4 text-orange-600 animate-pulse" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-orange-800">
                         Dish Photo Studio
                       </span>
-                      <span className="rounded-md bg-orange-500/15 border border-orange-500/30 px-1.5 py-0.5 text-[9px] font-mono text-orange-300">
+                      <span className="rounded-md bg-orange-50 border border-orange-200 px-1.5 py-0.5 text-[9px] font-mono text-orange-800">
                         4:3 Studio Grade
                       </span>
                     </div>
@@ -2524,7 +2524,7 @@ function MenuPage() {
                 {/* 4 Studio Lighting Atmosphere Presets */}
                 <div className="space-y-1.5">
                   <span className="text-[10px] font-mono uppercase text-gray-500 flex items-center gap-1">
-                    <SlidersHorizontal className="size-3 text-orange-400" />
+                    <SlidersHorizontal className="size-3 text-orange-600" />
                     Studio Lighting Atmosphere:
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -2548,12 +2548,12 @@ function MenuPage() {
                             }
                           }}
                           className={`rounded-lg border p-2 text-left transition ${isSelected
-                              ? "border-orange-500 bg-orange-500/20 text-white font-bold shadow-xs"
+                              ? "border-orange-500 bg-orange-50 text-orange-950 font-bold shadow-xs"
                               : "border-gray-200 bg-white text-gray-500 hover:text-gray-800 hover:border-gray-300"
                             }`}
                         >
                           <div className="text-xs font-semibold">{styleOpt.label}</div>
-                          <div className="text-[10px] text-orange-300/80">{styleOpt.sub}</div>
+                          <div className="text-[10px] text-orange-800/80">{styleOpt.sub}</div>
                         </button>
                       );
                     })}
@@ -2607,7 +2607,7 @@ function MenuPage() {
                     className="text-xs file:mr-2 file:rounded-md file:border file:border-gray-300 file:bg-gray-100 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-gray-800 hover:file:bg-gray-200"
                   />
                   {uploadingImage ? (
-                    <span className="text-xs font-mono text-orange-400 animate-pulse">
+                    <span className="text-xs font-mono text-orange-700 animate-pulse">
                       Processing 4:3 studio lighting on canvas...
                     </span>
                   ) : null}
@@ -2716,7 +2716,7 @@ function MenuPage() {
                           }
                           className={`rounded-lg px-3 py-1 text-xs font-bold transition ${editor.activePhotoMode === "original"
                               ? "bg-gray-900 text-white border border-gray-700"
-                              : "bg-white text-gray-500 hover:text-white"
+                              : "bg-white text-gray-600 hover:text-gray-900 border border-gray-200"
                             }`}
                         >
                           Original Shot
@@ -2731,8 +2731,8 @@ function MenuPage() {
                             })
                           }
                           className={`rounded-lg px-3 py-1 text-xs font-bold transition flex items-center gap-1 ${editor.activePhotoMode === "enhanced"
-                              ? "bg-orange-500/20 text-orange-300 border border-orange-500/50"
-                              : "bg-white text-gray-500 hover:text-white"
+                              ? "bg-orange-50 text-orange-900 border border-orange-500"
+                              : "bg-white text-gray-600 hover:text-gray-900 border border-gray-200"
                             }`}
                         >
                           <Sparkles className="size-3" />
@@ -2989,7 +2989,7 @@ function MenuPage() {
                             addonIds: (menu.data?.addons ?? []).map((a) => a.id),
                           })
                         }
-                        className="text-orange-400 hover:underline"
+                        className="text-orange-700 hover:underline"
                       >
                         Select All
                       </button>
@@ -2997,7 +2997,7 @@ function MenuPage() {
                       <button
                         type="button"
                         onClick={() => setEditor({ ...editor, addonIds: [] })}
-                        className="text-gray-500 hover:text-white"
+                        className="text-gray-500 hover:text-gray-900"
                       >
                         Clear
                       </button>
@@ -3037,7 +3037,7 @@ function MenuPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2.5">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Layers className="size-4 text-orange-400" />
+                      <Layers className="size-4 text-orange-600" />
                       <Label className="mb-0 text-sm font-bold text-gray-900">
                         Customization &amp; Modifier Groups
                       </Label>
@@ -3077,7 +3077,7 @@ function MenuPage() {
                         modifierGroups: [...editor.modifierGroups, newGroup],
                       });
                     }}
-                    className="border-orange-500/30 bg-orange-500/10 text-orange-300 hover:bg-orange-500/20 text-xs font-semibold"
+                    className="border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100 text-xs font-semibold"
                   >
                     <Plus className="mr-1 size-3.5" />
                     Add Modifier Group
@@ -3264,7 +3264,7 @@ function MenuPage() {
                                 });
                                 setEditor({ ...editor, modifierGroups: updated });
                               }}
-                              className="text-orange-400 hover:underline font-bold"
+                              className="text-orange-700 hover:underline font-bold"
                             >
                               + Add Option
                             </button>
@@ -3368,7 +3368,7 @@ function MenuPage() {
             {/* Sticky Drawer Footer */}
             <div className="border-t border-gray-200 bg-white/95 px-5 py-3.5 space-y-2">
               {editor.photoModified && editor.imageUrl && !editor.photoAttested && !editor.aiGenerated ? (
-                <p className="text-[11px] font-medium text-orange-400">
+                <p className="text-[11px] font-medium text-orange-700">
                   Please check the FSSAI attestation above to enable saving this modified dish image.
                 </p>
               ) : null}

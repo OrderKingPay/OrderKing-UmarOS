@@ -208,6 +208,18 @@ export const LiveKDSOrderPipeline: React.FC<LiveKDSOrderPipelineProps> = ({
     }
   };
 
+  // Transition ACCEPTED -> PREPARING
+  const handleStartPreparing = async (orderId: string) => {
+    const target = orders.find((o) => o.orderId === orderId);
+    if (!target) return;
+    const success = await onUpdateStatusInDb(orderId, "PREPARING", target.kptMinutes);
+    if (success) {
+      setOrders((prev) =>
+        prev.map((o) => (o.orderId === orderId ? { ...o, status: "PREPARING" } : o))
+      );
+    }
+  };
+
   // =========================================================================
   // 3. RIDER HANDOVER GATE WITH 4-DIGIT OTP VERIFICATION
   // =========================================================================
@@ -219,7 +231,7 @@ export const LiveKDSOrderPipeline: React.FC<LiveKDSOrderPipelineProps> = ({
     const numericDigits = target.displayNumber.replace(/\D/g, "") || target.orderId.replace(/\D/g, "");
     const expectedOtp = target.riderAssigned?.pickupOtp || (numericDigits.length >= 4 ? numericDigits.slice(-4) : numericDigits.padStart(4, "0"));
     if (enteredHandoverOtp.trim() !== expectedOtp) {
-      setHandoverError(`Invalid Handover OTP! Rider must provide correct 4-digit code (Expected: ${expectedOtp}).`);
+      setHandoverError("Invalid Handover OTP! Please ask the rider to show the correct 4-digit pickup code from their app.");
       return;
     }
 
@@ -487,10 +499,10 @@ export const LiveKDSOrderPipeline: React.FC<LiveKDSOrderPipelineProps> = ({
 
                 {order.status === "ACCEPTED" && (
                   <button
-                    onClick={() => handleExtendPrepTime(order.orderId, 0)}
+                    onClick={() => handleStartPreparing(order.orderId)}
                     style={{ flex: 1, padding: "10px", backgroundColor: "#D97706", color: "#FFF", border: "none", borderRadius: "6px", fontWeight: 700, cursor: "pointer" }}
                   >
-                    Cooking in Progress
+                    Start Cooking
                   </button>
                 )}
 

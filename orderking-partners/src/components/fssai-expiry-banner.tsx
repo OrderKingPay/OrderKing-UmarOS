@@ -104,24 +104,24 @@ export function FssaiExpiryBanner({
       <div
         className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-lg border text-xs ${
           isExpired
-            ? "bg-rose-950/40 border-rose-500/50 text-rose-200"
-            : "bg-orange-950/40 border-orange-500/50 text-orange-200"
+            ? "bg-rose-50 border-rose-300 text-rose-950"
+            : "bg-orange-50 border-orange-300 text-orange-950"
         }`}
       >
         <div className="flex items-start sm:items-center gap-2">
           {isExpired ? (
-            <ShieldAlert className="size-4 text-rose-400 shrink-0 mt-0.5 sm:mt-0 animate-pulse" />
+            <ShieldAlert className="size-4 text-rose-600 shrink-0 mt-0.5 sm:mt-0 animate-pulse" />
           ) : (
-            <AlertTriangle className="size-4 text-orange-400 shrink-0 mt-0.5 sm:mt-0 animate-pulse" />
+            <AlertTriangle className="size-4 text-orange-600 shrink-0 mt-0.5 sm:mt-0 animate-pulse" />
           )}
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className={`text-[10px] font-mono font-bold uppercase px-1.5 py-0.2 rounded ${
-                isExpired ? "bg-rose-500 text-black" : "bg-orange-500 text-black"
+                isExpired ? "bg-rose-600 text-white" : "bg-orange-600 text-white"
               }`}>
                 {isExpired ? "FSSAI EXPIRED" : `RENEWAL DUE IN ${licenseInfo.daysRemaining} DAYS`}
               </span>
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-gray-900">
                 {licenseInfo.category} {licenseInfo.licenseNumber ? `#${licenseInfo.licenseNumber}` : ""}
               </span>
             </div>
@@ -140,8 +140,8 @@ export function FssaiExpiryBanner({
             rel="noopener noreferrer"
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold tracking-wide transition uppercase ${
               isExpired
-                ? "bg-rose-500 hover:bg-rose-400 text-black"
-                : "bg-orange-500 hover:bg-orange-400 text-black"
+                ? "bg-rose-600 hover:bg-rose-700 text-white"
+                : "bg-orange-600 hover:bg-orange-700 text-white"
             }`}
           >
             <span>FoSCoS Portal</span>
@@ -156,7 +156,7 @@ export function FssaiExpiryBanner({
   // If snoozed, display a compact high-contrast sticky pill instead of full banner
   if (snoozed) {
     return (
-      <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-orange-500/10 border border-orange-500/30 text-orange-400 text-xs font-mono">
+      <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-300 text-orange-900 text-xs font-mono">
         <div className="flex items-center gap-2">
           <ShieldAlert className="size-3.5 text-orange-500 animate-pulse" />
           <span>FSSAI Lic #{licenseInfo.licenseNumber}: Renewal Due in {licenseInfo.daysRemaining} Days</span>
@@ -166,7 +166,7 @@ export function FssaiExpiryBanner({
             href="https://foscos.fssai.gov.in"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[10px] underline hover:text-orange-300 flex items-center gap-0.5"
+            className="text-[10px] underline text-orange-700 hover:text-orange-950 flex items-center gap-0.5"
           >
             FoSCoS Portal
           </a>
@@ -187,8 +187,8 @@ export function FssaiExpiryBanner({
     <div 
       className={`relative rounded-xl border p-4 shadow-xl transition-all duration-300 ${
         isExpired 
-          ? "bg-rose-950/20 border-rose-500/40 text-rose-200 shadow-rose-950/30" 
-          : "bg-orange-950/20 border-orange-500/40 text-orange-200 shadow-orange-950/30"
+          ? "bg-rose-50 border-rose-300 text-rose-950 shadow-sm"
+          : "bg-orange-50 border-orange-300 text-orange-950 shadow-sm"
       }`}
     >
       {/* Background statutory watermark */}
@@ -201,7 +201,7 @@ export function FssaiExpiryBanner({
         {/* Left: Icon & Statutory Message */}
         <div className="flex items-start gap-3">
           <div className={`p-2.5 rounded-lg shrink-0 ${
-            isExpired ? "bg-rose-500/20 text-rose-400" : "bg-orange-500/20 text-orange-400"
+            isExpired ? "bg-rose-100 text-rose-700" : "bg-orange-100 text-orange-700"
           }`}>
             {isExpired ? <ShieldAlert className="size-6 animate-bounce" /> : <AlertTriangle className="size-6 animate-pulse" />}
           </div>
@@ -209,7 +209,7 @@ export function FssaiExpiryBanner({
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded uppercase ${
-                isExpired ? "bg-rose-500 text-black font-extrabold" : "bg-orange-500 text-black font-extrabold"
+                isExpired ? "bg-rose-600 text-white font-extrabold" : "bg-orange-600 text-white font-extrabold"
               }`}>
                 {isExpired ? "STATUTORY HALT RISK" : "MANDATORY STATUTORY NOTICE"}
               </span>
@@ -218,7 +218,7 @@ export function FssaiExpiryBanner({
               </span>
             </div>
 
-            <h3 className="font-display text-sm sm:text-base font-bold text-white tracking-tight">
+            <h3 className="font-display text-sm sm:text-base font-bold text-gray-900 tracking-tight">
               {isExpired
                 ? "FSSAI License Has Expired — Platform Listing at Risk"
                 : `FSSAI Food License Renewal Due in ${licenseInfo.daysRemaining} Days`}
@@ -227,8 +227,8 @@ export function FssaiExpiryBanner({
             <p className="text-xs text-gray-700 leading-relaxed max-w-2xl">
               Under Food Safety and Standards Authority of India (FSSAI) statutory regulations, 
               food business operators must maintain a valid 14-digit registration. 
-              License <span className="font-mono font-bold text-white">#{licenseInfo.licenseNumber}</span> ({licenseInfo.category}) 
-              expires on <span className="font-mono font-bold text-white">{new Date(licenseInfo.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>.
+              License <span className="font-mono font-bold text-gray-900">#{licenseInfo.licenseNumber}</span> ({licenseInfo.category}) 
+              expires on <span className="font-mono font-bold text-gray-900">{new Date(licenseInfo.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>.
               Failure to submit renewal documentation leads to automated order ingestion suspension.
             </p>
 
@@ -238,7 +238,7 @@ export function FssaiExpiryBanner({
                 {licenseInfo.registeredName}
               </span>
               <span>•</span>
-              <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+              <span className="flex items-center gap-1 text-emerald-700 font-semibold">
                 <ShieldCheck className="size-3" /> Central FoSCoS Desk Linked
               </span>
             </div>
@@ -252,7 +252,7 @@ export function FssaiExpiryBanner({
               href="https://foscos.fssai.gov.in"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-black font-bold text-xs shadow-md transition-all uppercase tracking-wider"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm transition-all uppercase tracking-wider"
             >
               <span>Renew on FoSCoS</span>
               <ExternalLink className="size-3.5" />

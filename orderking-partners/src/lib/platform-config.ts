@@ -115,10 +115,10 @@ export const platformConfig = {
     restaurantFacingBrandName: "Order King Partner",
     customerFacingBrand: "Order King",
     adminFacingBrand: "Order King Command",
-    legalCompanyName: "Order King Foods Private Limited",
-    domain: "orderking.in",
+    legalCompanyName: "Orderkingpay",
+    domain: "orderkingpay.com",
     notificationSenderName: "Order King",
-    invoiceFooter: "Order King Partner | GSTIN: 18AFXPH9838M1Z9 | SAC 996331",
+    invoiceFooter: "Orderkingpay | GSTIN: 18AFXPH9838M1Z9 | SAC 996331",
     logo: "/brand/logo.svg",
     darkLogo: "/brand/logo-dark.svg",
     lightLogo: "/brand/logo-light.svg",
@@ -186,9 +186,9 @@ export const platformConfig = {
     tierList: DELIVERY_COMMISSION_TIER_LIST,
     allowCustom: true,
   },
-  notifications: { smsProvider: "NOT_CONNECTED", whatsappProvider: "NOT_CONNECTED", pushProvider: "NOT_CONNECTED", smsSender: "", whatsappSender: "" },
-  legal: { gstInformation: "18AFXPH9838M1Z9", fssaiInformation: "20324125000042", supportPhone: "+91 9395065587", supportEmail: "partners@orderking.in", socialLinks: { instagram: "", facebook: "", x: "" } },
-  support: { phone: "", email: "partners@orderking.in", helpCenter: "" },
+  notifications: { smsProvider: "", whatsappProvider: "", pushProvider: "", smsSender: "", whatsappSender: "" },
+  legal: { gstInformation: "18AFXPH9838M1Z9", fssaiInformation: "20324125000042", supportPhone: "+91 9395065587", supportEmail: "partners@orderkingpay.com", socialLinks: { instagram: "", facebook: "", x: "" } },
+  support: { phone: "", email: "partners@orderkingpay.com", helpCenter: "" },
   featureFlags: {
     restaurant_ai: true,
     restaurant_analytics: true,
@@ -201,7 +201,7 @@ export const platformConfig = {
     offline_mode: true,
     new_order_sound: true,
   } satisfies Record<FeatureFlagName, boolean>,
-  dataLabels: ["SIMULATED", "REAL", "VERIFIED"] as const,
+  dataLabels: ["REAL", "VERIFIED"] as const,
 } as const;
 
 export type PlatformConfig = typeof platformConfig;

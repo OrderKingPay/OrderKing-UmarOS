@@ -42,7 +42,7 @@ export interface BankingGatewayStatus {
 
 export interface LivePennyDropResult extends PennyDropResponse {
   gatewayStatus: "LIVE" | "READY_FOR_CREDENTIALS";
-  provider: "RAZORPAYX" | "DECENTRO" | "SIMULATION";
+  provider: "RAZORPAYX" | "DECENTRO" | "NONE";
   operationalNote?: string;
   rawGatewayResponse?: string;
 }
@@ -417,7 +417,7 @@ export async function verifyBankPennyDropLive(
     message: "Live banking penny-drop gateway (RazorpayX or Decentro) is not configured or unreachable.",
     timestamp: new Date().toISOString(),
     gatewayStatus: "READY_FOR_CREDENTIALS",
-    provider: "SIMULATION",
+    provider: "NONE",
     operationalNote:
       "STATUS: READY_FOR_CREDENTIALS. Set RAZORPAYX_KEY_ID, RAZORPAYX_KEY_SECRET, RAZORPAYX_ACCOUNT_NUMBER (or DECENTRO_CLIENT_ID, DECENTRO_CLIENT_SECRET, DECENTRO_MODULE_SECRET) in .env to activate live bank penny drops.",
   };

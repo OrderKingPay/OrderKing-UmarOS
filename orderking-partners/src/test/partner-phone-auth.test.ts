@@ -108,7 +108,7 @@ describe("Partner Phone Authentication & Zero-Lockout Architecture Audit", () =>
 
       expect(verifyRes.success).toBe(true);
       expect(verifyRes.phone).toBe(testPhone);
-      expect(verifyRes.email).toBe(`${testPhone}@partner.orderking.in`);
+      expect(verifyRes.email).toBe(`${testPhone}@partner.orderkingpay.com`);
       expect(verifyRes.credential).toBe(`PartnerOtp#${testPhone}!2026`);
 
       // Store challenge should be consumed

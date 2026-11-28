@@ -269,6 +269,9 @@ export function VendorShell({
                 restaurantName={restaurantName ?? vendor.selected?.restaurantName}
               />
 
+              {/* Kitchen Rush Buffer Toggle */}
+              <MerchantHeaderRushToggle />
+
               {/* Help & Support Desk */}
               <Link
                 to="/support"

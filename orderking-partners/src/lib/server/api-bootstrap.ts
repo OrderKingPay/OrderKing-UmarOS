@@ -83,6 +83,127 @@ export function buildPartnerCustomizationState(): DynamicCustomizationState {
   };
 }
 
+export function getAiAdapterStatus() {
+  const hasGemini = Boolean(process.env.GEMINI_API_KEY);
+  const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
+  const hasXAI = Boolean(process.env.XAI_API_KEY);
+  const provider = hasGemini ? "Google Gemini" : hasOpenAI ? "OpenAI" : hasXAI ? "xAI" : "UNCONFIGURED";
+  return {
+    connected: hasGemini || hasOpenAI || hasXAI,
+    provider,
+  };
+}
+
+export async function loadPartnerCustomizationState(sqlInstance?: any): Promise<DynamicCustomizationState> {
+  const base = buildPartnerCustomizationState();
+  let sql = sqlInstance;
+  if (!sql) {
+    try {
+      const { getSql } = await import("@/lib/db");
+      sql = await getSql();
+    } catch {
+      return base;
+    }
+  }
+  const applyCustomizationRecord = (key: string, rawVal: unknown) => {
+    try {
+      const val = typeof rawVal === "string" ? JSON.parse(rawVal) : rawVal;
+      if (!val || typeof val !== "object") return;
+      if (key === "commission_settings") {
+        base.commissionConfig = { ...base.commissionConfig, ...val };
+      } else if (key === "pricing_delivery_rules") {
+        const currentComm = base.commissionConfig!;
+        const deliveryBps = Number(
+          (val as any).platformCommissionBps ??
+            (val as any).standardDeliveryBps ??
+            currentComm.standardDeliveryBps,
+        );
+        const dineInBps = Number(
+          (val as any).dineInCommissionBps ??
+            (val as any).dineInBps ??
+            currentComm.dineInBps,
+        );
+        base.commissionConfig = {
+          ...currentComm,
+          standardDeliveryBps: Number.isFinite(deliveryBps)
+            ? deliveryBps
+            : currentComm.standardDeliveryBps,
+          dineInBps: Number.isFinite(dineInBps)
+            ? dineInBps
+            : currentComm.dineInBps,
+        };
+      } else if (key === "platform_modules") {
+        base.featureSwitches = { ...base.featureSwitches, ...val };
+      } else if (
+        key === "platform_customization" ||
+        key === "partner_customization" ||
+        key === "branding_customization" ||
+        key === "dynamic_branding"
+      ) {
+        if ((val as any).designTokens) {
+          base.designTokens = { ...base.designTokens, ...(val as any).designTokens };
+        }
+        if ((val as any).commissionConfig) {
+          base.commissionConfig = { ...base.commissionConfig, ...(val as any).commissionConfig };
+        }
+        if ((val as any).merchantBranding) {
+          base.merchantBranding = { ...base.merchantBranding, ...(val as any).merchantBranding };
+        }
+        if ((val as any).featureSwitches) {
+          base.featureSwitches = { ...base.featureSwitches, ...(val as any).featureSwitches };
+        }
+        if ((val as any).textOverrides) {
+          base.textOverrides = { ...base.textOverrides, ...(val as any).textOverrides };
+        }
+      }
+    } catch {}
+  };
+
+  try {
+    const rows = await sql`
+      SELECT key, value_json FROM platform_settings
+      WHERE key IN ('platform_customization', 'partner_customization', 'branding_customization', 'commission_settings')
+    `;
+    if (rows && rows.length > 0) {
+      for (const row of rows) {
+        applyCustomizationRecord(String(row.key), row.value_json);
+      }
+    }
+  } catch {
+    // Table may use HDmaster org_id/settings_json schema
+  }
+
+  try {
+    const appCfgRows = await sql`
+      SELECT key, value_json FROM app_configurations
+      WHERE key IN ('platform_customization', 'partner_customization', 'branding_customization', 'commission_settings', 'pricing_delivery_rules', 'platform_modules', 'dynamic_branding')
+    `;
+    if (appCfgRows && appCfgRows.length > 0) {
+      for (const row of appCfgRows) {
+        applyCustomizationRecord(String(row.key), row.value_json);
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+
+  try {
+    const orgSettings = await sql`
+      SELECT org_id, settings_json FROM platform_settings
+      WHERE org_id IN ('default', 'partner', 'orderking')
+      LIMIT 3
+    `;
+    if (orgSettings && orgSettings.length > 0) {
+      for (const row of orgSettings) {
+        applyCustomizationRecord("platform_customization", row.settings_json);
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+  return base;
+}
+
 export const getBootstrap = createServerFn({ method: "GET" })
   .handler(async () => {
     let userId: string | null = null;
@@ -92,8 +213,9 @@ export const getBootstrap = createServerFn({ method: "GET" })
       userId = u?.id || null;
     } catch {}
 
-    const customization = buildPartnerCustomizationState();
+    const customization = await loadPartnerCustomizationState();
     const bankingStatus = getBankingGatewayStatus();
+    const aiAdapter = getAiAdapterStatus();
 
     if (!userId) {
       return {
@@ -120,7 +242,7 @@ export const getBootstrap = createServerFn({ method: "GET" })
             instructions: bankingStatus.instructions,
           },
           banking: bankingStatus,
-          ai: { connected: Boolean(process.env.XAI_API_KEY), provider: process.env.XAI_API_KEY ? "xAI" : "NOT_CONNECTED" },
+          ai: aiAdapter,
         },
         commissionOptionsBps: [...platformConfig.commission.allowedBps],
       };
@@ -153,7 +275,7 @@ export const getBootstrap = createServerFn({ method: "GET" })
             instructions: bankingStatus.instructions,
           },
           banking: bankingStatus,
-          ai: { connected: Boolean(process.env.XAI_API_KEY), provider: process.env.XAI_API_KEY ? "xAI" : "NOT_CONNECTED" },
+          ai: aiAdapter,
         },
         commissionOptionsBps: [...platformConfig.commission.allowedBps],
       };
@@ -183,7 +305,7 @@ export const getBootstrap = createServerFn({ method: "GET" })
             instructions: bankingStatus.instructions,
           },
           banking: bankingStatus,
-          ai: { connected: Boolean(process.env.XAI_API_KEY), provider: process.env.XAI_API_KEY ? "xAI" : "NOT_CONNECTED" },
+          ai: aiAdapter,
         },
         commissionOptionsBps: [...platformConfig.commission.allowedBps],
       };
@@ -204,6 +326,9 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
     cuisine?: string;
     diet?: string;
     description?: string;
+    lat?: number | string;
+    lng?: number | string;
+    serviceArea?: string;
   }) => d)
   .handler(async ({ context, data }) => {
     const name = (data.name || "").trim();
@@ -270,9 +395,13 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
     }
 
     try {
+      const outletLat = typeof data.lat === "number" ? data.lat : (data.lat ? Number(data.lat) : null);
+      const outletLng = typeof data.lng === "number" ? data.lng : (data.lng ? Number(data.lng) : null);
+      const outletArea = (data.city || data.serviceArea || "").trim() || "Main Area";
+      const outletZone = data.city ? data.city.toLowerCase().replace(/\s+/g, "-") : "zone-default";
       await sql`
         insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active)
-        values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, 'Central', 28.6304, 77.2177, 'del-cp', false)
+        values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, ${outletArea}, ${outletLat}, ${outletLng}, ${outletZone}, false)
         on conflict (id) do update set active = false
       `;
     } catch {

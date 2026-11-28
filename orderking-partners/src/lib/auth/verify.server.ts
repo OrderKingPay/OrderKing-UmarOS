@@ -69,7 +69,7 @@ export async function getSessionUser(
       const parsed = JSON.parse(decodeURIComponent(partnerCookieMatch[1]));
       if (parsed && (parsed.phone || parsed.id)) {
         const id = String(parsed.id || parsed.phone);
-        return { id, email: parsed.email || `${parsed.phone || id}@partner.orderking.in` };
+        return { id, email: parsed.email || `${parsed.phone || id}@partner.orderkingpay.com` };
       }
     } catch {
       /* ignore */
@@ -81,11 +81,11 @@ export async function getSessionUser(
     if (bearerToken.startsWith("ok_tok_prt_") || bearerToken.startsWith("ok_tok_")) {
       const id = bearerToken.replace(/^ok_tok_/, "");
       const cleanPhone = id.replace(/\D/g, "").slice(-10);
-      return { id, email: `${cleanPhone || id}@partner.orderking.in` };
+      return { id, email: `${cleanPhone || id}@partner.orderkingpay.com` };
     }
     if (bearerToken.startsWith("prt_")) {
       const cleanPhone = bearerToken.replace(/\D/g, "").slice(-10);
-      return { id: bearerToken, email: `${cleanPhone || bearerToken}@partner.orderking.in` };
+      return { id: bearerToken, email: `${cleanPhone || bearerToken}@partner.orderkingpay.com` };
     }
   }
 

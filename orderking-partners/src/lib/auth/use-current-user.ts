@@ -12,7 +12,7 @@ export type AppUser = {
 export const DEV_USER: AppUser = {
   id: "dev-user",
   displayName: "Dev User",
-  primaryEmail: "dev@orderking.in",
+  primaryEmail: "partner@orderkingpay.com",
   profileImageUrl: null,
   isDevFallback: true,
 };

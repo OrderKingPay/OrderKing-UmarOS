@@ -120,7 +120,7 @@ function NotificationsPage() {
       <Card className="space-y-3 border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Bell className="size-4 text-emerald-400" />
+            <Bell className="size-4 text-emerald-600" />
             <span className="text-sm font-semibold text-gray-900">Alert Delivery Channels</span>
             {unreadCount > 0 ? (
               <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-800">
@@ -178,7 +178,7 @@ function NotificationsPage() {
             className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 hover:border-gray-300"
           >
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Utensils className="size-3.5 text-emerald-400" />
+              <Utensils className="size-3.5 text-emerald-600" />
               Live Orders & KDS
             </span>
             <ArrowRight className="size-3.5 text-gray-500" />
@@ -188,7 +188,7 @@ function NotificationsPage() {
             className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 hover:border-gray-300"
           >
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <IndianRupee className="size-3.5 text-emerald-400" />
+              <IndianRupee className="size-3.5 text-emerald-600" />
               Settlements & UTRs
             </span>
             <ArrowRight className="size-3.5 text-gray-500" />
@@ -198,7 +198,7 @@ function NotificationsPage() {
             className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 hover:border-gray-300"
           >
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <ShieldCheck className="size-3.5 text-emerald-400" />
+              <ShieldCheck className="size-3.5 text-emerald-600" />
               FSSAI, GST & KYC
             </span>
             <ArrowRight className="size-3.5 text-gray-500" />
@@ -208,7 +208,7 @@ function NotificationsPage() {
             className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 hover:border-gray-300"
           >
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Settings className="size-3.5 text-emerald-400" />
+              <Settings className="size-3.5 text-emerald-600" />
               Store SLA & Sound
             </span>
             <ArrowRight className="size-3.5 text-gray-500" />

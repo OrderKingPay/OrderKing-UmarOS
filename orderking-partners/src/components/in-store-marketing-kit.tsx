@@ -23,13 +23,13 @@ export function InStoreMarketingKit({
   const [batchCount, setBatchCount] = useState<number>(10);
   const [tableNumber, setTableNumber] = useState<string>("T-01");
   const [discountPercent, setDiscountPercent] = useState<string>("15");
-  const [cashbackOffer, setCashbackOffer] = useState<string>("10% KingPay Wallet Cashback");
-  const [customHeadline, setCustomHeadline] = useState<string>("Scan to Order from Table & Earn Wallet Rewards");
+  const [cashbackOffer, setCashbackOffer] = useState<string>("Direct Digital Ordering");
+  const [customHeadline, setCustomHeadline] = useState<string>("Scan to Order from Table & View Menu");
   const [copied, setCopied] = useState<boolean>(false);
 
   const printAreaRef = useRef<HTMLDivElement>(null);
 
-  const customerOrderUrl = `https://orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(String(tableNumber ?? ""))}&promo=DINEIN${discountPercent}&cashback=10`;
+  const customerOrderUrl = `https://orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(String(tableNumber ?? ""))}&promo=DINEIN${discountPercent}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(customerOrderUrl);
@@ -93,17 +93,17 @@ export function InStoreMarketingKit({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-emerald-500/20 text-xs">
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
             <span className="text-[10px] font-mono text-gray-500 uppercase">Fulfillment Mode</span>
-            <div className="font-bold text-emerald-600 mt-0.5 text-sm">Self-Serve Table Ordering</div>
+            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Self-Serve Table Ordering</div>
             <p className="text-[10px] text-gray-500">Self-fulfilled guest orders via physical table QR</p>
           </div>
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
-            <span className="text-[10px] font-mono text-gray-500 uppercase">Diner Retention &amp; Cashback</span>
-            <div className="font-bold text-orange-300 mt-0.5 text-sm">KingPay Wallet Cashbacks</div>
-            <p className="text-[10px] text-gray-500">Diners return to redeem cashback balance</p>
+            <span className="text-[10px] font-mono text-gray-500 uppercase">Guest Engagement</span>
+            <div className="font-bold text-amber-700 mt-0.5 text-sm">Direct Digital Dining</div>
+            <p className="text-[10px] text-gray-500">Diners view live outlet menu and order seamlessly</p>
           </div>
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
             <span className="text-[10px] font-mono text-gray-500 uppercase">Table Service Velocity</span>
-            <div className="font-bold text-emerald-400 mt-0.5 text-sm">Instant KDS &amp; KOT Print</div>
+            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Instant KDS &amp; KOT Print</div>
             <p className="text-[10px] text-gray-500">Orders route straight to kitchen stations</p>
           </div>
         </div>
@@ -196,28 +196,29 @@ export function InStoreMarketingKit({
               </div>
             )}
 
-            {/* Customer Cashback Incentive */}
+            {/* Guest Experience Highlight */}
             <div>
               <Label className="text-xs text-gray-700 flex items-center gap-1.5">
-                <Gift className="size-3 text-orange-400" /> Dine-In Customer Cashback Reward
+                <Gift className="size-3 text-amber-600" /> Dine-In Guest Promotional Callout
               </Label>
               <div className="grid grid-cols-1 gap-1.5 mt-1">
                 {[
-                  "10% KingPay Wallet Cashback",
-                  "Flat ₹50 KingPay Wallet Cashback",
-                  "2X Cashback Loyalty Coins",
+                  "Direct Digital Ordering",
+                  "Complimentary Welcome Drink",
+                  "Chef's Special Tasting Portion",
+                  "Instant Table Discount",
                 ].map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => {
                       setCashbackOffer(c);
-                      setCustomHeadline(`Scan to Order from Table & Earn ${c}`);
+                      setCustomHeadline(`Scan to Order from Table • ${c}`);
                     }}
-                    className={`rounded-lg p-2 text-left text-xs font-medium border transition ${
+                    className={`rounded-lg p-2 text-left text-xs font-medium border transition cursor-pointer ${
                       cashbackOffer === c
-                        ? "border-orange-500/70 bg-orange-500/15 text-orange-200 font-bold"
-                        : "border-gray-200 bg-gray-50 text-gray-500 hover:border-gray-300 hover:text-white"
+                        ? "border-amber-500 bg-amber-50 text-amber-900 font-bold"
+                        : "border-gray-200 bg-gray-50 text-gray-700 hover:border-gray-300 hover:bg-gray-100"
                     }`}
                   >
                     {c}

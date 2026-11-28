@@ -100,7 +100,7 @@ export class SettlementEngine {
   public static readonly SAC_CODE = "996331";
   public static readonly STANDARD_PG_FEE_BPS = 184; // 1.84%
   public static readonly SERVICES_GST_BPS = 1800; // 18.0%
-  public static readonly TCS_SEC52_BPS = 100; // 1.0% (0.5% CGST + 0.5% SGST)
+  public static readonly TCS_SEC52_BPS = 50; // 0.5% (0.25% CGST + 0.25% SGST, Notification No. 15/2024)
   public static readonly TDS_SEC194O_WITH_PAN_BPS = 10; // 0.1%
   public static readonly TDS_SEC194O_WITHOUT_PAN_BPS = 100; // 1.0%
 
@@ -161,9 +161,9 @@ export class SettlementEngine {
       ? 0
       : this.roundPaise((paymentGatewayFeePaise * 18) / 100);
 
-    // 7. Section 52 CGST TCS: 1.0% on Taxable Value
+    // 7. Section 52 CGST TCS: 0.5% (50 bps) on Taxable Value (Notification No. 15/2024)
     const tcsDeductionPaise = order.hasGstin
-      ? this.roundPaise((taxableFoodValuePaise * 1.0) / 100)
+      ? this.roundPaise((taxableFoodValuePaise * this.TCS_SEC52_BPS) / 10000)
       : 0;
 
     // 8. Section 194-O Income Tax TDS: 0.1% if PAN provided, else 1.0%

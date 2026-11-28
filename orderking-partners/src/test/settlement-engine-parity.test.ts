@@ -11,7 +11,7 @@ describe("SettlementEngine - OrderKing Commercial & Statutory Standards", () => 
     expect(SettlementEngine.SAC_CODE).toBe("996331");
     expect(SettlementEngine.STANDARD_PG_FEE_BPS).toBe(184); // 1.84%
     expect(SettlementEngine.SERVICES_GST_BPS).toBe(1800); // 18.0%
-    expect(SettlementEngine.TCS_SEC52_BPS).toBe(100); // 1.0%
+    expect(SettlementEngine.TCS_SEC52_BPS).toBe(50); // 0.5% (Notification No. 15/2024)
     expect(SettlementEngine.TDS_SEC194O_WITH_PAN_BPS).toBe(10); // 0.1%
     expect(SettlementEngine.TDS_SEC194O_WITHOUT_PAN_BPS).toBe(100); // 1.0%
   });
@@ -55,8 +55,8 @@ describe("SettlementEngine - OrderKing Commercial & Statutory Standards", () => 
     // 6. GST on PG Fee: 927 * 18% = 166.86 -> 167 paise (₹1.67)
     expect(b.paymentGatewayGstPaise).toBe(167);
 
-    // 7. Section 52 TCS: 48000 * 1.0% = 480 paise (₹4.80)
-    expect(b.tcsDeductionPaise).toBe(480);
+    // 7. Section 52 TCS: 48000 * 0.5% = 240 paise (₹2.40)
+    expect(b.tcsDeductionPaise).toBe(240);
 
     // 8. Section 194-O TDS (with PAN): 48000 * 0.1% = 48 paise (₹0.48)
     expect(b.tdsDeductionPaise).toBe(48);
@@ -65,9 +65,9 @@ describe("SettlementEngine - OrderKing Commercial & Statutory Standards", () => 
     expect(b.customerGstSec95Paise).toBe(2400);
 
     // 10. Net Merchant Payable
-    // Deductions = 10560 + 1901 + 927 + 167 + 480 + 48 + 2400 + 0 = 16483 paise
-    // Net = 55400 - 16483 = 38917 paise (₹389.17)
-    expect(b.netMerchantPayablePaise).toBe(38917);
+    // Deductions = 10560 + 1901 + 927 + 167 + 240 + 48 + 2400 + 0 = 16243 paise
+    // Net = 55400 - 16243 = 39157 paise (₹391.57)
+    expect(b.netMerchantPayablePaise).toBe(39157);
     expect(Number.isSafeInteger(b.netMerchantPayablePaise)).toBe(true);
   });
 

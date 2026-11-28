@@ -199,10 +199,10 @@ function PromotionsPage() {
         ) : (
           <>
             {/* Recommended Promotions & Offers */}
-            <Card className="space-y-5 border-orange-500/30 bg-white/90 p-5">
+            <Card className="space-y-5 border-gray-200 bg-white p-5 shadow-xs">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-200 pb-4">
                 <div className="flex items-start gap-3">
-                  <div className="rounded-xl border border-orange-500/40 bg-orange-500/10 p-2.5 text-orange-400 shrink-0">
+                  <div className="rounded-xl border border-orange-200 bg-orange-50 p-2.5 text-orange-600 shrink-0">
                     <Sparkles className="size-5" />
                   </div>
                   <div>
@@ -227,7 +227,7 @@ function PromotionsPage() {
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                   <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-gray-700">
-                    7-Day AOV: <span className="font-bold text-emerald-400">{formatINR(weekAovPaise)}</span>
+                    7-Day AOV: <span className="font-bold text-emerald-700">{formatINR(weekAovPaise)}</span>
                   </div>
                   <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-gray-700">
                     Promo Orders (7d): <span className="font-bold text-gray-900">{promoOrders7d}</span>
@@ -238,7 +238,7 @@ function PromotionsPage() {
               {playbookAppliedNotice ? (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
                   <span className="flex items-center gap-2">
-                    <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
                     {playbookAppliedNotice}
                   </span>
                   <button
@@ -255,7 +255,7 @@ function PromotionsPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Clock className="size-4 text-orange-400" />
+                    <Clock className="size-4 text-orange-600" />
                     <h3 className="font-display text-sm font-bold text-gray-900">
                       1. Meal-Period Demand Strategy
                     </h3>
@@ -384,7 +384,7 @@ function PromotionsPage() {
               <div className="space-y-3 border-t border-gray-200 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <UtensilsCrossed className="size-4 text-emerald-400" />
+                    <UtensilsCrossed className="size-4 text-emerald-600" />
                     <h3 className="font-display text-sm font-bold text-gray-900">
                       2. Menu Conversion Checklist (Live Storefront Audit)
                     </h3>
@@ -402,7 +402,7 @@ function PromotionsPage() {
                   <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                        <Camera className="size-3.5 text-emerald-400" />
+                        <Camera className="size-3.5 text-emerald-600" />
                         4:3 Studio Dish Photos
                       </span>
                       <span className="rounded border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-mono text-emerald-700 tabular">
@@ -422,7 +422,7 @@ function PromotionsPage() {
                   <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                        <Layers className="size-3.5 text-orange-400" />
+                        <Layers className="size-3.5 text-orange-600" />
                         Clear Portion Sizing
                       </span>
                       <span className="rounded border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-mono text-orange-700 tabular">
@@ -503,7 +503,7 @@ function PromotionsPage() {
             {canEdit ? (
               <Card className="space-y-4 border-gray-200 bg-white shadow-xs p-5">
                 <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
-                  <Tag className="size-4 text-emerald-400" />
+                  <Tag className="size-4 text-emerald-600" />
                   <h3 className="font-display text-base font-bold text-gray-900">{t("promotions.create")}</h3>
                 </div>
 
@@ -614,7 +614,7 @@ function PromotionsPage() {
             <Card className="space-y-4 border-gray-200 bg-white shadow-xs p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <Megaphone className="size-5 text-emerald-400" />
+                  <Megaphone className="size-5 text-emerald-600" />
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="font-display text-base font-bold text-gray-900">
@@ -630,8 +630,8 @@ function PromotionsPage() {
                   </div>
                 </div>
                 {adQuery.data?.isActive ? (
-                  <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" /> Campaign Active
+                  <span className="flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" /> Campaign Active
                   </span>
                 ) : (
                   <span className="rounded-full border border-gray-300 bg-gray-100 px-3 py-1 text-xs font-medium text-gray-500">
@@ -657,7 +657,7 @@ function PromotionsPage() {
                 </div>
                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
                   <span className="text-[11px] font-mono uppercase text-gray-500">Merchant Promo Spend (7d)</span>
-                  <p className="text-lg font-bold text-emerald-400 mt-0.5 tabular">
+                  <p className="text-lg font-bold text-emerald-700 mt-0.5 tabular">
                     <MoneyText paise={promoRestSpend7dPaise} />
                   </p>
                   <span className="text-[11px] text-gray-400">Actual discount funded on delivered orders</span>
@@ -721,7 +721,7 @@ function PromotionsPage() {
                     <Card key={p.id} className="space-y-2 border-gray-200 bg-white shadow-xs p-4">
                       <div className="flex items-center justify-between">
                         <div className="font-semibold text-sm text-gray-900">{p.name}</div>
-                        <span className="rounded border border-gray-300 bg-gray-100 px-2 py-0.5 text-[10px] font-mono uppercase text-emerald-400">
+                        <span className="rounded border border-gray-300 bg-gray-100 px-2 py-0.5 text-[10px] font-mono uppercase text-emerald-800">
                           {p.kind} · {p.isActive ? "ACTIVE" : "PAUSED"}
                         </span>
                       </div>
@@ -762,19 +762,19 @@ function PromotionsPage() {
                 </h2>
                 {plat.length === 0 ? (
                   <Card className="text-xs text-gray-500 border-gray-200 bg-white shadow-xs p-4">
-                    Platform-sponsored campaigns automatically reimburse 100% of the coupon subsidy to your settlement ledger.
+                    Approved platform-sponsored campaign subsidies are reconciled in your settlement ledger per scheme terms.
                   </Card>
                 ) : (
                   plat.map((p) => (
                     <Card key={p.id} className="space-y-2 border-gray-200 bg-white shadow-xs p-4">
                       <div className="flex items-center justify-between">
                         <div className="font-semibold text-sm text-gray-900">{p.name}</div>
-                        <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono uppercase text-emerald-400">
-                          {p.kind} · 100% REIMBURSED
+                        <span className="rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-mono uppercase text-emerald-800">
+                          {p.kind} · Platform Funded
                         </span>
                       </div>
                       <p className="text-xs text-gray-500">{p.estimate.narrative}</p>
-                      <div className="text-xs font-mono text-emerald-400">
+                      <div className="text-xs font-mono font-bold text-emerald-700">
                         Subsidy Value: <MoneyText paise={p.estimate.estimatedDailyCostPaise} />
                       </div>
                     </Card>

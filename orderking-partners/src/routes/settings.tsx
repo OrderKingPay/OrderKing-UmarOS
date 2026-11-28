@@ -589,7 +589,7 @@ function SettingsPage() {
                       Partner Commission &amp; Revenue Rates
                     </h2>
                     <p className="text-xs text-gray-500">
-                      Transparent, restaurateur-friendly commission structure. Our standard delivery take-rate is {(standardDeliveryBps / 100).toFixed(0)}%, funding dedicated logistics, rider fleet payouts, and live order tracking. Dine-in and takeaway orders always enjoy {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`} commission. Per-outlet negotiation is supported from 0% to 35%.
+                      Configurable commercial fee schedule per outlet. The standard delivery rate is {(standardDeliveryBps / 100).toFixed(0)}%, funding logistics, rider fleet payouts, and order tracking. Dine-in and takeaway rate is {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`}, with outlet-specific rates configurable from 0% to 35% via admin settings.
                     </p>
                   </div>
                 </div>
@@ -633,7 +633,7 @@ function SettingsPage() {
                     {(dineInBps / 100).toFixed(1)}%
                   </div>
                   <div className="text-[11px] text-gray-500">
-                    Always {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`} commission on in-house dining and guest takeaway
+                    Configured rate: {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`} on in-house dining and self-pickup orders
                   </div>
                 </div>
               </div>
@@ -886,10 +886,10 @@ function SettingsPage() {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between border-b border-gray-200/80 pb-2.5">
                         <div className="flex items-center gap-2">
-                          <Mail className="size-4 text-sky-400" />
+                          <Mail className="size-4 text-sky-700" />
                           <span className="font-bold text-sm text-gray-900">Email Tax &amp; Statements</span>
                         </div>
-                        <span className="text-[10px] font-mono text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-mono text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">
                           MONTHLY STATEMENTS
                         </span>
                       </div>
@@ -924,10 +924,10 @@ function SettingsPage() {
 
                       {/* Email Inclusions */}
                       <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono text-gray-500 bg-white/60 p-2.5 rounded-lg border border-gray-200/60">
-                        <div className="text-sky-400 flex items-center gap-1"><Check className="size-3 shrink-0" /> Monthly Tax Invoices</div>
-                        <div className="text-sky-400 flex items-center gap-1"><Check className="size-3 shrink-0" /> Form 16A (TDS §194-O)</div>
-                        <div className="text-sky-400 flex items-center gap-1"><Check className="size-3 shrink-0" /> GSTR-8 Credit Ledgers</div>
-                        <div className="text-sky-400 flex items-center gap-1"><Check className="size-3 shrink-0" /> Sec 9(5) GST Statements</div>
+                        <div className="text-sky-700 font-medium flex items-center gap-1"><Check className="size-3 shrink-0" /> Monthly Tax Invoices</div>
+                        <div className="text-sky-700 font-medium flex items-center gap-1"><Check className="size-3 shrink-0" /> Form 16A (TDS §194-O)</div>
+                        <div className="text-sky-700 font-medium flex items-center gap-1"><Check className="size-3 shrink-0" /> GSTR-8 Credit Ledgers</div>
+                        <div className="text-sky-700 font-medium flex items-center gap-1"><Check className="size-3 shrink-0" /> Sec 9(5) GST Statements</div>
                       </div>
                     </div>
 
@@ -936,9 +936,9 @@ function SettingsPage() {
                       variant="secondary"
                       disabled={testingChannel === "email"}
                       onClick={() => void handleTestNotification("email")}
-                      className="w-full text-xs border-gray-300 hover:border-sky-500/50 hover:bg-sky-950/40"
+                      className="w-full text-xs border-gray-300 hover:border-sky-500/50 hover:bg-sky-50"
                     >
-                      <Send className="mr-1.5 size-3.5 text-sky-400" />
+                      <Send className="mr-1.5 size-3.5 text-sky-700" />
                       {testingChannel === "email" ? "Dispatching Email..." : "Send Test Tax Statement Email"}
                     </Button>
                   </div>

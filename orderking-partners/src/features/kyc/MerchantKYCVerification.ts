@@ -310,7 +310,7 @@ export interface PartnerContractTerms {
   paymentGatewayGstPercent: number; // 18.0%
   onboardingFeeTotalPaise: number; // e.g. ₹999 (99,900 paise) to ₹2,499 (249,900 paise)
   onboardingFeePerCyclePaise: number; // Amortized across first 3 payout cycles
-  tcsSection52Percent: number; // 1.0%
+  tcsSection52Percent: number; // 0.5% (Notification No. 15/2024)
   tdsSection194OPercent: number; // 0.1% with PAN, 1.0% without PAN
 }
 
@@ -329,7 +329,7 @@ export function computePartnerContractSchedule(
     paymentGatewayGstPercent: 18.0,
     onboardingFeeTotalPaise,
     onboardingFeePerCyclePaise: onboardingPerCycle,
-    tcsSection52Percent: 1.0,
+    tcsSection52Percent: 0.5,
     tdsSection194OPercent: hasPan ? 0.1 : 1.0,
   };
 }

@@ -2,13 +2,13 @@ export const en = {
   app: {
     name: "Order King Partner",
     tagline: "Merchant Operations",
-    simulated: "SANDBOX",
+    simulated: "PREVIEW",
     real: "LIVE",
     verified: "VERIFIED",
     notConnected: "OFFLINE",
     estimate: "Estimated",
     stale: "CONNECTION RECONNECTING — DATA MAY BE OUTDATED",
-    simulatedHint: "Partner preview kitchen. Orders in this mode test fulfillment workflows without live fleet dispatch.",
+    simulatedHint: "Partner preview kitchen. Orders in this mode test fulfillment workflows before live fleet dispatch.",
   },
   auth: {
     signIn: "Sign in",
@@ -170,7 +170,7 @@ export const en = {
     exportJson: "Export JSON",
     food: "Gross Food Value",
     restDisc: "Restaurant Discount",
-    commission: "Platform Commission (28% delivery, 0% dine-in)",
+    commission: "Platform Commission (28% standard delivery)",
     packing: "Packaging Charges",
     platformDisc: "Order King Funded Discount",
     refund: "Refund Adjustment",
@@ -179,7 +179,7 @@ export const en = {
     empty: "No settlement records found.",
     simulatedNote: "Settlement preview for testing environment. Final disbursements credit via direct IMPS/NEFT.",
     formula: "Transparent Settlement Formula",
-    formulaHint: "Gross Food + Packaging − Restaurant Discounts − Platform Commission (28%) − Approved Adjustments + Order King Offers ± Refunds = Net Restaurant Payout.",
+    formulaHint: "Gross Food + Packaging − Restaurant Discounts − Configured Platform Commission − Approved Adjustments + Order King Offers ± Refunds = Net Restaurant Payout.",
   },
   analytics: {
     title: "Restaurant Analytics",
@@ -209,7 +209,7 @@ export const en = {
     send: "Ask King AI",
     disclaimer: "King AI answers using verified restaurant ledger and catalog data.",
     unavailable: "King AI is not connected in this environment.",
-    examples: "What were my signature best-sellers today?|Which service hours had the highest rush?|Explain today’s settlement calculation.|Which dishes frequently run out of stock?",
+    examples: "What were my top selling items today?|Which service hours had the highest rush?|Explain today’s settlement calculation.|Which dishes frequently run out of stock?",
   },
   onboarding: {
     title: "Join Order King Partner Network",
