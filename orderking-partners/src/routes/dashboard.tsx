@@ -670,7 +670,7 @@ function DashboardPage() {
                   Customer Reviews
                 </div>
                 <div className="text-[11px] text-gray-500 mt-0.5">
-                  Verified customer ratings &amp; instant replies
+                  Verified customer ratings &amp; replies
                 </div>
               </div>
               <Star className="size-4 text-[#E85D04] fill-[#E85D04]/30 shrink-0" />

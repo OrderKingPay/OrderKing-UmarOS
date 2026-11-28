@@ -107,8 +107,8 @@ export function LoginPage() {
       const res = await sendPartnerOtpFn({
         data: { phone: cleanPhone, channel },
       });
-      if (!res?.success && res?.success !== undefined) {
-        throw new Error("SMS was not delivered.");
+      if (!res || !res.success) {
+        throw new Error((res as any)?.message || (res as any)?.error || "Failed to dispatch verification code. Please try again or use WhatsApp.");
       }
       setOtpStep("code");
       setCountdown(30);
@@ -181,8 +181,8 @@ export function LoginPage() {
         data: { phone: cleanPhone, otp: code },
       });
 
-      if (!verifyRes.success) {
-        throw new Error("Invalid verification code. Please check or tap Resend.");
+      if (!verifyRes || !verifyRes.success) {
+        throw new Error((verifyRes as any)?.error || "Invalid verification code. Please check or tap Resend.");
       }
 
       const verifiedEmail = verifyRes.email;
@@ -502,9 +502,6 @@ export function LoginPage() {
                         />
                       ))}
                     </div>
-                    <p className="mt-1 text-[11px] text-gray-400 text-center">
-                      Auto-advances as you type. Paste supported.
-                    </p>
                   </div>
 
                   {error && (
@@ -690,7 +687,7 @@ export function LoginPage() {
 
               <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
                 <div className="font-bold text-gray-900">2. Delay in receiving SMS OTP?</div>
-                <p>Use the "Get OTP on WhatsApp" button for instant delivery over data connection.</p>
+                <p>Use the "Get OTP on WhatsApp" button to receive your code over data connection.</p>
               </div>
 
               <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">

@@ -313,7 +313,7 @@ function SupportPage() {
                 )}
               </div>
               <p className="text-xs text-gray-500">
-                Instant live diagnosis of storefront readiness, operating shifts, menu inventory, and delivery connectivity.
+                Live diagnosis of storefront readiness, operating shifts, menu inventory, and delivery connectivity.
               </p>
             </div>
           </div>

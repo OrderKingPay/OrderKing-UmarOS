@@ -360,7 +360,7 @@ function SettlementsPage() {
                   <Info className="size-3.5 text-gray-400" />
                   {selectedCycle === "STANDARD_WEEKLY"
                     ? "Disbursed weekly on Wednesday for Monday 00:00:00 to Sunday 23:59:59 orders (Standard settlement)."
-                    : "Available for instant T+1 payout of yesterday's net earnings for a nominal 0.5% liquidity fee."}
+                    : "Available for T+1 payout of yesterday's net earnings (0.5% early-liquidity fee + 18% GST)."}
                 </p>
               </div>
 
@@ -412,7 +412,7 @@ function SettlementsPage() {
                 Withdraw Yesterday's Earnings
               </h3>
               <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                Receive direct bank transfer today with a nominal 0.5% early-liquidity fee.
+                Receive direct bank transfer on a T+1 cycle (0.5% early-liquidity fee + 18% GST).
               </p>
 
               <div className="mt-3 p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1 text-xs">

@@ -1149,7 +1149,14 @@ export async function handleVerifyPartnerOtp(data: {
   let finalMatched = isMatched;
   if (!finalMatched) {
     try {
-      var tfKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || "").trim();
+      var tfKey = (
+        process.env.OTP_2FACTOR_API_KEY ||
+        process.env.TWO_FACTOR_API_KEY ||
+        process.env.TWOFACTOR_API_KEY ||
+        process.env.TWO_FACTOR_SMS_KEY ||
+        process.env.VITE_TWO_FACTOR_API_KEY ||
+        ""
+      ).trim();
       if (tfKey) {
         const tfRes = await fetch(`https://2factor.in/API/V1/${encodeURIComponent(String(tfKey ?? ""))}/SMS/VERIFY3/+91${cleanPhone}/${cleanOtp}`);
         const tfJson = (await tfRes.json().catch(() => ({}))) as { Status?: string };
@@ -1243,35 +1250,57 @@ export async function handleVerifyPartnerOtp(data: {
 export const sendPartnerOtpFn = createServerFn({ method: "POST" })
   .validator((input: { phone: string; channel?: "sms" | "whatsapp" }) => input)
   .handler(async ({ data }) => {
-    return handleSendPartnerOtp(data);
+    try {
+      return await handleSendPartnerOtp(data);
+    } catch (err: any) {
+      console.error("[sendPartnerOtpFn] Send error:", err);
+      return {
+        success: false,
+        phone: data?.phone ? String(data.phone).replace(/\D/g, "").slice(-10) : "",
+        channel: data?.channel || "sms",
+        message: err instanceof Error ? err.message : "Failed to dispatch verification code. Please try again.",
+      };
+    }
   });
 
 export const verifyPartnerOtpFn = createServerFn({ method: "POST" })
   .validator((input: { phone: string; otp: string }) => input)
   .handler(async ({ data }) => {
-    const res = await handleVerifyPartnerOtp(data);
-    if (res.success) {
-      try {
-        const { setCookie } = await import("@tanstack/react-start/server");
-        const profile = {
-          id: "prt_" + res.phone,
-          phone: res.phone,
-          email: res.email,
-          name: `Partner ${res.phone.slice(-4)}`,
-          role: "partner",
-        };
-        const cookieVal = encodeURIComponent(JSON.stringify(profile));
-        setCookie("orderking_partner_session", cookieVal, {
-          path: "/",
-          maxAge: 30 * 24 * 3600,
-          sameSite: "lax",
-          secure: process.env.NODE_ENV === "production",
-        });
-      } catch (cookieErr) {
-        console.warn("[verifyPartnerOtpFn] Server setCookie non-fatal error:", cookieErr);
+    try {
+      const res = await handleVerifyPartnerOtp(data);
+      if (res.success) {
+        try {
+          const { setCookie } = await import("@tanstack/react-start/server");
+          const profile = {
+            id: "prt_" + res.phone,
+            phone: res.phone,
+            email: res.email,
+            name: `Partner ${res.phone.slice(-4)}`,
+            role: "partner",
+          };
+          const cookieVal = encodeURIComponent(JSON.stringify(profile));
+          setCookie("orderking_partner_session", cookieVal, {
+            path: "/",
+            maxAge: 30 * 24 * 3600,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+          });
+        } catch (cookieErr) {
+          console.warn("[verifyPartnerOtpFn] Server setCookie non-fatal error:", cookieErr);
+        }
       }
+      return res;
+    } catch (err: any) {
+      console.error("[verifyPartnerOtpFn] Verification failed:", err);
+      return {
+        success: false,
+        phone: data?.phone ? String(data.phone).replace(/\D/g, "").slice(-10) : "",
+        isNewUser: false,
+        email: "",
+        hasRestaurant: false,
+        error: err instanceof Error ? err.message : "Invalid verification code. Please check the code or tap Resend.",
+      };
     }
-    return res;
   });
 
 export async function verifyVia2Factor(phone: string, otp: string): Promise<boolean> {
@@ -1279,8 +1308,10 @@ export async function verifyVia2Factor(phone: string, otp: string): Promise<bool
   const cleanOtp = String(otp || "").replace(/\D/g, "").trim();
   if (cleanPhone.length !== 10 || cleanOtp.length < 4) return false;
   const apiKey = (
+    process.env.OTP_2FACTOR_API_KEY ||
     process.env.TWO_FACTOR_API_KEY ||
     process.env.TWOFACTOR_API_KEY ||
+    process.env.TWO_FACTOR_SMS_KEY ||
     process.env.VITE_TWO_FACTOR_API_KEY ||
     ""
   ).trim();

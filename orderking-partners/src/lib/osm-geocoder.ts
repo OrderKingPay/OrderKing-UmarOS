@@ -21,9 +21,9 @@ export async function searchRealPlaces(query: string, limit = 6): Promise<GeoSea
     const rows = (await res.json()) as any[];
     return rows.map((r) => {
       const addr = r.address || {};
-      const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || "Guwahati";
-      const state = addr.state || "Assam";
-      const pincode = addr.postcode || "781001";
+      const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || "";
+      const state = addr.state || "";
+      const pincode = addr.postcode || "";
       const shortName =
         addr.suburb ||
         addr.neighbourhood ||
@@ -56,9 +56,9 @@ export async function reverseGeocodeReal(lat: number, lng: number): Promise<GeoS
     if (!res.ok) return null;
     const r = (await res.json()) as any;
     const addr = r.address || {};
-    const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || "Guwahati";
-    const state = addr.state || "Assam";
-    const pincode = addr.postcode || "781001";
+    const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || "";
+    const state = addr.state || "";
+    const pincode = addr.postcode || "";
     const shortName =
       [addr.house_number, addr.road, addr.suburb || addr.neighbourhood]
         .filter(Boolean)

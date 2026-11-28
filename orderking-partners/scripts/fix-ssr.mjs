@@ -126,6 +126,12 @@ for (const targetDir of targets) {
 		} catch (workerErr) {
 			console.error("[OrderKing Partners Edge Worker] Trapped unhandled SSR exception:", workerErr);
 			const url = new URL(cfReq.url);
+			if (cfReq.method !== 'GET' || url.pathname.includes('/_server') || url.pathname.includes('/api/')) {
+				return new Response(JSON.stringify({ success: false, error: workerErr?.message || "Server Error" }), {
+					status: 500,
+					headers: { "Content-Type": "application/json; charset=utf-8" }
+				});
+			}
 			if (env.ASSETS) {
 				try {
 					const staticFallback = await env.ASSETS.fetch(new Request(new URL("/", url)));

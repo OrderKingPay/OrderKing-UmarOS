@@ -230,7 +230,7 @@ function MorePage() {
                   Regional Languages
                 </h2>
                 <p className="text-xs text-gray-500">
-                  Switch the partner portal language instantly ({ALL_INDIAN_LANGUAGES.length} Indian Languages)
+                  Switch the partner portal language ({ALL_INDIAN_LANGUAGES.length} Indian Languages)
                 </p>
               </div>
             </div>

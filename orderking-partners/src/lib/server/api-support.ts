@@ -458,7 +458,7 @@ export const getStoreDiagnostics = createServerFn({ method: "GET" })
         fssaiNumber: restaurant?.fssai_number ?? null,
         todayOrdersCount: todayOrders[0]?.count ?? 0,
         lastOrderAt: todayOrders[0]?.last_order_at ?? null,
-        city: restaurant?.city || "Assam",
+        city: restaurant?.city || "",
         address: restaurant?.address || "",
       };
     });

@@ -713,11 +713,11 @@ export const submitForReview = createServerFn({ method: "POST" })
         where id = ${ctx.restaurantId}
       `;
       
-      // Ensure an outlet exists in restaurant_outlets with valid zone coordinates
+      // Ensure an outlet exists in restaurant_outlets using submitted address & coordinates (no fabricated fallbacks)
       const outletName = rest.display_name || rest.name || "Main Outlet";
-      const outletAddress = rest.address || "Connaught Place, New Delhi";
-      const outletLat = rest.lat && !isNaN(Number(rest.lat)) ? Number(rest.lat) : 28.6304;
-      const outletLng = rest.lng && !isNaN(Number(rest.lng)) ? Number(rest.lng) : 77.2177;
+      const outletAddress = rest.address || "";
+      const outletLat = rest.lat !== null && rest.lat !== undefined && Number.isFinite(Number(rest.lat)) ? Number(rest.lat) : null;
+      const outletLng = rest.lng !== null && rest.lng !== undefined && Number.isFinite(Number(rest.lng)) ? Number(rest.lng) : null;
 
       try {
         const existingOutlets = await sql<{ id: string }>`
@@ -728,10 +728,10 @@ export const submitForReview = createServerFn({ method: "POST" })
             update restaurant_outlets
             set name = ${outletName},
                 address_line = ${outletAddress},
-                lat = ${outletLat},
-                lng = ${outletLng},
-                zone_id = coalesce(zone_id, 'del-cp'),
-                area = coalesce(area, 'Central'),
+                lat = coalesce(${outletLat}, lat),
+                lng = coalesce(${outletLng}, lng),
+                zone_id = coalesce(zone_id, 'zone-default'),
+                area = coalesce(area, ''),
                 data_label = 'REAL'
             where restaurant_id = ${ctx.restaurantId}
           `;
@@ -740,7 +740,7 @@ export const submitForReview = createServerFn({ method: "POST" })
           const outletId = newId("out");
           await sql`
             insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active, data_label)
-            values (${outletId}, ${ctx.restaurantId}, ${outletName}, ${outletAddress}, 'Central', ${outletLat}, ${outletLng}, 'del-cp', false, 'REAL')
+            values (${outletId}, ${ctx.restaurantId}, ${outletName}, ${outletAddress}, '', ${outletLat}, ${outletLng}, 'zone-default', false, 'REAL')
           `;
         }
       } catch (outletErr) {

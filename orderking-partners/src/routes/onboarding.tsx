@@ -103,6 +103,9 @@ function OnboardingPage() {
   const qc = useQueryClient();
   const vendor = useVendor();
   const navigate = useNavigate();
+  const commissionTokens = (vendor as any)?.customization?.commissionConfig;
+  const stdDeliveryPct = (((commissionTokens?.standardDeliveryBps ?? 2800)) / 100).toFixed(0);
+  const dineInPct = (commissionTokens?.dineInBps ?? 0) === 0 ? "0%" : `${Math.round((commissionTokens?.dineInBps ?? 0) / 100)}%`;
 
   const isRealServerRestaurant = Boolean(
     vendor.restaurantId && !vendor.restaurantId.startsWith("local_")
@@ -144,7 +147,7 @@ function OnboardingPage() {
     diet: "NONVEG",
     description: "",
     prepMinutes: "20",
-    packingPaise: "1000",
+    packingPaise: "0",
     gstin: "",
     fssaiNumber: "",
     fssaiExpiryDate: "",
@@ -166,6 +169,7 @@ function OnboardingPage() {
 
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsDetected, setGpsDetected] = useState(false);
+  const [showManualCoords, setShowManualCoords] = useState(false);
 
   // Load from local draft
   useEffect(() => {
@@ -182,17 +186,17 @@ function OnboardingPage() {
           designation: prev.designation || d.designation || "Sole Proprietor / Authorized Signatory",
           phone: prev.phone || d.phone || "",
           email: prev.email || d.email || "",
-          city: prev.city || d.city || "Guwahati",
+          city: prev.city || d.city || "",
           address: prev.address || d.address || "",
           landmark: prev.landmark || d.landmark || "",
-          pincode: prev.pincode || d.pincode || "788710",
-          state: prev.state || d.state || "Assam",
-          lat: prev.lat || d.lat || "26.1445",
-          lng: prev.lng || d.lng || "91.7362",
-          cuisine: prev.cuisine || d.cuisine || "North Indian, Biryani, Mughlai",
+          pincode: prev.pincode || d.pincode || "",
+          state: prev.state || d.state || "",
+          lat: prev.lat || d.lat || "",
+          lng: prev.lng || d.lng || "",
+          cuisine: prev.cuisine || d.cuisine || "",
           diet: prev.diet || d.diet || "NONVEG",
-          prepMinutes: prev.prepMinutes || d.prepMinutes || "20",
-          packingPaise: prev.packingPaise || d.packingPaise || "1000",
+          prepMinutes: d.prepMinutes || prev.prepMinutes || "20",
+          packingPaise: d.packingPaise !== undefined && d.packingPaise !== "" ? String(d.packingPaise) : prev.packingPaise,
           fssaiNumber: prev.fssaiNumber || d.fssaiNumber || "",
           fssaiExpiryDate: prev.fssaiExpiryDate || d.fssaiExpiryDate || "",
           pan: prev.pan || d.pan || "",
@@ -225,10 +229,10 @@ function OnboardingPage() {
       ownerName: prev.ownerName || r.ownerName || "",
       phone: prev.phone || r.phone || "",
       email: prev.email || r.email || "",
-      city: prev.city || r.city || "Guwahati",
+      city: prev.city || r.city || "",
       address: prev.address || r.address || "",
       landmark: prev.landmark || r.landmark || "",
-      cuisine: prev.cuisine || r.cuisine || "North Indian, Biryani, Mughlai",
+      cuisine: prev.cuisine || r.cuisine || "",
       diet: prev.diet || r.diet || "NONVEG",
       fssaiNumber: prev.fssaiNumber || r.fssaiNumber || r.fssaiLicenseNumber || "",
       pan: prev.pan || r.pan || "",
@@ -253,10 +257,47 @@ function OnboardingPage() {
     });
   }
 
+function resolveBankFromIfsc(ifsc: string): string {
+  const code = (ifsc || "").slice(0, 4).toUpperCase();
+  const map: Record<string, string> = {
+    SBIN: "State Bank of India",
+    HDFC: "HDFC Bank",
+    ICIC: "ICICI Bank",
+    UTIB: "Axis Bank",
+    PUNB: "Punjab National Bank",
+    BARB: "Bank of Baroda",
+    KKBK: "Kotak Mahindra Bank",
+    UBIN: "Union Bank of India",
+    IDFB: "IDFC FIRST Bank",
+    YESB: "Yes Bank",
+    INDB: "IndusInd Bank",
+    CNRB: "Canara Bank",
+    CBIN: "Central Bank of India",
+    IOBA: "Indian Overseas Bank",
+    BKID: "Bank of India",
+    IDIB: "Indian Bank",
+    MAHB: "Bank of Maharashtra",
+    UCBA: "UCO Bank",
+    PSIB: "Punjab & Sind Bank",
+    FDRL: "Federal Bank",
+    SIBL: "South Indian Bank",
+    CSBK: "CSB Bank",
+    KVBL: "Karur Vysya Bank",
+    TMBL: "Tamilnad Mercantile Bank",
+    BDBL: "Bandhan Bank",
+    RBLN: "RBL Bank",
+    AUBL: "AU Small Finance Bank",
+    ESFB: "Equitas Small Finance Bank",
+    UJJV: "Ujjivan Small Finance Bank",
+  };
+  return map[code] || "";
+}
+
   // Native Browser Geolocation GPS Detector
   function handleDetectGps() {
     if (typeof window === "undefined" || !("geolocation" in navigator)) {
-      setError("GPS location detection is not supported in this browser.");
+      setError("GPS location detection is not supported in this browser. Please enter coordinates manually.");
+      setShowManualCoords(true);
       return;
     }
     setDetectingGps(true);
@@ -272,7 +313,8 @@ function OnboardingPage() {
       },
       () => {
         setDetectingGps(false);
-        setError("GPS permission denied or timeout. Default coordinates applied.");
+        setError("GPS permission denied or timeout. You can enter coordinates manually.");
+        setShowManualCoords(true);
       },
       { timeout: 8000, enableHighAccuracy: true }
     );
@@ -374,8 +416,17 @@ function OnboardingPage() {
     const effectiveEmail = (form.email || `${cleanPhone}@partner.orderkingpay.com`).trim();
     const effectiveAddress = form.address.trim();
     const effectiveLandmark = form.landmark.trim();
-    const effectiveCuisine = form.cuisine.trim() || "North Indian, Biryani";
+    const effectiveCuisine = form.cuisine.trim();
+    const effectiveCity = form.city.trim();
     const effectiveHolder = (form.holder || form.ownerName || form.name).trim();
+    const parsedLat = Number.parseFloat(form.lat);
+    const parsedLng = Number.parseFloat(form.lng);
+    const validLat = Number.isFinite(parsedLat) ? parsedLat : undefined;
+    const validLng = Number.isFinite(parsedLng) ? parsedLng : undefined;
+    const parsedPrep = Number.parseInt(form.prepMinutes, 10);
+    const validPrep = Number.isFinite(parsedPrep) && parsedPrep > 0 ? parsedPrep : 20;
+    const parsedPacking = Number.parseInt(form.packingPaise, 10);
+    const validPacking = Number.isFinite(parsedPacking) && parsedPacking >= 0 ? parsedPacking : 0;
 
     try {
       let targetRestaurantId = vendor.restaurantId;
@@ -388,12 +439,14 @@ function OnboardingPage() {
             ownerName: effectiveOwner,
             phone: effectivePhone,
             email: effectiveEmail,
-            city: form.city.trim() || "Guwahati",
+            city: effectiveCity,
             address: effectiveAddress,
             landmark: effectiveLandmark,
             cuisine: effectiveCuisine,
             diet: form.diet,
-            description: form.description || `${effectiveName} — ${effectiveCuisine}`,
+            description: form.description || (effectiveCuisine ? `${effectiveName} — ${effectiveCuisine}` : effectiveName),
+            lat: validLat,
+            lng: validLng,
           },
         });
         targetRestaurantId = (draftRes as any)?.restaurantId || (draftRes as any)?.id || targetRestaurantId;
@@ -414,26 +467,26 @@ function OnboardingPage() {
           ownerName: effectiveOwner,
           phone: effectivePhone,
           email: effectiveEmail,
-          city: form.city.trim() || "Guwahati",
+          city: effectiveCity,
           fboName: effectiveOwner || effectiveName,
           address: effectiveAddress,
           landmark: effectiveLandmark,
           cuisine: effectiveCuisine,
           diet: form.diet,
-          description: form.description || `${effectiveName} — ${effectiveCuisine}`,
+          description: form.description || (effectiveCuisine ? `${effectiveName} — ${effectiveCuisine}` : effectiveName),
           gstin: hasGst ? cleanGst : "",
           fssaiNumber: cleanFssai,
           fssaiLicenseNumber: cleanFssai,
           fssaiExpiryDate: form.fssaiExpiryDate,
           pan: cleanPan,
-          prepMinutes: parseInt(form.prepMinutes, 10) || 20,
-          packingPaise: parseInt(form.packingPaise, 10) || 1000,
-          lat: parseFloat(form.lat) || 26.1445,
-          lng: parseFloat(form.lng) || 91.7362,
+          prepMinutes: validPrep,
+          packingPaise: validPacking,
+          lat: validLat,
+          lng: validLng,
           deliveryAvailable: form.hasDelivery,
           bankAccount: cleanAcc,
           bankIfsc: cleanIfsc,
-          bankName: form.bankName.trim() || "Partner Settlement Bank",
+          bankName: form.bankName.trim() || resolveBankFromIfsc(cleanIfsc),
           bankHolder: effectiveHolder,
           openingTime: form.openingTime || "10:00",
           closingTime: form.closingTime || "23:00",
@@ -443,7 +496,7 @@ function OnboardingPage() {
       await submitForReview({ data: { restaurantId: targetRestaurantId } });
 
       await qc.invalidateQueries().catch(() => {});
-      setSuccessMsg("Restaurant onboarding completed! Redirecting to your Partner Dashboard...");
+      setSuccessMsg("Restaurant details submitted for verification. Redirecting to your Partner Dashboard...");
       setTimeout(() => {
         window.location.assign("/dashboard");
       }, 600);
@@ -567,15 +620,6 @@ function OnboardingPage() {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-semibold text-gray-700">Display Name on Customer App</Label>
-                  <Input
-                    value={form.displayName}
-                    onChange={(e) => updateField("displayName", e.target.value)}
-                    placeholder="Leave blank to use Restaurant Name"
-                    className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
-                  />
-                </div>
-                <div>
                   <Label className="text-xs font-semibold text-gray-700">Owner / Authorized Person Name *</Label>
                   <Input
                     value={form.ownerName}
@@ -605,19 +649,6 @@ function OnboardingPage() {
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
                   />
                 </div>
-                <div>
-                  <Label className="text-xs font-semibold text-gray-700">Designation / Role</Label>
-                  <select
-                    value={form.designation}
-                    onChange={(e) => updateField("designation", e.target.value)}
-                    className="mt-1 w-full h-11 rounded-md bg-white border border-gray-300 px-3 text-xs sm:text-sm text-gray-900 focus:border-[#E23744] focus:outline-none"
-                  >
-                    <option value="Sole Proprietor / Authorized Signatory">Sole Proprietor</option>
-                    <option value="Managing Partner">Managing Partner</option>
-                    <option value="Director">Director</option>
-                    <option value="General Manager">General Manager</option>
-                  </select>
-                </div>
 
                 <div className="sm:col-span-2">
                   <Label className="text-xs font-semibold text-gray-700">Complete Outlet Street Address *</Label>
@@ -633,7 +664,7 @@ function OnboardingPage() {
                   <Input
                     value={form.city}
                     onChange={(e) => updateField("city", e.target.value)}
-                    placeholder="Guwahati / Silchar / Karimganj"
+                    placeholder="City or Town name"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
                   />
                 </div>
@@ -647,47 +678,61 @@ function OnboardingPage() {
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11 font-mono"
                   />
                 </div>
-                <div>
-                  <Label className="text-xs font-semibold text-gray-700">Nearby Landmark</Label>
-                  <Input
-                    value={form.landmark}
-                    onChange={(e) => updateField("landmark", e.target.value)}
-                    placeholder="Near Main Market / Station"
-                    className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
-                  />
-                </div>
 
                 {/* GPS Coordinate Verification */}
-                <div>
+                <div className="sm:col-span-2 rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold text-gray-700">Kitchen GPS Coordinates</Label>
-                    <button
-                      type="button"
-                      onClick={handleDetectGps}
-                      disabled={detectingGps}
-                      className="text-[11px] font-bold text-[#E23744] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <MapPin className="size-3" />
-                      <span>{detectingGps ? "Detecting..." : "Detect GPS Pin"}</span>
-                    </button>
+                    <div>
+                      <div className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                        <MapPin className="size-3.5 text-[#E23744]" />
+                        <span>Kitchen Dispatch Location</span>
+                      </div>
+                      <div className="text-[11px] text-gray-500 mt-0.5">
+                        {form.lat && form.lng
+                          ? `Coordinates locked: ${form.lat}, ${form.lng}`
+                          : "Detect your outlet location for delivery rider pickups."}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleDetectGps}
+                        disabled={detectingGps}
+                        className="h-8 text-xs font-bold text-[#E23744] border-red-200 bg-white hover:bg-red-50 cursor-pointer"
+                      >
+                        {detectingGps ? "Detecting..." : "Detect GPS Pin"}
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => setShowManualCoords(!showManualCoords)}
+                        className="text-[11px] text-gray-400 hover:text-gray-600 underline cursor-pointer"
+                      >
+                        {showManualCoords ? "Hide" : "Manual"}
+                      </button>
+                    </div>
                   </div>
-                  <div className="mt-1 flex gap-2">
-                    <Input
-                      value={form.lat}
-                      onChange={(e) => updateField("lat", e.target.value)}
-                      placeholder="Outlet latitude"
-                      className="bg-white border-gray-300 text-gray-900 text-xs font-mono h-11"
-                    />
-                    <Input
-                      value={form.lng}
-                      onChange={(e) => updateField("lng", e.target.value)}
-                      placeholder="Outlet longitude"
-                      className="bg-white border-gray-300 text-gray-900 text-xs font-mono h-11"
-                    />
-                  </div>
-                  {gpsDetected && (
-                    <div className="mt-1 text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                      <Check className="size-3" /> GPS location accurately locked for delivery dispatch.
+                  {showManualCoords && (
+                    <div className="mt-3 grid grid-cols-2 gap-2 pt-2 border-t border-gray-200">
+                      <div>
+                        <Label className="text-[11px] text-gray-500">Latitude</Label>
+                        <Input
+                          value={form.lat}
+                          onChange={(e) => updateField("lat", e.target.value)}
+                          placeholder="Latitude"
+                          className="mt-0.5 bg-white border-gray-300 text-gray-900 text-xs font-mono h-9"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-[11px] text-gray-500">Longitude</Label>
+                        <Input
+                          value={form.lng}
+                          onChange={(e) => updateField("lng", e.target.value)}
+                          placeholder="Longitude"
+                          className="mt-0.5 bg-white border-gray-300 text-gray-900 text-xs font-mono h-9"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -711,52 +756,6 @@ function OnboardingPage() {
                     <option value="NONVEG">Both Veg &amp; Non-Veg</option>
                     <option value="VEG">Pure Veg Only</option>
                   </select>
-                </div>
-
-                <div>
-                  <Label className="text-xs font-semibold text-gray-700">Average Preparation Time</Label>
-                  <select
-                    value={form.prepMinutes}
-                    onChange={(e) => updateField("prepMinutes", e.target.value)}
-                    className="mt-1 w-full h-11 rounded-md bg-white border border-gray-300 px-3 text-xs sm:text-sm text-gray-900 focus:border-[#E23744] focus:outline-none"
-                  >
-                    <option value="15">15 Minutes (Fast Food / Beverages)</option>
-                    <option value="20">20 Minutes (Standard Casual Dining)</option>
-                    <option value="25">25 Minutes (Fresh Curries &amp; Biryani)</option>
-                    <option value="30">30 Minutes (Slow-Cooked Specialties)</option>
-                  </select>
-                </div>
-                <div>
-                  <Label className="text-xs font-semibold text-gray-700">Order Packaging Charge</Label>
-                  <select
-                    value={form.packingPaise}
-                    onChange={(e) => updateField("packingPaise", e.target.value)}
-                    className="mt-1 w-full h-11 rounded-md bg-white border border-gray-300 px-3 text-xs sm:text-sm text-gray-900 focus:border-[#E23744] focus:outline-none"
-                  >
-                    <option value="0">₹0 (Free Packaging)</option>
-                    <option value="1000">₹10 Per Order</option>
-                    <option value="1500">₹15 Per Order</option>
-                    <option value="2000">₹20 Per Order</option>
-                  </select>
-                </div>
-
-                <div>
-                  <Label className="text-xs font-semibold text-gray-700">Daily Opening Time</Label>
-                  <Input
-                    type="time"
-                    value={form.openingTime}
-                    onChange={(e) => updateField("openingTime", e.target.value)}
-                    className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs font-semibold text-gray-700">Daily Closing Time</Label>
-                  <Input
-                    type="time"
-                    value={form.closingTime}
-                    onChange={(e) => updateField("closingTime", e.target.value)}
-                    className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
-                  />
                 </div>
               </div>
 
@@ -1040,7 +1039,15 @@ function OnboardingPage() {
                   <Input
                     maxLength={11}
                     value={form.bankIfsc}
-                    onChange={(e) => updateField("bankIfsc", e.target.value.toUpperCase().slice(0, 11))}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase().slice(0, 11);
+                      const prevResolved = resolveBankFromIfsc(form.bankIfsc);
+                      const nextResolved = val.length >= 4 ? resolveBankFromIfsc(val) : "";
+                      updateField("bankIfsc", val);
+                      if (!form.bankName || form.bankName === prevResolved) {
+                        updateField("bankName", nextResolved);
+                      }
+                    }}
                     placeholder="SBIN0001234"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11 font-mono uppercase"
                   />
@@ -1064,7 +1071,7 @@ function OnboardingPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-xs text-gray-800">Attach Cancelled Cheque / Bank Passbook</div>
                   <div className="text-[10px] text-gray-500 truncate">
-                    {form.bankDocName || "Upload Photo / PDF (Optional proof for instant verification)"}
+                    {form.bankDocName || "Upload Cancelled Cheque / Passbook Photo or PDF (Optional)"}
                   </div>
                 </div>
                 <input
@@ -1082,24 +1089,28 @@ function OnboardingPage() {
               <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 space-y-3 text-xs text-gray-700">
                 <div className="font-bold text-gray-900 flex items-center gap-2">
                   <ShieldCheck className="size-4 text-emerald-600" />
-                  <span>OrderKing Restaurant Partner Terms &amp; Compliance Covenants</span>
+                  <span>Partner Agreement &amp; Settlement Terms</span>
                 </div>
-                <ul className="space-y-1.5 text-[11px] text-gray-600 list-disc pl-4">
-                  <li>
-                    <strong className="text-gray-900">Dine-In Orders:</strong> Direct table QR orders and table reservations are processed under the self-fulfillment schedule.
-                  </li>
-                  <li>
-                    <strong className="text-gray-900">Delivery Orders:</strong> Agreed platform commission schedule (18.0% to 28.0% + 18% GST) and 1.84% payment gateway processing on completed delivery orders.
-                  </li>
-                  <li>
-                    <strong className="text-gray-900">Daily Payouts:</strong> Automated T+1 settlement cycles transferred directly to your verified bank account via IMPS/NEFT.
-                  </li>
-                  <li>
-                    <strong className="text-gray-900">Section 9(5) CGST Compliance:</strong> OrderKing directly remits 5% restaurant GST to the government under GSTIN 18AFXPH9838M1Z9 (Assam - 788710).
-                  </li>
-                </ul>
+                <div className="space-y-2 text-[11px] text-gray-600">
+                  <div className="flex items-start gap-2">
+                    <span className="font-bold text-gray-900 min-w-[120px]">Payouts:</span>
+                    <span>Settled to your verified bank account on a T+1 cycle after order completion.</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="font-bold text-gray-900 min-w-[120px]">Commission:</span>
+                    <span>Standard delivery commission is {stdDeliveryPct}% (+ 18% GST) and dine-in / takeaway is {dineInPct}, unless otherwise agreed for your outlet, plus applicable payment gateway fees on online orders.</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="font-bold text-gray-900 min-w-[120px]">Dine-In:</span>
+                    <span>Table orders and bookings are prepared and served by restaurant staff.</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="font-bold text-gray-900 min-w-[120px]">GST Compliance:</span>
+                    <span>Orderkingpay collects and remits 5% restaurant GST under Section 9(5) CGST (GSTIN: 18AFXPH9838M1Z9).</span>
+                  </div>
+                </div>
 
-                <label className="flex items-start gap-3 pt-2 cursor-pointer select-none">
+                <label className="flex items-start gap-3 pt-2 cursor-pointer select-none border-t border-gray-200">
                   <input
                     type="checkbox"
                     checked={acceptTerms}
@@ -1128,7 +1139,7 @@ function OnboardingPage() {
                   className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold px-8 h-12 rounded-xl flex items-center gap-2 shadow-lg shadow-red-500/25 cursor-pointer"
                 >
                   {busy ? <RefreshCw className="size-4 animate-spin" /> : <ShieldCheck className="size-5" />}
-                  <span>{busy ? "Activating Restaurant..." : "Complete Registration & Go Live"}</span>
+                  <span>{busy ? "Submitting Details..." : "Submit for Verification"}</span>
                 </Button>
               </div>
             </div>
