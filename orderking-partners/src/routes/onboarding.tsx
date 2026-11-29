@@ -14,6 +14,7 @@ import {
   updateRestaurantProfile,
 } from "@/lib/server/api-bootstrap";
 import type { OnboardingFeeOption } from "@/lib/money";
+import { PartnerLocationMap } from "@/components/onboarding/partner-location-map";
 import {
   ShieldCheck,
   ArrowRight,
@@ -170,6 +171,7 @@ function OnboardingPage() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsDetected, setGpsDetected] = useState(false);
   const [showManualCoords, setShowManualCoords] = useState(false);
+  const autoFilledAddressRef = useRef<string>("");
 
   // Load from local draft
   useEffect(() => {
@@ -220,28 +222,37 @@ function OnboardingPage() {
 
   // Sync from server restaurant query if active
   useEffect(() => {
-    const r = restQ.data as any;
-    if (!r) return;
+    const raw = restQ.data as any;
+    if (!raw) return;
+    const r = raw.restaurant ?? raw;
+    if (!r || typeof r !== "object") return;
     setForm((prev) => ({
       ...prev,
       name: prev.name || r.name || "",
-      displayName: prev.displayName || r.displayName || r.name || "",
-      ownerName: prev.ownerName || r.ownerName || "",
+      displayName: prev.displayName || r.display_name || r.displayName || r.name || "",
+      ownerName: prev.ownerName || r.owner_name || r.ownerName || "",
       phone: prev.phone || r.phone || "",
       email: prev.email || r.email || "",
       city: prev.city || r.city || "",
       address: prev.address || r.address || "",
       landmark: prev.landmark || r.landmark || "",
+      pincode:
+        prev.pincode ||
+        r.pincode ||
+        (r.service_area && /^[1-9][0-9]{5}$/.test(r.service_area) ? r.service_area : "") ||
+        "",
+      lat: prev.lat || (r.lat != null ? String(r.lat) : ""),
+      lng: prev.lng || (r.lng != null ? String(r.lng) : ""),
       cuisine: prev.cuisine || r.cuisine || "",
       diet: prev.diet || r.diet || "NONVEG",
-      fssaiNumber: prev.fssaiNumber || r.fssaiNumber || r.fssaiLicenseNumber || "",
+      fssaiNumber: prev.fssaiNumber || r.fssai_number || r.fssaiNumber || r.fssaiLicenseNumber || "",
       pan: prev.pan || r.pan || "",
       gstin: prev.gstin || r.gstin || "",
-      bankAccount: prev.bankAccount || r.bankAccount || "",
-      confirmBankAccount: prev.confirmBankAccount || r.bankAccount || "",
-      bankIfsc: prev.bankIfsc || r.bankIfsc || "",
-      bankName: prev.bankName || r.bankName || "",
-      holder: prev.holder || r.bankHolder || r.ownerName || "",
+      bankAccount: prev.bankAccount || r.bank_account || r.bankAccount || "",
+      confirmBankAccount: prev.confirmBankAccount || r.bank_account || r.bankAccount || "",
+      bankIfsc: prev.bankIfsc || r.bank_ifsc || r.bankIfsc || "",
+      bankName: prev.bankName || r.bank_name || r.bankName || "",
+      holder: prev.holder || r.bank_holder || r.bankHolder || r.owner_name || r.ownerName || "",
     }));
   }, [restQ.data]);
 
@@ -341,6 +352,14 @@ function resolveBankFromIfsc(ifsc: string): string {
     if (!form.city.trim()) {
       setError("Please enter City / Town.");
       return false;
+    }
+    if (form.lat && form.lng) {
+      const latNum = Number(form.lat);
+      const lngNum = Number(form.lng);
+      if (!Number.isFinite(latNum) || !Number.isFinite(lngNum) || latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
+        setError("Please pin a valid location on the map.");
+        return false;
+      }
     }
     setError(null);
     return true;
@@ -442,6 +461,7 @@ function resolveBankFromIfsc(ifsc: string): string {
             city: effectiveCity,
             address: effectiveAddress,
             landmark: effectiveLandmark,
+            serviceArea: form.pincode.trim(),
             cuisine: effectiveCuisine,
             diet: form.diet,
             description: form.description || (effectiveCuisine ? `${effectiveName} — ${effectiveCuisine}` : effectiveName),
@@ -471,6 +491,7 @@ function resolveBankFromIfsc(ifsc: string): string {
           fboName: effectiveOwner || effectiveName,
           address: effectiveAddress,
           landmark: effectiveLandmark,
+          serviceArea: form.pincode.trim(),
           cuisine: effectiveCuisine,
           diet: form.diet,
           description: form.description || (effectiveCuisine ? `${effectiveName} — ${effectiveCuisine}` : effectiveName),
@@ -645,9 +666,79 @@ function resolveBankFromIfsc(ifsc: string): string {
                     type="email"
                     value={form.email}
                     onChange={(e) => updateField("email", e.target.value)}
-                    placeholder="contact@restaurant.com"
+                    placeholder="owner@yourrestaurant.in"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
                   />
+                </div>
+
+                {/* Interactive Outlet Location Map */}
+                <div className="sm:col-span-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+                      <MapPin className="size-3.5 text-[#E23744]" />
+                      <span>Outlet Entrance &amp; Dispatch Map Pin</span>
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => setShowManualCoords(!showManualCoords)}
+                      className="text-[11px] text-gray-400 hover:text-gray-600 underline cursor-pointer"
+                    >
+                      {showManualCoords ? "Hide Manual Coordinates" : "Manual Lat/Lng"}
+                    </button>
+                  </div>
+
+                  <PartnerLocationMap
+                    pinLat={form.lat && Number.isFinite(Number(form.lat)) ? Number(form.lat) : null}
+                    pinLng={form.lng && Number.isFinite(Number(form.lng)) ? Number(form.lng) : null}
+                    lockAnchor={false}
+                    maxRadiusKm={1}
+                    onLocationChange={(loc) => {
+                      updateField("lat", String(loc.lat));
+                      updateField("lng", String(loc.lng));
+                      if (loc.source === "search" || loc.source === "gps") {
+                        if (loc.city) updateField("city", loc.city);
+                        if (loc.pincode) updateField("pincode", loc.pincode);
+                        if (loc.address && (!form.address || form.address === autoFilledAddressRef.current)) {
+                          autoFilledAddressRef.current = loc.address;
+                          updateField("address", loc.address);
+                        }
+                      } else {
+                        if (loc.city && !form.city) updateField("city", loc.city);
+                        if (loc.pincode && !form.pincode) updateField("pincode", loc.pincode);
+                        if (loc.address && !form.address) {
+                          autoFilledAddressRef.current = loc.address;
+                          updateField("address", loc.address);
+                        }
+                      }
+                    }}
+                    onResetAnchor={() => {
+                      updateField("lat", "");
+                      updateField("lng", "");
+                    }}
+                  />
+
+                  {showManualCoords && (
+                    <div className="mt-2 grid grid-cols-2 gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                      <div>
+                        <Label className="text-[11px] text-gray-500">Latitude</Label>
+                        <Input
+                          value={form.lat}
+                          onChange={(e) => updateField("lat", e.target.value)}
+                          placeholder="Latitude"
+                          className="mt-0.5 bg-white border-gray-300 text-gray-900 text-xs font-mono h-9"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-[11px] text-gray-500">Longitude</Label>
+                        <Input
+                          value={form.lng}
+                          onChange={(e) => updateField("lng", e.target.value)}
+                          placeholder="Longitude"
+                          className="mt-0.5 bg-white border-gray-300 text-gray-900 text-xs font-mono h-9"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">
@@ -674,67 +765,9 @@ function resolveBankFromIfsc(ifsc: string): string {
                     maxLength={6}
                     value={form.pincode}
                     onChange={(e) => updateField("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="788710"
+                    placeholder="6-digit pincode"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11 font-mono"
                   />
-                </div>
-
-                {/* GPS Coordinate Verification */}
-                <div className="sm:col-span-2 rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                        <MapPin className="size-3.5 text-[#E23744]" />
-                        <span>Kitchen Dispatch Location</span>
-                      </div>
-                      <div className="text-[11px] text-gray-500 mt-0.5">
-                        {form.lat && form.lng
-                          ? `Coordinates locked: ${form.lat}, ${form.lng}`
-                          : "Detect your outlet location for delivery rider pickups."}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={handleDetectGps}
-                        disabled={detectingGps}
-                        className="h-8 text-xs font-bold text-[#E23744] border-red-200 bg-white hover:bg-red-50 cursor-pointer"
-                      >
-                        {detectingGps ? "Detecting..." : "Detect GPS Pin"}
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={() => setShowManualCoords(!showManualCoords)}
-                        className="text-[11px] text-gray-400 hover:text-gray-600 underline cursor-pointer"
-                      >
-                        {showManualCoords ? "Hide" : "Manual"}
-                      </button>
-                    </div>
-                  </div>
-                  {showManualCoords && (
-                    <div className="mt-3 grid grid-cols-2 gap-2 pt-2 border-t border-gray-200">
-                      <div>
-                        <Label className="text-[11px] text-gray-500">Latitude</Label>
-                        <Input
-                          value={form.lat}
-                          onChange={(e) => updateField("lat", e.target.value)}
-                          placeholder="Latitude"
-                          className="mt-0.5 bg-white border-gray-300 text-gray-900 text-xs font-mono h-9"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-[11px] text-gray-500">Longitude</Label>
-                        <Input
-                          value={form.lng}
-                          onChange={(e) => updateField("lng", e.target.value)}
-                          placeholder="Longitude"
-                          className="mt-0.5 bg-white border-gray-300 text-gray-900 text-xs font-mono h-9"
-                        />
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 <div>

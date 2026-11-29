@@ -524,6 +524,7 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         "phone",
         "email",
         "address",
+        "city",
         "landmark",
         "service_area",
         "cuisine",
@@ -545,6 +546,7 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         phone: "phone",
         email: "email",
         address: "address",
+        city: "city",
         landmark: "landmark",
         serviceArea: "service_area",
         cuisine: "cuisine",
@@ -577,6 +579,36 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         throw new Error("Please enter a valid 15-character GSTIN, or leave blank if turnover is under ₹20 Lakhs.");
       }
 
+      // Zomato Parity 1 km Geofence Enforcement:
+      // Once an outlet is UNDER_REVIEW or VERIFIED, map pin adjustments are constrained to within 1 km (1,000 m).
+      if (
+        data.lat !== undefined &&
+        data.lng !== undefined &&
+        Number.isFinite(Number(data.lat)) &&
+        Number.isFinite(Number(data.lng))
+      ) {
+        const curRows = await sql<{
+          lat: number | null;
+          lng: number | null;
+          verification_status: string;
+        }>`select lat, lng, verification_status from restaurants where id = ${ctx.restaurantId} limit 1`;
+        const cur = curRows[0];
+        if (cur) {
+          const { validateOutletPinRelocation } = await import("@/lib/osm-geocoder");
+          const check = validateOutletPinRelocation({
+            verificationStatus: cur.verification_status,
+            registeredLat: cur.lat,
+            registeredLng: cur.lng,
+            newLat: Number(data.lat),
+            newLng: Number(data.lng),
+            maxRadiusKm: 1.0,
+          });
+          if (!check.allowed) {
+            throw new Error(check.reason || "Map pin adjustment exceeds 1 km limit.");
+          }
+        }
+      }
+
       for (const [k, col] of Object.entries(map)) {
         if (data[k as keyof typeof data] === undefined) continue;
         if (!fields.includes(col as (typeof fields)[number]) && !["lat", "lng", "delivery_available", "weekly_holidays"].includes(col)) {
@@ -587,6 +619,28 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
           v,
           ctx.restaurantId,
         ]);
+      }
+
+      if (data.lat !== undefined && data.lng !== undefined) {
+        try {
+          await sql`
+            update outlets
+            set lat = ${Number(data.lat)},
+                lng = ${Number(data.lng)},
+                address = coalesce(${data.address ? String(data.address) : null}, address)
+            where restaurant_id = ${ctx.restaurantId}
+          `;
+        } catch {}
+        try {
+          await sql`
+            update restaurant_outlets
+            set lat = ${Number(data.lat)},
+                lng = ${Number(data.lng)},
+                address_line = coalesce(${data.address ? String(data.address) : null}, address_line),
+                area = coalesce(${data.city ? String(data.city) : null}, area)
+            where restaurant_id = ${ctx.restaurantId}
+          `;
+        } catch {}
       }
       if (data.bankAccount !== undefined || data.bankIfsc !== undefined || data.bankName !== undefined) {
         const { assertCan } = await import("@/lib/rbac");
@@ -773,6 +827,7 @@ export const getRestaurant = createServerFn({ method: "GET" })
         phone: string;
         email: string;
         address: string;
+        city: string | null;
         landmark: string;
         cuisine: string;
         diet: string;
@@ -798,7 +853,7 @@ export const getRestaurant = createServerFn({ method: "GET" })
         service_area: string;
         contact_persons: string;
       }>`
-        select id, name, display_name, owner_name, phone, email, address, landmark,
+        select id, name, display_name, owner_name, phone, email, address, city, landmark,
                cuisine, diet, description, gstin, fssai_number, pan,
                bank_account, bank_ifsc, bank_name, verification_status, data_label,
                commission_bps, packing_paise, prep_minutes, peak_prep_minutes,

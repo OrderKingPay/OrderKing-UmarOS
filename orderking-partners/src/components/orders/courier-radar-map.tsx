@@ -7,6 +7,7 @@ import {
   Clock,
   CheckCircle2,
   Star,
+  MapPin,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ export interface CourierRadarMapProps {
   riderRating?: number;
   riderTrips?: number;
   outletName?: string;
-  outletCoords?: { lat: number; lng: number };
+  outletCoords?: { lat: number; lng: number } | null;
   riderCoords?: { lat: number; lng: number } | null;
   initialRiderDistanceMeters?: number;
   initialEtaMinutes?: number;
@@ -42,7 +43,7 @@ export function CourierRadarMap({
   riderRating,
   riderTrips,
   outletName = "Restaurant Outlet",
-  outletCoords = { lat: 28.6329, lng: 77.2195 },
+  outletCoords = null,
   riderCoords = null,
   initialRiderDistanceMeters,
   initialEtaMinutes,
@@ -60,10 +61,13 @@ export function CourierRadarMap({
   const displayRiderName =
     riderName || (isReadyUnassigned ? "Awaiting Rider Assignment" : "Assigned Delivery Partner");
 
+  const hasOutletCoords = Boolean(
+    outletCoords && Number.isFinite(outletCoords.lat) && Number.isFinite(outletCoords.lng)
+  );
   const hasLiveGps = Boolean(
     riderCoords && Number.isFinite(riderCoords.lat) && Number.isFinite(riderCoords.lng)
   );
-  const markerCoords = hasLiveGps && riderCoords ? riderCoords : outletCoords;
+  const markerCoords = hasLiveGps && riderCoords ? riderCoords : hasOutletCoords ? outletCoords : null;
 
   const hasLiveDistance =
     typeof initialRiderDistanceMeters === "number" && Number.isFinite(initialRiderDistanceMeters);
@@ -81,12 +85,14 @@ export function CourierRadarMap({
   }
 
   const osmBbox = useMemo(() => {
-    const minLat = Math.min(outletCoords.lat, markerCoords.lat) - 0.003;
-    const maxLat = Math.max(outletCoords.lat, markerCoords.lat) + 0.003;
-    const minLng = Math.min(outletCoords.lng, markerCoords.lng) - 0.004;
-    const maxLng = Math.max(outletCoords.lng, markerCoords.lng) + 0.004;
+    if (!markerCoords) return "";
+    const baseCoords = hasOutletCoords && outletCoords ? outletCoords : markerCoords;
+    const minLat = Math.min(baseCoords.lat, markerCoords.lat) - 0.003;
+    const maxLat = Math.max(baseCoords.lat, markerCoords.lat) + 0.003;
+    const minLng = Math.min(baseCoords.lng, markerCoords.lng) - 0.004;
+    const maxLng = Math.max(baseCoords.lng, markerCoords.lng) + 0.004;
     return `${minLng.toFixed(5)}%2C${minLat.toFixed(5)}%2C${maxLng.toFixed(5)}%2C${maxLat.toFixed(5)}`;
-  }, [outletCoords, markerCoords]);
+  }, [hasOutletCoords, outletCoords, markerCoords]);
 
   const statusText = isArrived
     ? "Arrived at outlet"
@@ -166,43 +172,55 @@ export function CourierRadarMap({
       {/* Interactive Map Viewport */}
       {isExpanded && (
         <div className="relative h-[200px] sm:h-[240px] w-full bg-gray-100 overflow-hidden select-none border-b border-gray-100">
-          <iframe
-            title="Delivery Partner Live Road Map"
-            src={`https://www.openstreetmap.org/export/embed.html?bbox=${osmBbox}&layer=mapnik&marker=${markerCoords.lat.toFixed(5)}%2C${markerCoords.lng.toFixed(5)}`}
-            className="h-full w-full border-0"
-            loading="lazy"
-          />
-
-          {/* Floating Location Overlay */}
-          <div className="absolute top-2.5 left-3 flex flex-col gap-1.5 pointer-events-none">
-            <div className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-gray-800 shadow-sm backdrop-blur-xs">
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  hasLiveGps || isArrived ? "bg-emerald-500 animate-pulse" : "bg-orange-500"
-                )}
+          {markerCoords ? (
+            <>
+              <iframe
+                title="Delivery Partner Live Road Map"
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${osmBbox}&layer=mapnik&marker=${markerCoords.lat.toFixed(5)}%2C${markerCoords.lng.toFixed(5)}`}
+                className="h-full w-full border-0"
+                loading="lazy"
               />
-              <span>
-                {isArrived
-                  ? `At ${outletName}`
-                  : hasLiveGps
-                    ? `Live GPS · ${telemetrySummary}`
-                    : `Outlet: ${outletName} · ${statusText}`}
-              </span>
-            </div>
-          </div>
 
-          <div className="absolute top-2.5 right-3 pointer-events-auto">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setLiveModalOpen(true)}
-              className="border-gray-200 bg-white/95 hover:bg-white text-gray-800 text-[11px] font-semibold h-7 px-2.5 rounded-lg shadow-sm backdrop-blur-xs"
-            >
-              <Maximize2 className="mr-1 size-3" />
-              Full Map
-            </Button>
-          </div>
+              {/* Floating Location Overlay */}
+              <div className="absolute top-2.5 left-3 flex flex-col gap-1.5 pointer-events-none">
+                <div className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-gray-800 shadow-sm backdrop-blur-xs">
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      hasLiveGps || isArrived ? "bg-emerald-500 animate-pulse" : "bg-orange-500"
+                    )}
+                  />
+                  <span>
+                    {isArrived
+                      ? `At ${outletName}`
+                      : hasLiveGps
+                        ? `Live GPS · ${telemetrySummary}`
+                        : `Outlet: ${outletName} · ${statusText}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="absolute top-2.5 right-3 pointer-events-auto">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setLiveModalOpen(true)}
+                  className="border-gray-200 bg-white/95 hover:bg-white text-gray-800 text-[11px] font-semibold h-7 px-2.5 rounded-lg shadow-sm backdrop-blur-xs"
+                >
+                  <Maximize2 className="mr-1 size-3" />
+                  Full Map
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gray-50 text-gray-500">
+              <MapPin className="size-6 text-gray-400 mb-1" />
+              <div className="text-xs font-bold text-gray-700">GPS Coordinates Not Set</div>
+              <div className="text-[11px] text-gray-500 mt-0.5">
+                Set kitchen entrance coordinates in Onboarding or Settings to display map.
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -295,22 +313,34 @@ export function CourierRadarMap({
             </div>
 
             <div className="relative h-[260px] sm:h-[320px] w-full rounded-2xl overflow-hidden border border-gray-200 bg-gray-100">
-              <iframe
-                title="Interactive Road Map"
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${osmBbox}&layer=mapnik&marker=${markerCoords.lat.toFixed(5)}%2C${markerCoords.lng.toFixed(5)}`}
-                className="h-full w-full border-0"
-                loading="lazy"
-              />
+              {markerCoords ? (
+                <>
+                  <iframe
+                    title="Interactive Road Map"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${osmBbox}&layer=mapnik&marker=${markerCoords.lat.toFixed(5)}%2C${markerCoords.lng.toFixed(5)}`}
+                    className="h-full w-full border-0"
+                    loading="lazy"
+                  />
 
-              <div className="absolute top-3 left-3 flex items-center gap-2 rounded-xl border border-gray-200 bg-white/95 px-3 py-1.5 text-xs font-bold text-gray-800 shadow-md backdrop-blur-xs">
-                <span
-                  className={cn(
-                    "size-2 rounded-full",
-                    hasLiveGps || isArrived ? "bg-emerald-500 animate-pulse" : "bg-orange-500"
-                  )}
-                />
-                <span>{telemetrySummary}</span>
-              </div>
+                  <div className="absolute top-3 left-3 flex items-center gap-2 rounded-xl border border-gray-200 bg-white/95 px-3 py-1.5 text-xs font-bold text-gray-800 shadow-md backdrop-blur-xs">
+                    <span
+                      className={cn(
+                        "size-2 rounded-full",
+                        hasLiveGps || isArrived ? "bg-emerald-500 animate-pulse" : "bg-orange-500"
+                      )}
+                    />
+                    <span>{telemetrySummary}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center bg-gray-50 text-gray-500">
+                  <MapPin className="size-8 text-gray-400 mb-1" />
+                  <div className="text-xs font-bold text-gray-700">GPS Coordinates Not Set</div>
+                  <div className="text-[11px] text-gray-500 mt-0.5">
+                    Set kitchen entrance coordinates in Onboarding or Settings to display map.
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">

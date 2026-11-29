@@ -1,5 +1,5 @@
 import { redirect, createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { VendorShell } from "@/components/vendor-shell";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input, Label } from "@/components/ui/input";
 import { useT } from "@/components/use-t";
 import { useVendor } from "@/components/use-vendor";
 import { useClientState } from "@/lib/client-state";
+import { cn } from "@/lib/utils";
 import {
   addStaff,
   listStaff,
@@ -32,6 +33,7 @@ import { KitchenKdsOperationsPanel } from "@/components/settings/kitchen-kds-ope
 import { CatalogueStockControlsPanel } from "@/components/settings/catalogue-stock-controls-panel";
 import { ThermalPrinterHardwarePanel } from "@/components/settings/thermal-printer-hardware-panel";
 import { KingpaySoundboxSettingsPanel } from "@/components/settings/kingpay-soundbox-settings-panel";
+import { PartnerLocationMap } from "@/components/onboarding/partner-location-map";
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -44,6 +46,7 @@ import {
   FileText,
   Globe,
   Mail,
+  MapPin,
   MessageSquare,
   Percent,
   RefreshCw,
@@ -189,6 +192,59 @@ function SettingsPage() {
   const [testingChannel, setTestingChannel] = useState<string | null>(null);
   const [outletSwitchMsg, setOutletSwitchMsg] = useState<string | null>(null);
   const r = restQ.data?.restaurant;
+
+  // Location & Map State for Active Outlet
+  const [locAddress, setLocAddress] = useState<string | null>(null);
+  const [locCity, setLocCity] = useState<string | null>(null);
+  const [locServiceArea, setLocServiceArea] = useState<string | null>(null);
+  const [locLat, setLocLat] = useState<number | null>(null);
+  const [locLng, setLocLng] = useState<number | null>(null);
+  const [locSaving, setLocSaving] = useState(false);
+  const [locMsg, setLocMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    setLocAddress(null);
+    setLocCity(null);
+    setLocServiceArea(null);
+    setLocLat(null);
+    setLocLng(null);
+    setLocMsg(null);
+  }, [vendor.restaurantId]);
+
+  const currentAddress = locAddress !== null ? locAddress : (r?.address ?? "");
+  const currentCity = locCity !== null ? locCity : (r?.city ?? "");
+  const currentServiceArea = locServiceArea !== null ? locServiceArea : (r?.service_area ?? "");
+  const currentLat = locLat !== null ? locLat : (r?.lat != null ? Number(r.lat) : null);
+  const currentLng = locLng !== null ? locLng : (r?.lng != null ? Number(r.lng) : null);
+  const isVerifiedOutlet = r?.verification_status === "UNDER_REVIEW" || r?.verification_status === "VERIFIED";
+
+  async function handleSaveOutletLocation() {
+    if (!vendor.restaurantId) return;
+    setLocSaving(true);
+    setLocMsg(null);
+    try {
+      await updateRestaurantProfile({
+        data: {
+          restaurantId: vendor.restaurantId,
+          address: currentAddress,
+          city: currentCity,
+          serviceArea: currentServiceArea,
+          lat: currentLat ?? undefined,
+          lng: currentLng ?? undefined,
+        },
+      });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["restaurant"] }),
+        qc.invalidateQueries({ queryKey: ["vendor"] }),
+        qc.invalidateQueries({ queryKey: ["bootstrap"] }),
+      ]);
+      setLocMsg({ type: "success", text: "Outlet address and dispatch map pin successfully updated." });
+    } catch (err: any) {
+      setLocMsg({ type: "error", text: err instanceof Error ? err.message : "Failed to update outlet location." });
+    } finally {
+      setLocSaving(false);
+    }
+  }
 
   // Commercial Commission Schedule & Negotiation State
   const commissionTokens = useCommissionTokens();
@@ -576,6 +632,104 @@ function SettingsPage() {
                     <span>{diagMsg}</span>
                   </div>
                 ) : null}
+              </Card>
+            ) : null}
+
+            {/* Outlet Address & Dispatch Map Pin */}
+            {vendor.restaurantId ? (
+              <Card className="border-gray-200 bg-white shadow-xs p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-200 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <MapPin className="size-5 text-[#E23744]" />
+                    <div>
+                      <h2 className="font-display text-base font-bold text-gray-900">
+                        Outlet Address &amp; Dispatch Map Pin
+                      </h2>
+                      <p className="text-xs text-gray-500">
+                        Manage your kitchen entrance pin for delivery partner pickups. {isVerifiedOutlet ? "You can fine-tune your delivery pin within 1 km (1,000 m) of your registered address. For relocation beyond 1 km, contact Partner Support (+91 9395065587)." : "Set your exact outlet coordinates and address."}
+                      </p>
+                    </div>
+                  </div>
+                  {isVerifiedOutlet && (
+                    <span className="self-start sm:self-center text-[10px] font-mono text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md font-bold">
+                      1 KM GEOFENCE ENFORCED
+                    </span>
+                  )}
+                </div>
+
+                {locMsg && (
+                  <div
+                    className={cn(
+                      "rounded-lg p-3 text-xs flex items-center gap-2 border",
+                      locMsg.type === "success"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                        : "bg-rose-50 text-rose-800 border-rose-200"
+                    )}
+                  >
+                    {locMsg.type === "success" ? (
+                      <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+                    )}
+                    <span>{locMsg.text}</span>
+                  </div>
+                )}
+
+                {/* Interactive Map */}
+                <PartnerLocationMap
+                  pinLat={currentLat}
+                  pinLng={currentLng}
+                  anchorLat={r?.lat != null ? Number(r.lat) : currentLat}
+                  anchorLng={r?.lng != null ? Number(r.lng) : currentLng}
+                  lockAnchor={isVerifiedOutlet}
+                  maxRadiusKm={1}
+                  onLocationChange={(loc) => {
+                    setLocLat(loc.lat);
+                    setLocLng(loc.lng);
+                    if (loc.address && !currentAddress) setLocAddress(loc.address);
+                    if (loc.city && !currentCity) setLocCity(loc.city);
+                    if (loc.pincode && !currentServiceArea) setLocServiceArea(loc.pincode);
+                  }}
+                  onResetAnchor={() => {
+                    if (!isVerifiedOutlet) {
+                      setLocLat(null);
+                      setLocLng(null);
+                    }
+                  }}
+                />
+
+                {/* Address & City Inputs */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                  <div className="sm:col-span-2">
+                    <Label className="text-xs font-semibold text-gray-700">Street Address</Label>
+                    <Input
+                      value={currentAddress}
+                      onChange={(e) => setLocAddress(e.target.value)}
+                      placeholder="Shop No., Building, Street Name"
+                      className="mt-1 bg-white border-gray-300 text-xs h-10"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-700">City / Town</Label>
+                    <Input
+                      value={currentCity}
+                      onChange={(e) => setLocCity(e.target.value)}
+                      placeholder="City"
+                      className="mt-1 bg-white border-gray-300 text-xs h-10"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2 border-t border-gray-100">
+                  <Button
+                    size="sm"
+                    disabled={locSaving}
+                    onClick={handleSaveOutletLocation}
+                    className="bg-[#E23744] hover:bg-rose-700 text-white font-bold text-xs cursor-pointer"
+                  >
+                    {locSaving ? "Saving..." : "Save Outlet Location"}
+                  </Button>
+                </div>
               </Card>
             ) : null}
             {/* Partner Commission & Revenue Rates */}
