@@ -26,7 +26,7 @@ import { OneTapStockToggle } from "@/components/one-tap-stock-toggle";
 import { FssaiExpiryBanner } from "@/components/fssai-expiry-banner";
 import { getNextDay06AM, orderKingSpark } from "@/lib/ai/order-king-spark"; import { askAssistant } from "@/lib/server/api-more";
 import { toast } from "sonner";
-import { supabaseCloud } from "@/lib/db-cloud";
+import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
 import { LocalStockoutScheduler, formatStockoutRemaining } from "@/lib/menu/timed-stockout";
 import { useKitchenRushStore } from "@/lib/orders/kitchen-rush";
 import {
@@ -379,7 +379,7 @@ function MenuPage() {
   const schedulerRef = useRef<LocalStockoutScheduler | null>(null);
 
   useEffect(() => {
-    if (!vendor.restaurantId) return;
+    if (!vendor.restaurantId || !isSupabaseConfigured) return;
 
     schedulerRef.current = new LocalStockoutScheduler(async (expiredIds) => {
       try {
@@ -414,7 +414,7 @@ function MenuPage() {
 
   // Supabase Realtime subscription for live item_availability, items, and categories changes
   useEffect(() => {
-    if (!vendor.restaurantId) return;
+    if (!vendor.restaurantId || !isSupabaseConfigured) return;
 
     const channel = supabaseCloud
       .channel(`partner-menu-sync-${vendor.restaurantId}`)

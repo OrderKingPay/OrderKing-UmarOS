@@ -3,7 +3,7 @@
  * 
  * Council Domain 11: Connected Ecosystem Specialist (f5a2c465)
  * Council Domain 1: Supreme Engineer ALPHA (80c3a27b)
- * Statutory Entity: OrderKing / KingPay (GSTIN: 18AFXPH9838M1Z9)
+ * Statutory Entity: OrderKing / KingPay
  * 
  * Objectives:
  * 1. Live state synchronization across Customer, Partner KDS, Rider Fleet, and Umar OS via Supabase Realtime.

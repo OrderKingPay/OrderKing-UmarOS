@@ -280,7 +280,7 @@ export function validateOutletPinRelocation(params: {
       return {
         allowed: false,
         distanceKm,
-        reason: `Map pin can only be adjusted within ${maxRadiusKm} km (${Math.round(maxRadiusKm * 1000).toLocaleString("en-IN")} m) of your registered outlet location. For relocation beyond ${maxRadiusKm} km, contact Partner Support (+91 9395065587).`,
+        reason: `Map pin can only be adjusted within ${maxRadiusKm} km (${Math.round(maxRadiusKm * 1000).toLocaleString("en-IN")} m) of your registered outlet location. For relocation beyond ${maxRadiusKm} km, contact Partner Support (partners@orderkingpay.com).`,
       };
     }
     return { allowed: true, distanceKm };

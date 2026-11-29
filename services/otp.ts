@@ -271,11 +271,10 @@ export async function sendOtp2Factor(phone: string, otp: string): Promise<boolea
 }
 
 /**
- * 2Factor Official Voice OTP Dispatcher - Zero Robocall Enforcement
- * Council Mandate 4: Strict carrier SMS only — zero robocalls.
+ * Voice OTP is disabled. SMS only.
  */
 export async function sendVoiceOtp2Factor(_phone: string, _otp: string): Promise<boolean> {
-  console.warn('[Telecom Gateway] Automated voice calls and robocalls are strictly disabled per Council Mandate 4. Carrier SMS only.');
+  console.warn('[OTP] Voice calls disabled. SMS delivery only.');
   return false;
 }
 

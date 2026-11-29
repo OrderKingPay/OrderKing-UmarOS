@@ -305,7 +305,7 @@ Instruction:
       reply: "Hello! How can we assist you today? You can track an order, report a damaged or missing item, or get help with your payment.",
       links: [
         { title: "My Orders", url: "/orders" },
-        { title: "WhatsApp Support", url: "https://wa.me/919395065587?text=Hi%20OrderKing%20Support" },
+        { title: "Help Center", url: "/support" },
       ],
     };
 }

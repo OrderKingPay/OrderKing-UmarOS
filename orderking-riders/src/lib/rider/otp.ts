@@ -1,6 +1,6 @@
 import { sha256Hex, safeRandomBytesHex, safeTimingSafeEqual } from "./crypto-util";
 
-export function generateOtp(length = 4): string {
+export function generateOtp(length = 6): string {
   const n = 10 ** length;
   let val = 0;
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {

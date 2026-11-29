@@ -122,8 +122,8 @@ Key Operational Standards:
 We look forward to signing the formal institutional agreement.
 
 Warm regards,
-Hasan
-Founder & Managing Director, OrderKing Technologies Pvt Ltd`,
+Authorized Representative
+Executive Directorate, OrderKing Technologies Pvt Ltd`,
   },
   {
     id: "corp_assam_university",
@@ -158,8 +158,8 @@ Key Commercial Terms:
 - Full compliance with Central University financial guidelines and Section 9(5) CGST provisions.
 
 Submitted with highest regards,
-Hasan
-Founder, OrderKing Technologies Pvt Ltd`,
+Authorized Representative
+Executive Directorate, OrderKing Technologies Pvt Ltd`,
   },
   {
     id: "corp_dc_office_sribhumi",
@@ -195,8 +195,8 @@ Operational Advantages:
 We request your kind approval to empanel OrderKing as an official district vendor.
 
 Respectfully,
-Hasan
-Founder & Chief Executive, OrderKing Technologies Pvt Ltd`,
+Authorized Representative
+Executive Directorate, OrderKing Technologies Pvt Ltd`,
   },
   {
     id: "corp_civil_hospital_karimganj",
@@ -231,8 +231,8 @@ Key Commitments:
 - Fixed staff subsidized rate of ₹150.00 per full meal.
 
 Warm regards,
-Hasan
-Founder, OrderKing Technologies Pvt Ltd`,
+Authorized Representative
+Executive Directorate, OrderKing Technologies Pvt Ltd`,
   },
   {
     id: "corp_banking_corridor_sribhumi",
@@ -267,8 +267,8 @@ Benefits for Bank Staff:
 3. 24K Digital Gold Cashback on every order via KingPay.
 
 Yours sincerely,
-Hasan
-Founder, OrderKing Technologies Pvt Ltd`,
+Authorized Representative
+Executive Directorate, OrderKing Technologies Pvt Ltd`,
   },
 ];
 

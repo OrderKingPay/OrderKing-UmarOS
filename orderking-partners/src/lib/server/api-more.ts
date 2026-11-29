@@ -526,7 +526,7 @@ export const askAssistant = createServerFn({ method: "POST" })
           "  3. Toggle your outlet status to Online.\n\n" +
           "Once your restaurant is verified and online, live customer orders within your delivery radius will ring directly on your Kitchen Desk."
         : "OrderKing Partner Operations:\n" +
-          "• GST Compliance: 5% restaurant GST remitted under Section 9(5) CGST (GSTIN: 18AFXPH9838M1Z9, Assam - 788710).\n" +
+          "• GST Compliance: 5% restaurant GST remitted under Section 9(5) CGST.\n" +
           "• Settlements: T+1 direct daily bank payouts with integer paise double-entry accounting.\n" +
           "• To view live kitchen metrics, please sign in to your merchant outlet or complete onboarding at /onboarding.";
 
@@ -653,7 +653,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     const openaiKey = process.env.OPENAI_API_KEY;
 
     const systemPrompt =
-      "You are the authentic operational assistant for restaurant partners on OrderKing (GSTIN: 18AFXPH9838M1Z9, Assam - 788710).\n\n" +
+      "You are the authentic operational assistant for restaurant partners on OrderKing.\n\n" +
       "OPERATING PRINCIPLES:\n" +
       "1. Be direct, concise, and problem-solving, working and resulting natively like ChatGPT. Zero marketing slogans, zero promotional hype, zero unnecessary text, and zero robotic greetings.\n" +
       "2. Respond natively in the language used by the restaurant partner (Hindi, Bengali, Assamese, Gujarati, Marathi, Tamil, Telugu, Kannada, Malayalam, Punjabi, or English). If asked in Bengali, reply completely in natural Bengali. If in Hindi, reply in natural Hindi.\n" +

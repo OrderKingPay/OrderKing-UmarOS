@@ -1023,7 +1023,7 @@ export function OrderKingSparkModal({
           <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1">
             <span className="flex items-center gap-1">
               <ShieldCheck className="size-3 text-emerald-400" />
-              <span>Section 9(5) CGST Dual-Bucket Compliance (Assam - 788710)</span>
+              <span>Section 9(5) CGST Dual-Bucket Compliance</span>
             </span>
             <span>T+1 Direct Bank Deposit</span>
           </div>

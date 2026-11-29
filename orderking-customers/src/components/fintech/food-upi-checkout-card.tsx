@@ -151,7 +151,7 @@ export function FoodUpiCheckoutCard({
         </div>
 
         <p className="text-[10px] text-muted-foreground text-center pt-0.5">
-          NPCI UPI Intent standard · Orderkingpay (GSTIN 18AFXPH9838M1Z9)
+          NPCI UPI Intent standard · OrderKingPay (orderking@ybl)
         </p>
       </div>
 

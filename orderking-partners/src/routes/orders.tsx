@@ -12,7 +12,7 @@ import { useClientState } from "@/lib/client-state";
 import { listOrders } from "@/lib/server/api-orders";
 import { formatINR } from "@/lib/money";
 import { isFeatureEnabled } from "@/lib/platform-config";
-import { supabaseCloud } from "@/lib/db-cloud";
+import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
 import { isAutoPrintEnabled } from "@/lib/hardware/thermal-printer";
 import { kotHardware } from "@/lib/printer/persistent-kot-printer";
 import { BellOff, FileSpreadsheet, Flame, Search, Volume2, VolumeX } from "lucide-react";
@@ -100,7 +100,7 @@ function OrdersPage() {
   }, [pending, soundOn, scope]);
 
   useEffect(() => {
-    if (!vendor.restaurantId) return;
+    if (!vendor.restaurantId || !isSupabaseConfigured) return;
 
     const channel = supabaseCloud
       .channel(`partner-orders-live-${vendor.restaurantId}`)

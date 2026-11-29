@@ -290,7 +290,6 @@ export const getDeliveryAreaCatalog = createServerFn({ method: "GET" })
           "@id": `${canonicalUrl}#service`,
           name: `OrderKing Food Delivery - ${areaDisplayName}, ${city.name}`,
           url: canonicalUrl,
-          telephone: "+91-9395065587",
           priceRange: "₹₹",
           currenciesAccepted: "INR",
           paymentAccepted: "Cash on Delivery, UPI, Credit Card, Debit Card, Net Banking, King Pay",

@@ -615,11 +615,11 @@ function SettlementsPage() {
                 <span>
                   <strong>Section 9(5) CGST Act Remittance:</strong> Platform collected and deposited{" "}
                   <span className="font-mono text-blue-950 font-bold">{formatINR(totals.sec9_5)}</span> (5% restaurant GST)
-                  directly to the Government under Orderkingpay GSTIN (18AFXPH9838M1Z9). (Not debited from your payout).
+                  directly to the Government under Section 9(5) CGST. (Not debited from your payout).
                 </span>
               </div>
               <span className="text-[10px] font-bold text-blue-700 shrink-0">
-                GSTIN 18AFXPH9838M1Z9
+                Section 9(5) CGST Compliance
               </span>
             </div>
           </Card>

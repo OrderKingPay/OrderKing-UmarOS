@@ -1,13 +1,12 @@
 /**
- * OrderKing Real Telecom & SMS Gateway Dispatch Engine
+ * OrderKing Rider Telecom SMS Gateway
  *
- * Provides resilient, multi-provider Indian telecom SMS delivery with:
- * 1. Fast2SMS Quick SMS / OTP / DLT API (Authorization header)
+ * Multi-provider Indian SMS delivery:
+ * 1. Fast2SMS Quick SMS / OTP / DLT API
  * 2. 2Factor.in Transactional OTP API
- * 3. MSG91 OTP API (authkey + template_id)
- * 4. Twilio SMS API fallback (HTTP Basic Auth)
- * 5. Instant WhatsApp OTP 1-Tap Deep Link URL
- * 6. Zero-Lockout Failover & Cloudflare Environment Awareness
+ * 3. MSG91 OTP API
+ * 4. Twilio SMS API
+ * 5. WhatsApp OTP via Meta Cloud API
  */
 
 export interface DispatchOtpParams {
@@ -61,7 +60,7 @@ export function buildWhatsAppOtpUrl(
   otp: string,
   appName = "OrderKing",
 ): string {
-  const text = `*${appName} Verification Code*\nYour one-time login OTP is: *${otp}*\n\nValid for 10 minutes. Do not share this code with anyone.`;
+  const text = `*${appName} Verification Code*\nYour one-time login OTP is: *${otp}*\n\nValid for 5 minutes. Do not share this code with anyone.`;
   return `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(String(text ?? ""))}`;
 }
 
@@ -170,7 +169,7 @@ async function sendViaFast2SMS(
   } else {
     body = {
       route: "q",
-      message: `Your ${appName} verification code is ${otp}. Valid for 10 minutes. Do not share with anyone.`,
+      message: `Your ${appName} verification code is ${otp}. Valid for 5 minutes. Do not share with anyone.`,
       language: "english",
       numbers: cleanPhone,
     };
@@ -349,7 +348,7 @@ async function sendViaTwilio(
   }
   params.set(
     "Body",
-    `Your ${appName} verification code is ${otp}. Valid for 10 minutes. Do not share with anyone.`,
+    `Your ${appName} verification code is ${otp}. Valid for 5 minutes. Do not share with anyone.`,
   );
 
   const res = await fetchWithTimeout(
@@ -444,7 +443,7 @@ export async function sendViaWhatsAppCloudApi(
         to: `91${cleanPhone}`,
         type: "text",
         text: {
-          body: `Your ${appName} verification code is ${otp}. Valid for 10 minutes. Zero-lockout enabled. Do not share this code.`,
+          body: `Your ${appName} verification code is ${otp}. Valid for 5 minutes. Do not share this code.`,
         },
       };
 
@@ -585,7 +584,7 @@ export async function dispatchOtpSms(
 
   const availableProviders = getAvailableSmsProviders();
 
-  // No active API key found in Cloudflare / environment
+  // No active API key found in environment
   if (availableProviders.length === 0) {
     const notice = "SMS gateway API key is not configured in environment. Direct OTP verification active.";
     console.warn(
@@ -713,14 +712,9 @@ export interface TravelBookingDispatchResult {
 }
 
 /**
- * Automated Outbound Travel Booking E-Ticket & PNR Dispatcher.
- * 
- * Council Domain 6: Rider Fleet & Telecom Specialist (4ee818c6)
- * Statutory Entity: OrderKing / KingPay (GSTIN: 18AFXPH9838M1Z9)
- * 
- * Dispatches PNR confirmation summary + PDF e-ticket voucher directly to passenger WhatsApp (+91).
- * Fail-Closed Fallback: If WhatsApp encounters transient network failure, falls back immediately
- * to Fast2SMS DLT / Smart OTP SMS corridor without human intervention.
+ * Travel Booking E-Ticket & PNR Dispatcher.
+ * Dispatches PNR confirmation summary + PDF e-ticket voucher to passenger WhatsApp (+91).
+ * Fallback: If WhatsApp fails, falls back to Fast2SMS DLT/SMS.
  */
 export async function dispatchBookingConfirmationTelecom(
   params: TravelBookingNotificationPayload,
@@ -750,7 +744,7 @@ export async function dispatchBookingConfirmationTelecom(
     `Amount Paid: ₹${totalInr} (KingPay Verified)\n` +
     `e-Ticket / PDF Voucher: ${pdfVoucherUrl}\n\n` +
     `Live Trip Tracking: https://orderkingpay.com/travel/trips?id=${params.bookingId}\n` +
-    `GSTIN: 18AFXPH9838M1Z9 · Orderkingpay`;
+    `Orderkingpay Travel Operations`;
 
   const smsText =
     `OrderKing: Booking #${params.bookingId} (${params.serviceType}) CONFIRMED. ` +

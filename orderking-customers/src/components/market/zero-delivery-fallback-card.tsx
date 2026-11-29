@@ -182,7 +182,7 @@ export function SmartZeroDeliveryFallbackCard({
         <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-[11px] text-stone-500 font-medium">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-emerald-600" />
-            <span>Orderkingpay · GSTIN 18AFXPH9838M1Z9</span>
+            <span>OrderKing Food Marketplace</span>
           </span>
         </div>
       </div>

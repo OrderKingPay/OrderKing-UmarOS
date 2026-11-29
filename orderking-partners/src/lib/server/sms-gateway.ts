@@ -1268,7 +1268,7 @@ export const verifyPartnerOtpFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       const res = await handleVerifyPartnerOtp(data);
-      if (res.success) {
+      if (res && res.success) {
         try {
           const { setCookie } = await import("@tanstack/react-start/server");
           const profile = {

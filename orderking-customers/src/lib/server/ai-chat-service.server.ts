@@ -220,7 +220,7 @@ async function tryExecuteEngineeringCommand(query: string): Promise<string | nul
 export function executeLocalCognitivePass(
   _query: string,
   _messages: ChatMessage[],
-  _founderUpiVpa: string = "9395065587@ybl"
+  _founderUpiVpa: string = "orderking@ybl"
 ): {
   text: string;
   executionSteps: AgentExecutionStep[];

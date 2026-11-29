@@ -431,7 +431,7 @@ export function Page() {
                       variant={isBooked ? "outline" : "default"}
                       onClick={() => toggleSlotBooking(slot.id)}
                       className={`shrink-0 font-bold ${isBooked
-                          ? "border-emerald-500 text-emerald-600 hover:bg-emerald-50"
+                          ? "border-emerald-500 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
                           : "bg-emerald-600 hover:bg-emerald-500 text-white"
                         }`}
                     >

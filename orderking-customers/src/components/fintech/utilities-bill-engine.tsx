@@ -1100,7 +1100,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
   const upiIntentUri = useMemo(() => {
     const isMobile = selectedCategory === "mobile";
     return buildNPCIUpiIntentUrl({
-      vpa: "9395065587@ybl",
+      vpa: "orderking@ybl",
       payeeName: isMobile ? "OrderKing Telecom" : "OrderKing Utilities",
       amountInRupees: cleanAmount,
       currency: "INR",
@@ -1124,7 +1124,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
   const appLinks = useMemo(() => {
     const isMobile = selectedCategory === "mobile";
     const intentParams = {
-      vpa: "9395065587@ybl",
+      vpa: "orderking@ybl",
       payeeName: isMobile ? "OrderKing Telecom" : "OrderKing Utilities",
       amountInRupees: cleanAmount,
       transactionRef: txnRef,
@@ -1250,7 +1250,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
           </div>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          OrderKing is currently completing regulatory onboarding with authorized BBPS Operating Units (BOU). In adherence to statutory consumer protection standards (Orderkingpay, Assam - 788710, GSTIN: 18AFXPH9838M1Z9), <strong>real-money payment collection for utility bills is strictly disabled</strong> until official clearing rails are certified. Please utilize your biller&apos;s official portal below for direct settlements.
+          OrderKing is currently completing regulatory onboarding with authorized BBPS Operating Units (BOU). In adherence to statutory consumer protection standards, <strong>real-money payment collection for utility bills is strictly disabled</strong> until official clearing rails are certified. Please utilize your biller&apos;s official portal below for direct settlements.
         </p>
       </div>
 
@@ -1720,8 +1720,8 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
                     <span className="font-mono text-amber-400 font-bold">Offline (Awaiting BOU Clearance)</span>
                   </div>
                   <div className="flex justify-between text-slate-400 pt-2 border-t border-slate-800">
-                    <span>Statutory Entity:</span>
-                    <span className="font-mono text-slate-300">Orderkingpay (Assam - 788710) · GSTIN 18AFXPH9838M1Z9</span>
+                    <span>Platform Rails:</span>
+                    <span className="font-mono text-slate-300">OrderKingPay (orderking@ybl)</span>
                   </div>
                 </div>
 
@@ -1765,7 +1765,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
                         ORDERKING PAY
                       </span>
                       <span className="text-[10px] text-slate-400 block">
-                        Sribhumi / Karimganj, Assam - 788710 · GSTIN: 18AFXPH9838M1Z9
+                        OrderKingPay Platform · Direct Digital Settlements
                       </span>
                     </div>
                     <div className="text-right">

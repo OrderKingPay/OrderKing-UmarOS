@@ -88,7 +88,53 @@ export const Route = createFileRoute("/api/search")({
           }
 
           // Active delivery zone validation (e.g. Karimganj, Delhi NCR / Connaught Place, Mumbai, Bengaluru, etc.)
-          const deliveryActive = isDeliveryActiveInLocation(lat, lng);
+          let deliveryActive = isDeliveryActiveInLocation(lat, lng);
+          if (!deliveryActive) {
+            try {
+              // Dynamic DB geofence check across all Indian cities where service_zones exist
+              const dynamicZones = await sql.query<{ id: string }>(
+                `SELECT id FROM service_zones
+                 WHERE active = true
+                   AND (6371 * acos(
+                     least(1.0, greatest(-1.0,
+                       cos(radians($1)) * cos(radians(center_lat)) * cos(radians(center_lng) - radians($2)) +
+                       sin(radians($1)) * sin(radians(center_lat))
+                     ))
+                   )) <= radius_km
+                 LIMIT 1`,
+                [lat, lng]
+              );
+              if (dynamicZones.length > 0) {
+                deliveryActive = true;
+              } else {
+                // Check if customer is within delivery radius (25km) of any active verified outlet
+                const nearbyOutlets = await sql.query<{ id: string }>(
+                  `SELECT o.id FROM restaurant_outlets o
+                   JOIN restaurants r ON r.id = o.restaurant_id
+                   WHERE o.active = true AND r.active = true
+                     AND (
+                       r.data_label IN ('REAL', 'VERIFIED', 'LIVE')
+                       OR upper(coalesce(r.verification_status, '')) IN ('VERIFIED', 'APPROVED')
+                       OR upper(coalesce(r.kyc_status, '')) IN ('APPROVED', 'VERIFIED')
+                       OR coalesce(r.data_mode, '') = 'LIVE'
+                     )
+                     AND (6371 * acos(
+                       least(1.0, greatest(-1.0,
+                         cos(radians($1)) * cos(radians(o.lat)) * cos(radians(o.lng) - radians($2)) +
+                         sin(radians($1)) * sin(radians(o.lat))
+                       ))
+                     )) <= 25.0
+                   LIMIT 1`,
+                  [lat, lng]
+                );
+                if (nearbyOutlets.length > 0) {
+                  deliveryActive = true;
+                }
+              }
+            } catch {
+              // Non-blocking spatial check fallback
+            }
+          }
           if (!deliveryActive) {
             return unavailable("Verified food delivery is not available at this location yet.");
           }
@@ -137,7 +183,14 @@ export const Route = createFileRoute("/api/search")({
             FROM restaurants r
             JOIN restaurant_outlets o ON o.restaurant_id = r.id AND o.active = true
             JOIN service_zones z ON z.id = o.zone_id
-            WHERE r.active = true AND upper(coalesce(r.kyc_status, '')) in ('APPROVED','VERIFIED') AND r.data_mode = 'LIVE'
+            WHERE r.active = true
+              AND (
+                r.data_label in ('REAL', 'VERIFIED', 'LIVE')
+                OR upper(coalesce(r.verification_status, '')) in ('APPROVED','VERIFIED')
+                OR upper(coalesce(r.kyc_status, '')) in ('APPROVED','VERIFIED')
+                OR coalesce(r.data_mode, '') = 'LIVE'
+              )
+              AND r.name NOT ILIKE 'Test%'
           `;
 
           if (veg) {

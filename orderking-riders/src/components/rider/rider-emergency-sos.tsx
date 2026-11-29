@@ -66,7 +66,7 @@ export function createEmergencyDistressPayload(
   const riderName = params.riderName || "OrderKing Delivery Partner";
   const riderPhone = params.riderPhone || "Fleet Registered";
   const dialerTarget = params.dialerTarget || "112";
-  const helplineTarget = "+919395065587";
+  const helplineTarget = "112";
 
   const googleMapsUrl = `https://www.google.com/maps?q=${lat.toFixed(5)},${lng.toFixed(5)}`;
   const distressMessage = `EMERGENCY DISTRESS ALERT (${incidentId}): I am OrderKing Rider ${riderName} (${riderPhone}) and need immediate assistance. Live Location: ${googleMapsUrl}${audioBeaconActive ? " [Audio Beacon ACTIVE]" : ""}${deliveryId ? ` (Trip #${deliveryId})` : ""}`;
@@ -149,7 +149,7 @@ export function EmergencySosButton({
 /**
  * Emergency Safety Sheet / Modal
  * - 1-tap dialer to Emergency Police / Ambulance (tel:112, tel:108)
- * - 1-tap dialer to OrderKing 24x7 Fleet Safety Helpline (tel:+919395065587)
+ * - 1-tap dialer to National Emergency & Fleet Safety Helpline (tel:112)
  * - Live GPS Coordinate Broadcast (copy + SMS + WhatsApp)
  * - Local microphone recording toggle with proper stream cleanup
  */
@@ -495,11 +495,11 @@ export function RiderEmergencySafetySheet({
 
                 {/* 24x7 OrderKing Helpline */}
                 <a
-                  href="tel:+919395065587"
+                  href="tel:112"
                   className="flex items-center justify-center gap-2 rounded-xl border border-border bg-muted p-2.5 text-xs font-semibold text-foreground hover:bg-muted/80 transition"
                 >
                   <PhoneCall className="size-3.5 text-[#e5a93c]" />
-                  <span>OrderKing 24x7 Fleet Safety Helpline (+91-9395065587)</span>
+                  <span>National Emergency &amp; Safety Helpline (112)</span>
                 </a>
               </div>
 

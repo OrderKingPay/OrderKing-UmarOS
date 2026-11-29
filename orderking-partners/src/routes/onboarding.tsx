@@ -12,7 +12,10 @@ import {
   getRestaurant,
   submitForReview,
   updateRestaurantProfile,
+  uploadDocument,
 } from "@/lib/server/api-bootstrap";
+import { useClientState } from "@/lib/client-state";
+import { searchRealPlaces } from "@/lib/osm-geocoder";
 import type { OnboardingFeeOption } from "@/lib/money";
 import { PartnerLocationMap } from "@/components/onboarding/partner-location-map";
 import {
@@ -153,9 +156,13 @@ function OnboardingPage() {
     fssaiNumber: "",
     fssaiExpiryDate: "",
     fssaiDocName: "",
+    fssaiDocDataUrl: "",
+    fssaiDocType: "",
     pan: "",
     panName: "",
     panDocName: "",
+    panDocDataUrl: "",
+    panDocType: "",
     gstDocName: "",
     holder: "",
     bankName: "",
@@ -365,6 +372,31 @@ function resolveBankFromIfsc(ifsc: string): string {
     return true;
   }
 
+  async function handleProceedToStep2() {
+    if (!validateStep1()) return;
+    if (!form.lat || !form.lng) {
+      setBusy(true);
+      try {
+        const query = `${form.address}, ${form.city} ${form.pincode}`.trim();
+        const results = await searchRealPlaces(query, 1);
+        if (results && results.length > 0 && results[0].lat && results[0].lng) {
+          updateField("lat", String(results[0].lat.toFixed(6)));
+          updateField("lng", String(results[0].lng.toFixed(6)));
+          setStep(2);
+          setError(null);
+          return;
+        }
+      } catch (geoErr) {
+        console.warn("[onboarding] Auto-geocode fallback warning:", geoErr);
+      } finally {
+        setBusy(false);
+      }
+      setError("Please pin your restaurant location on the map to ensure accurate rider pickups.");
+      return;
+    }
+    setStep(2);
+  }
+
   function validateStep2(): boolean {
     const cleanFssai = form.fssaiNumber.replace(/\D/g, "");
     if (cleanFssai.length !== 14) {
@@ -514,8 +546,41 @@ function resolveBankFromIfsc(ifsc: string): string {
         },
       });
 
+      if (form.fssaiDocDataUrl) {
+        try {
+          await uploadDocument({
+            data: {
+              restaurantId: targetRestaurantId,
+              kind: "fssai_cert",
+              fileName: form.fssaiDocName || "fssai_cert.pdf",
+              contentType: form.fssaiDocType || "application/pdf",
+              dataUrl: form.fssaiDocDataUrl,
+            },
+          });
+        } catch (fssaiUpErr) {
+          console.warn("[onboarding] Non-fatal fssai doc upload warning:", fssaiUpErr);
+        }
+      }
+      if (form.panDocDataUrl) {
+        try {
+          await uploadDocument({
+            data: {
+              restaurantId: targetRestaurantId,
+              kind: "pan_card",
+              fileName: form.panDocName || "pan_card.pdf",
+              contentType: form.panDocType || "application/pdf",
+              dataUrl: form.panDocDataUrl,
+            },
+          });
+        } catch (panUpErr) {
+          console.warn("[onboarding] Non-fatal pan doc upload warning:", panUpErr);
+        }
+      }
+
       await submitForReview({ data: { restaurantId: targetRestaurantId } });
 
+      useClientState.getState().setRestaurantId(targetRestaurantId);
+      await qc.refetchQueries({ queryKey: ["bootstrap"] }).catch(() => {});
       await qc.invalidateQueries().catch(() => {});
       setSuccessMsg("Restaurant details submitted for verification. Redirecting to your Partner Dashboard...");
       setTimeout(() => {
@@ -829,9 +894,7 @@ function resolveBankFromIfsc(ifsc: string): string {
               <div className="pt-4 flex justify-end">
                 <Button
                   type="button"
-                  onClick={() => {
-                    if (validateStep1()) setStep(2);
-                  }}
+                  onClick={handleProceedToStep2}
                   className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold px-8 h-12 rounded-xl flex items-center gap-2 shadow-md shadow-red-500/20 cursor-pointer"
                 >
                   <span>Continue to Step 2</span>
@@ -925,7 +988,23 @@ function resolveBankFromIfsc(ifsc: string): string {
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) updateField("fssaiDocName", file.name);
+                      if (!file) return;
+                      if (file.size > 512 * 1024) {
+                        setError("File size exceeds 512 KB limit. Please upload a smaller photo or PDF.");
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const dataUrl = String(reader.result || "");
+                        setForm((prev) => ({
+                          ...prev,
+                          fssaiDocName: file.name,
+                          fssaiDocDataUrl: dataUrl,
+                          fssaiDocType: file.type || "application/pdf",
+                        }));
+                        setError(null);
+                      };
+                      reader.readAsDataURL(file);
                     }}
                   />
                 </label>
@@ -944,7 +1023,23 @@ function resolveBankFromIfsc(ifsc: string): string {
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) updateField("panDocName", file.name);
+                      if (!file) return;
+                      if (file.size > 512 * 1024) {
+                        setError("File size exceeds 512 KB limit. Please upload a smaller photo or PDF.");
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const dataUrl = String(reader.result || "");
+                        setForm((prev) => ({
+                          ...prev,
+                          panDocName: file.name,
+                          panDocDataUrl: dataUrl,
+                          panDocType: file.type || "application/pdf",
+                        }));
+                        setError(null);
+                      };
+                      reader.readAsDataURL(file);
                     }}
                   />
                 </label>
@@ -1139,7 +1234,7 @@ function resolveBankFromIfsc(ifsc: string): string {
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="font-bold text-gray-900 min-w-[120px]">GST Compliance:</span>
-                    <span>Orderkingpay collects and remits 5% restaurant GST under Section 9(5) CGST (GSTIN: 18AFXPH9838M1Z9).</span>
+                    <span>Orderkingpay collects and remits 5% restaurant GST under Section 9(5) CGST.</span>
                   </div>
                 </div>
 
@@ -1188,9 +1283,11 @@ function resolveBankFromIfsc(ifsc: string): string {
           <OrderKingMark className="size-5" />
           <span className="font-bold text-gray-900">OrderKing Restaurant Partner Network</span>
         </div>
-        <div className="text-center sm:text-right">
-          <div>Orderkingpay • GSTIN: 18AFXPH9838M1Z9 • Assam - 788710</div>
-          <div className="text-[11px] text-gray-400 mt-0.5">Section 9(5) CGST Compliance • SAC 996331 Restaurant Services</div>
+        <div className="flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs">
+          <Link to="/terms" className="hover:text-gray-900 transition-colors">Terms of Service</Link>
+          <Link to="/privacy" className="hover:text-gray-900 transition-colors">Privacy Policy</Link>
+          <a href="mailto:partners@orderkingpay.com" className="hover:text-gray-900 transition-colors">Partner Support</a>
+          <span>© {new Date().getFullYear()} OrderKing Partner</span>
         </div>
       </div>
     </footer>

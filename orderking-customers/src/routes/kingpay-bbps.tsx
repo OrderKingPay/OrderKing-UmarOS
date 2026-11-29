@@ -36,7 +36,7 @@ function KingPayBBPS() {
         </div>
         <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-mono">
           <ShieldCheck className="size-3.5 text-emerald-400" />
-          <span>GSTIN 18AFXPH9838M1Z9</span>
+          <span>OrderKingPay BBPS</span>
         </div>
       </div>
 
@@ -49,7 +49,7 @@ function KingPayBBPS() {
               Official BBPS Clearing Clearance In Progress
             </span>
             <p className="text-slate-300 leading-relaxed">
-              OrderKing&apos;s direct Bharat BillPay (BBPS) aggregator clearance is currently undergoing statutory regulatory licensing. In accordance with Section 9(5) CGST and consumer protection laws (Orderkingpay, Assam - 788710, GSTIN: 18AFXPH9838M1Z9), <strong>in-app payment collections are disabled</strong> to protect customer funds. Please use the official biller links provided to pay directly.
+              OrderKing&apos;s direct Bharat BillPay (BBPS) aggregator clearance is currently undergoing statutory regulatory licensing. In accordance with Section 9(5) CGST and consumer protection laws, <strong>in-app payment collections are disabled</strong> to protect customer funds. Please use the official biller links provided to pay directly.
             </p>
           </div>
         </div>

@@ -370,7 +370,7 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
       {
         id: "kp_tax_compliance",
         label: "Tax & Payment Rails",
-        summary: "Statutory GSTIN 18AFXPH9838M1Z9 compliance, RBI escrow, and UPI/Razorpay.",
+        summary: "Statutory Section 9(5) CGST compliance, RBI escrow, and UPI/Razorpay.",
         badge: "Statutory",
         options: [
           {

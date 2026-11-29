@@ -34,7 +34,6 @@ import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { randomBytes } from "node:crypto";
-import { Pool } from "@neondatabase/serverless";
 import { ensureDbReady } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
 import { GATE_PROVIDER_ID, gateIdentitySessions } from "./gate-session.server";
@@ -181,17 +180,60 @@ const grokAuthorizationUrl = `${issuerBase}/api/auth/oauth2/authorize`;
 const grokTokenUrl = `${issuerBase}/api/auth/oauth2/token`;
 const grokUserInfoUrl = `${issuerBase}/api/auth/oauth2/userinfo`;
 
-import { Kysely, PostgresDialect } from "kysely";
+import {
+  Kysely,
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+  CompiledQuery,
+  type DatabaseConnection,
+  type QueryResult,
+} from "kysely";
 import { kyselyAdapter } from "@better-auth/kysely-adapter";
+import { getSql } from "../db";
 
-// Real Postgres when `DATABASE_URL` is set (deployed apps), else the app's
-// embedded PGLite (preview) via a Kysely dialect — so Better Auth persists to the
-// SAME DB as app data, including email/password users. Both use the Better Auth
-// schema from `migrations/auth/0001_auth.sql`, copied into `migrations/` when
-// the app turns sign-in on.
-let pool = new Pool({ connectionString: databaseUrl });
-let kysely = new Kysely({ dialect: new PostgresDialect({ pool }) });
-let database = kyselyAdapter(kysely, { type: "postgres" });
+class KyselySqlDialect {
+  createAdapter() {
+    return new PostgresAdapter();
+  }
+  createDriver() {
+    return {
+      async init() {},
+      async acquireConnection(): Promise<DatabaseConnection> {
+        const sql = await getSql();
+        return {
+          async executeQuery<R>(compiledQuery: CompiledQuery): Promise<QueryResult<R>> {
+            const rows = await sql.query<R>(compiledQuery.sql, compiledQuery.parameters as unknown[]);
+            return { rows };
+          },
+          async *streamQuery<R>(_compiledQuery: CompiledQuery, _chunkSize?: number): AsyncIterableIterator<QueryResult<R>> {
+            throw new Error("Streaming not supported in Better Auth SQL driver");
+          },
+        };
+      },
+      async releaseConnection(_connection: DatabaseConnection): Promise<void> {},
+      async destroy(): Promise<void> {},
+      async beginTransaction(connection: DatabaseConnection): Promise<void> {
+        await connection.executeQuery(CompiledQuery.raw("BEGIN"));
+      },
+      async commitTransaction(connection: DatabaseConnection): Promise<void> {
+        await connection.executeQuery(CompiledQuery.raw("COMMIT"));
+      },
+      async rollbackTransaction(connection: DatabaseConnection): Promise<void> {
+        await connection.executeQuery(CompiledQuery.raw("ROLLBACK"));
+      },
+    };
+  }
+  createIntrospector(db: Kysely<any>) {
+    return new PostgresIntrospector(db);
+  }
+  createQueryCompiler() {
+    return new PostgresQueryCompiler();
+  }
+}
+
+const kyselyDb = new Kysely<any>({ dialect: new KyselySqlDialect() });
+let database = kyselyAdapter(kyselyDb, { type: "postgres" });
 
 /** Session token cookie name — also read by the live-preview popup completion page. */
 export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";

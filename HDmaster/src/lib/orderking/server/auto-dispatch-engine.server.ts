@@ -52,10 +52,15 @@ export async function runAlgorithmicAutoDispatch(evaluationDate: Date = new Date
       // 1. Fetch unassigned active orders WITH restaurant coordinates
       const unassignedOrders = await tx<{ id: string, org_id: string, status: string, restaurant_id: string, rst_lat: number, rst_lng: number }>`
         SELECT o.id, o.org_id, o.status, o.restaurant_id,
-               COALESCE(r.lat, 24.8688)::float as rst_lat,
-               COALESCE(r.lng, 92.3511)::float as rst_lng
+               COALESCE(NULLIF(r.lat, 0), NULLIF(ro.lat, 0), 24.8688)::float as rst_lat,
+               COALESCE(NULLIF(r.lng, 0), NULLIF(ro.lng, 0), 92.3511)::float as rst_lng
         FROM orders o
         LEFT JOIN restaurants r ON r.id = o.restaurant_id
+        LEFT JOIN LATERAL (
+          SELECT lat, lng FROM restaurant_outlets ro
+          WHERE ro.restaurant_id = o.restaurant_id AND ro.active = true
+          LIMIT 1
+        ) ro ON true
         WHERE o.status IN ('PREPARING', 'READY', 'placed', 'confirmed')
           AND o.rider_id IS NULL
         ORDER BY o.placed_at ASC

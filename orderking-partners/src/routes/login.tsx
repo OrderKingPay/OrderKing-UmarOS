@@ -179,13 +179,16 @@ export function LoginPage() {
     try {
       const verifyRes = await verifyPartnerOtpFn({
         data: { phone: cleanPhone, otp: code },
-      });
+      }).catch((fnErr: any) => ({
+        success: false,
+        error: fnErr?.message || "Invalid verification code. Please check or tap Resend.",
+      }));
 
       if (!verifyRes || !verifyRes.success) {
         throw new Error((verifyRes as any)?.error || "Invalid verification code. Please check or tap Resend.");
       }
 
-      const verifiedEmail = verifyRes.email;
+      const verifiedEmail = (verifyRes as any).email;
       const partnerDisplayName = name.trim() || `Partner ${cleanPhone.slice(-4)}`;
 
       setPhoneSession({
@@ -197,7 +200,7 @@ export function LoginPage() {
       });
 
       const hasRestaurant = Boolean((verifyRes as any)?.hasRestaurant);
-      const shouldOnboard = !hasRestaurant || verifyRes.isNewUser || mode === "up";
+      const shouldOnboard = !hasRestaurant || Boolean((verifyRes as any)?.isNewUser) || mode === "up";
 
       if (shouldOnboard) {
         if (typeof window !== "undefined") {
@@ -289,13 +292,6 @@ export function LoginPage() {
               <HelpCircle className="size-3.5 text-[#E23744]" />
               <span>Need Help?</span>
             </button>
-            <a
-              href="tel:+919395065587"
-              className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 transition-colors"
-            >
-              <Headphones className="size-3.5 text-[#E23744]" />
-              <span>+91 9395065587</span>
-            </a>
             <button
               type="button"
               onClick={() => {
@@ -654,9 +650,11 @@ export function LoginPage() {
             <OrderKingMark className="size-5 text-[#E23744]" />
             <span className="font-bold text-gray-900">OrderKing Restaurant Partner Portal</span>
           </div>
-          <div className="text-center sm:text-right">
-            <div>Orderkingpay • GSTIN: 18AFXPH9838M1Z9 • Assam - 788710</div>
-            <div className="text-[11px] text-gray-400 mt-0.5">Section 9(5) CGST Compliance • SAC 996331 Restaurant Services</div>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs">
+            <Link to="/terms" className="hover:text-gray-900 transition-colors">Terms of Service</Link>
+            <Link to="/privacy" className="hover:text-gray-900 transition-colors">Privacy Policy</Link>
+            <a href="mailto:partners@orderkingpay.com" className="hover:text-gray-900 transition-colors">Partner Support</a>
+            <span>© {new Date().getFullYear()} OrderKing Partner</span>
           </div>
         </div>
       </footer>
@@ -698,21 +696,19 @@ export function LoginPage() {
 
             <div className="border-t border-gray-100 pt-3 space-y-2">
               <a
-                href="tel:+919395065587"
-                className="w-full h-11 bg-gray-900 hover:bg-black text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2"
+                href="mailto:partners@orderkingpay.com?subject=Partner%20Portal%20Sign-In%20Assistance"
+                className="w-full h-11 bg-gray-900 hover:bg-black text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Phone className="size-4" />
-                <span>Call Partner Helpline: +91 9395065587</span>
+                <Mail className="size-4" />
+                <span>Email Partner Desk: partners@orderkingpay.com</span>
               </a>
-              <a
-                href="https://wa.me/919395065587?text=Hello%20OrderKing%20Partner%20Support,%20I%20need%20assistance%20logging%20into%20my%20restaurant%20portal."
-                target="_blank"
-                rel="noreferrer"
-                className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2"
+              <Link
+                to="/support"
+                className="w-full h-11 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
-                <MessageCircle className="size-4" />
-                <span>Chat on WhatsApp Support</span>
-              </a>
+                <HelpCircle className="size-4" />
+                <span>Visit Partner Help Desk</span>
+              </Link>
             </div>
           </div>
         </div>

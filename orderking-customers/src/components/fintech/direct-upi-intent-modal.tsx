@@ -46,7 +46,7 @@ export function DirectUpiIntentModal({
   founderVpa = FOUNDER_UPI_VPA,
   founderPayeeName = FOUNDER_MERCHANT_NAME,
 }: DirectUpiIntentModalProps) {
-  const [activeVpa, setActiveVpa] = useState<string>(founderVpa || "9395065587@ybl");
+  const [activeVpa, setActiveVpa] = useState<string>(OFFICIAL_NPCI_UPI_VPA || "orderking@ybl");
   const [qrFormat, setQrFormat] = useState<"bharatqr" | "upi">("bharatqr");
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -64,8 +64,8 @@ export function DirectUpiIntentModal({
     transactionRef,
     transactionNote: `${orderPublicId} ${orderNotes}`.slice(0, 50),
     merchantCategoryCode: "5812", // Dining & Food
-    merchantCity: "Karimganj",
-    postalCode: "788710",
+    merchantCity: "India",
+    postalCode: "700001",
     mode: "02", // Dynamic QR / Intent
   };
 
@@ -220,7 +220,7 @@ export function DirectUpiIntentModal({
               >
                 <Smartphone className="size-5 text-purple-400" />
                 <span className="text-xs font-bold text-white mt-1">PhonePe</span>
-                <span className="text-[9px] text-zinc-400 font-mono">9395065587@ybl</span>
+                <span className="text-[9px] text-zinc-400 font-mono">orderking@ybl</span>
               </button>
 
               <button
@@ -230,7 +230,7 @@ export function DirectUpiIntentModal({
               >
                 <Smartphone className="size-5 text-sky-400" />
                 <span className="text-xs font-bold text-white mt-1">Paytm</span>
-                <span className="text-[9px] text-zinc-400 font-mono">9395065587@pthdfc</span>
+                <span className="text-[9px] text-zinc-400 font-mono">orderking@ybl</span>
               </button>
 
               <button
@@ -240,7 +240,7 @@ export function DirectUpiIntentModal({
               >
                 <ShieldCheck className="size-5 text-emerald-400" />
                 <span className="text-xs font-bold text-white mt-1">CRED</span>
-                <span className="text-[9px] text-zinc-400 font-mono">9395065587@yescred</span>
+                <span className="text-[9px] text-zinc-400 font-mono">orderking@ybl</span>
               </button>
 
               <button
@@ -250,7 +250,7 @@ export function DirectUpiIntentModal({
               >
                 <QrCode className="size-5 text-orange-400" />
                 <span className="text-xs font-bold text-white mt-1">BHIM</span>
-                <span className="text-[9px] text-zinc-400 font-mono">9395065587@upi</span>
+                <span className="text-[9px] text-zinc-400 font-mono">orderking@ybl</span>
               </button>
 
               <button
@@ -260,7 +260,7 @@ export function DirectUpiIntentModal({
               >
                 <Smartphone className="size-5 text-orange-400" />
                 <span className="text-xs font-bold text-white mt-1">Amazon Pay</span>
-                <span className="text-[9px] text-zinc-400 font-mono">9395065587@apl</span>
+                <span className="text-[9px] text-zinc-400 font-mono">orderking@ybl</span>
               </button>
 
               <button
@@ -270,7 +270,7 @@ export function DirectUpiIntentModal({
               >
                 <Zap className="size-5 text-blue-400" />
                 <span className="text-xs font-bold text-white mt-1">Google Pay</span>
-                <span className="text-[9px] text-zinc-400 font-mono">9395065587@ybl</span>
+                <span className="text-[9px] text-zinc-400 font-mono">orderking@ybl</span>
               </button>
             </div>
 
@@ -296,30 +296,11 @@ export function DirectUpiIntentModal({
               </span>
             </div>
 
-            {/* VPA Selector Tabs */}
-            <div className="grid grid-cols-2 gap-1.5 w-full mb-3 bg-black/40 p-1 rounded-xl border border-orange-400/20">
-              <button
-                type="button"
-                onClick={() => setActiveVpa("9395065587@ybl")}
-                className={`py-1 px-2 rounded-lg text-[10px] font-bold font-mono transition cursor-pointer ${
-                  activeVpa === "9395065587@ybl"
-                    ? "bg-orange-400 text-zinc-950 shadow-xs"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                9395065587@ybl (Primary UPI)
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveVpa(OFFICIAL_NPCI_UPI_VPA || "orderking@ybl")}
-                className={`py-1 px-2 rounded-lg text-[10px] font-bold font-mono transition cursor-pointer ${
-                  activeVpa === (OFFICIAL_NPCI_UPI_VPA || "orderking@ybl")
-                    ? "bg-orange-400 text-zinc-950 shadow-xs"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                orderking@ybl (Official UPI)
-              </button>
+            {/* Corporate VPA Indicator */}
+            <div className="flex items-center justify-center gap-1.5 w-full mb-3 bg-black/40 py-1.5 px-3 rounded-xl border border-orange-400/20">
+              <span className="text-[10px] font-bold font-mono text-orange-400">
+                Official NPCI VPA: {activeVpa}
+              </span>
             </div>
 
             <div className="relative bg-white p-3 rounded-2xl shadow-xl ring-4 ring-orange-400/20 mb-3">

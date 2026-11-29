@@ -62,11 +62,29 @@ export const getHomeFn = createServerFn({ method: "GET" })
               if (existingOffer) {
                  await e.getStore().casOffer(existingOffer.id, home.rider.id, "EXPIRED");
               }
-              const restaurant = { id: o.restaurant_id ?? "live_restaurant", name: o.restaurant_name ?? "Restaurant", area: "", address: o.restaurant_address ?? "", location: { lat: o.restaurant_lat ?? 0, lng: o.restaurant_lng ?? 0 }, phoneMasked: "XXX", specialPickupInstructions: null, preparationStatus: "READY" as const };
+              const restLat = Number(o.restaurant_lat ?? o.pickup_lat ?? o.outlet_lat) || 0;
+              const restLng = Number(o.restaurant_lng ?? o.pickup_lng ?? o.outlet_lng) || 0;
+              const custLat = Number(o.customer_lat ?? o.drop_lat) || 0;
+              const custLng = Number(o.customer_lng ?? o.drop_lng) || 0;
+              const restAddress = o.restaurant_address || o.pickup_address || o.outlet_address || "";
+              const restName = o.restaurant_name || o.outlet_name || "Restaurant";
+              const restId = o.restaurant_id || o.outlet_id || "live_restaurant";
+              const restPhone = o.restaurant_phone || o.phone_masked || "XXX";
+
+              const restaurant = {
+                id: restId,
+                name: restName,
+                area: o.zone_name ?? "",
+                address: restAddress,
+                location: { lat: restLat, lng: restLng },
+                phoneMasked: restPhone,
+                specialPickupInstructions: null,
+                preparationStatus: "READY" as const,
+              };
               const customer = { displayName: o.customer_name ?? "Customer", area: o.zone_name ?? "", address: o.customer_address ?? o.zone_name ?? "", contactMasked: null, contactAllowed: false, instructions: null };
               const parcelCode = o.order_id ? (String(o.order_id).replace(/\D/g, "").slice(-4) || String(o.order_id).slice(-4).padStart(4, "0")) : generateOtp(4);
               await e.getStore().insertDelivery({
-                pickupLocation: { lat: Number(o.restaurant_lat) || 0, lng: Number(o.restaurant_lng) || 0 }, dropLocation: { lat: Number(o.customer_lat) || 0, lng: Number(o.customer_lng) || 0 }, packageCount: 1, cod: false, codAmountPaise: 0, pickupVerification: "ORDER_CODE", pickupCode: parcelCode, otpRequired: true, arrivedRestaurantAt: null, expectedReadyAt: null, pickedUpAt: null, arrivedCustomerAt: null, deliveredAt: null, waitStartedAt: null, contactAttempts: 0, cancelReason: null, failReason: null, updatedAt: o.offered_at,
+                pickupLocation: { lat: restLat, lng: restLng }, dropLocation: { lat: custLat, lng: custLng }, packageCount: 1, cod: false, codAmountPaise: 0, pickupVerification: "ORDER_CODE", pickupCode: parcelCode, otpRequired: true, arrivedRestaurantAt: null, expectedReadyAt: null, pickedUpAt: null, arrivedCustomerAt: null, deliveredAt: null, waitStartedAt: null, contactAttempts: 0, cancelReason: null, failReason: null, updatedAt: o.offered_at,
                 id: o.order_id,
                 orderCode: o.order_id,
                 orderId: o.order_id,
@@ -101,7 +119,7 @@ export const getHomeFn = createServerFn({ method: "GET" })
                 context.userId,
               );
               await e.getStore().insertOffer({
-                  pickupLocation: { lat: Number(o.restaurant_lat) || 0, lng: Number(o.restaurant_lng) || 0 }, dropLocation: { lat: Number(o.customer_lat) || 0, lng: Number(o.customer_lng) || 0 },
+                  pickupLocation: { lat: restLat, lng: restLng }, dropLocation: { lat: custLat, lng: custLng },
                 id: o.id,
                 orderCode: o.order_id,
                 riderId: home.rider.id,
@@ -690,9 +708,34 @@ export const requestInstantPayoutFn = createServerFn({ method: "POST" })
 
 const globalOtpRef = globalThis as typeof globalThis & {
   __riderOtpStore__?: Map<string, { otp: string; expiresAt: number; channel: string }>;
+  __riderRateLimitStore__?: Map<string, number[]>;
 };
 globalOtpRef.__riderOtpStore__ ??= new Map();
+globalOtpRef.__riderRateLimitStore__ ??= new Map();
 const riderOtpStore = globalOtpRef.__riderOtpStore__;
+const riderRateLimitStore = globalOtpRef.__riderRateLimitStore__;
+
+function checkRiderRateLimit(cleanPhone: string): { allowed: boolean; retryAfterSeconds?: number } {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const record = riderRateLimitStore.get(cleanPhone) || [];
+  const recent = record.filter((ts) => now - ts < windowMs);
+  riderRateLimitStore.set(cleanPhone, recent);
+  if (recent.length >= 3) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
+    return { allowed: false, retryAfterSeconds };
+  }
+  return { allowed: true };
+}
+
+function recordRiderOtpAttempt(cleanPhone: string): void {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const record = riderRateLimitStore.get(cleanPhone) || [];
+  const recent = record.filter((ts) => now - ts < windowMs);
+  recent.push(now);
+  riderRateLimitStore.set(cleanPhone, recent);
+}
 
 export const sendRiderOtpFn = createServerFn({ method: "POST" })
   .validator((input: { phone: string; channel?: "sms" | "whatsapp" }) => input)
@@ -706,10 +749,21 @@ export const sendRiderOtpFn = createServerFn({ method: "POST" })
       );
     }
 
+    // Rate limit: max 3 OTP per phone per 10 minutes
+    const rateCheck = checkRiderRateLimit(cleanPhone);
+    if (!rateCheck.allowed) {
+      throw new RiderError(
+        "RATE_LIMIT",
+        `Too many OTP requests. Please try again in ${rateCheck.retryAfterSeconds ?? 60} seconds.`,
+        429,
+      );
+    }
+    recordRiderOtpAttempt(cleanPhone);
+
     const randomBuffer = new Uint32Array(1);
     crypto.getRandomValues(randomBuffer);
     const otp = computeRiderStatelessOtp(cleanPhone, 0);
-    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes validity
+    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes validity
     const channel = data.channel || "sms";
 
     riderOtpStore.set(cleanPhone, { otp, expiresAt, channel });

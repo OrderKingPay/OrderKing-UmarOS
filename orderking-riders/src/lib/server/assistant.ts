@@ -479,7 +479,7 @@ export const askAssistantFn = createServerFn({ method: "POST" })
         dispatched: true,
         coords,
         emergencyNumbers: ["112 (National Emergency - Police/Fire)", "108 (Government Emergency Medical Ambulance)"],
-        insuranceCover: "₹10,00,000 On-Duty Accident Cover — Code on Social Security, 2020 (+91-9395065587)",
+        insuranceCover: "₹10,00,000 On-Duty Accident Cover — Code on Social Security, 2020 (National SOS: 112 / in-app support)",
       };
     }
 
@@ -815,7 +815,7 @@ function localHumanMentorAnswer(
         `• त्वरित आपातकालीन संपर्क: 112 (राष्ट्रीय आपातकालीन पुलिस/दमकल) या 108 (सरकारी एम्बुलेंस सेवा) डायल करें।\n` +
         `• आपके लाइव जीपीएस निर्देशांक: ${coordsHi} | राइडर: ${fullName} (${home.rider.phone})\n` +
         `• शून्य जुर्माना सुरक्षा: सक्रिय ऑर्डर को बिना किसी रेटिंग कटौती के निकटतम पार्टनर को पुनः सौंपा जाएगा।\n` +
-        `• ₹10,00,000 ऑन-ड्यूटी दुर्घटना बीमा कवर (सामाजिक सुरक्षा संहिता 2020) — सहायता: +91-9395065587।`
+        `• ₹10,00,000 ऑन-ड्यूटी दुर्घटना बीमा कवर (सामाजिक सुरक्षा संहिता 2020) — सहायता: 112 / इन-ऐप सपोर्ट।`
       );
     }
     return (
@@ -824,7 +824,7 @@ function localHumanMentorAnswer(
       `• Immediate Emergency Dials: Dial 112 (National SOS - Police/Fire) or 108 (Government Emergency Medical Ambulance).\n` +
       `• Live GPS Coordinates: ${coordsEn} | Rider: ${fullName} (${home.rider.phone})\n` +
       `• Zero-Penalty Protection: Active order is reassigned with zero cancellation penalty & full milestone credit.\n` +
-      `• Statutory Accident Cover: ₹10,00,000 on-duty accident cover under Code on Social Security, 2020. Safety Desk: +91-9395065587.`
+      `• Statutory Accident Cover: ₹10,00,000 on-duty accident cover under Code on Social Security, 2020. Safety Desk: 112 / In-App Support.`
     );
   }
 

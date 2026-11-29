@@ -38,10 +38,10 @@ export function RiderOnboardingPage() {
   // Step 1: Mobile & Basic Profile
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [selectedHubId, setSelectedHubId] = useState<string>("hub-karimganj-central");
-  const [selectedPocketId, setSelectedPocketId] = useState<string>("kj-main");
-  const [cityZone, setCityZone] = useState<string>("Karimganj - Main Bazar Pocket");
-  const [pincode, setPincode] = useState("788710");
+  const [selectedHubId, setSelectedHubId] = useState<string>("hub-guwahati-central");
+  const [selectedPocketId, setSelectedPocketId] = useState<string>("gwy-gsroad");
+  const [cityZone, setCityZone] = useState<string>("Guwahati - GS Road Pocket");
+  const [pincode, setPincode] = useState("781005");
   const [serviceAddress, setServiceAddress] = useState("");
 
   // Step 2: Personal Documents

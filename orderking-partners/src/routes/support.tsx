@@ -243,14 +243,14 @@ function SupportPage() {
           </div>
           <div className="flex items-center gap-2">
             <a
-              href="https://wa.me/919395065587?text=Hello%20OrderKing%20Partner%20Support%2C%20I%20need%20assistance%20for%20my%20restaurant."
+              href="mailto:partners@orderkingpay.com?subject=OrderKing%20Partner%20Support"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition shadow-xs cursor-pointer"
-              title="Open WhatsApp Partner Care"
+              title="Email Partner Support"
             >
               <MessageCircle className="size-4 text-emerald-600" />
-              <span>WhatsApp Support</span>
+              <span>Email Support</span>
             </a>
             <Button
               size="sm"

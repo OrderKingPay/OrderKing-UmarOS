@@ -30,7 +30,7 @@ export function DeliveryPartnerTermsPage() {
               <span>1. Nature of Engagement (Independent Contractor)</span>
             </div>
             <p className="mt-2">
-              This Agreement constitutes a Principal-to-Principal contract under the provisions of the Code on Social Security, 2020 governing gig and platform workers. The Delivery Partner ("Partner") operates as an independent contractor and not an employee, agent, or representative of OrderKing (Orderkingpay, GSTIN: 18AFXPH9838M1Z9). The Partner retains complete autonomy over shift start/stop timings, geographic operational zones, and trip acceptance.
+              This Agreement constitutes a Principal-to-Principal contract under the provisions of the Code on Social Security, 2020 governing gig and platform workers. The Delivery Partner ("Partner") operates as an independent contractor and not an employee, agent, or representative of OrderKing (Orderkingpay). The Partner retains complete autonomy over shift start/stop timings, geographic operational zones, and trip acceptance.
             </p>
           </div>
 
@@ -96,7 +96,7 @@ export function DeliveryPartnerTermsPage() {
               <span>6. Statutory Disclosures &amp; Jurisdiction</span>
             </div>
             <p className="mt-2">
-              This Agreement is governed by the laws of India, under GSTIN 18AFXPH9838M1Z9 (Orderkingpay, Assam - 788710) and Section 9(5) of the Central Goods and Services Tax Act, 2017. Any disputes arising from or in connection with this Agreement are subject to the jurisdiction of the competent courts in Assam, India.
+              This Agreement is governed by the laws of India, under Section 9(5) of the Central Goods and Services Tax Act, 2017 and applicable statutory provisions. Any disputes arising from or in connection with this Agreement are subject to the jurisdiction of the competent courts in Assam, India.
             </p>
           </div>
         </div>

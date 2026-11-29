@@ -33,7 +33,7 @@ export function NextGenSeo({ config }: { config: any }) {
     ? `${restaurantName}, ${restaurantName} menu, ${restaurantName} online order, food delivery near me, order food online near me, restaurants near me, OrderKing`
     : `food delivery near me, order food online, restaurants near me, food delivery in ${city}, OrderKing`;
 
-  const supportTelephone = config?.support?.whatsappNumber || "+91-9395065587";
+  const supportTelephone = config?.support?.whatsappNumber;
 
   const schema = {
     "@context": "https://schema.org",
@@ -45,7 +45,7 @@ export function NextGenSeo({ config }: { config: any }) {
               "name": restaurantName,
               "url": currentUrl,
               "image": config?.brand?.ogImageUrl || "https://orderkingpay.com/logo.jpg",
-              "telephone": supportTelephone,
+              ...(supportTelephone ? { "telephone": supportTelephone } : {}),
               "priceRange": "₹₹",
               "servesCuisine": "Indian, Multi-Cuisine",
               "currenciesAccepted": "INR",
@@ -76,7 +76,7 @@ export function NextGenSeo({ config }: { config: any }) {
         "name": isRestaurant ? restaurantName : "OrderKing Local Delivery",
         "image": config?.brand?.ogImageUrl || "https://orderkingpay.com/logo.jpg",
         "url": currentUrl,
-        "telephone": supportTelephone,
+        ...(supportTelephone ? { "telephone": supportTelephone } : {}),
         "priceRange": "₹₹",
         "address": {
           "@type": "PostalAddress",

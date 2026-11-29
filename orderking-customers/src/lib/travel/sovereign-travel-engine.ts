@@ -180,7 +180,7 @@ export function generateWhatsAppConciergeUrl(inquiry: {
     (inquiry.specialRequests ? `• *Special Notes:* ${inquiry.specialRequests}\n` : "") +
     `\nPlease connect me with the Senior Charter Specialist for verified wholesale quotes and aircraft/suite availability.`;
 
-  return `https://wa.me/919395065587?text=${encodeURIComponent(String(text ?? ""))}`;
+  return `mailto:support@orderkingpay.com?subject=${encodeURIComponent(`Travel Concierge Inquiry [${reqId}]`)}&body=${encodeURIComponent(String(text ?? ""))}`;
 }
 
 export interface CarrierQuote {

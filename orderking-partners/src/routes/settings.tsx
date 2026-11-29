@@ -118,7 +118,7 @@ const LEGAL_SECTIONS = [
     badge: "Tax & Settlements",
     body: [
       "Settlement Formula: Net Payout = (Food Sales + Packaging - Restaurant Discounts) - Platform Commission (+18% GST) - Payment Gateway Fees (1.84% + 18% GST) - Statutory Taxes (0.5% TCS + 0.1% TDS) - Approved Refund Adjustments.",
-      "5% Restaurant GST (Section 9(5) CGST): Orderkingpay directly collects and remits 5% restaurant GST to the government under GSTIN 18AFXPH9838M1Z9; this is not deducted from your food earnings.",
+      "5% Restaurant GST (Section 9(5) CGST): Orderkingpay directly collects and remits 5% restaurant GST to the government under Section 9(5) CGST; this is not deducted from your food earnings.",
       "TCS (Section 52 CGST) & TDS (Section 194-O Income Tax): 0.5% TCS is deposited with the government for credit in your GSTR-8; 0.1% TDS is deposited against your PAN with quarterly Form 16A certificates.",
     ],
   },
@@ -128,7 +128,7 @@ const LEGAL_SECTIONS = [
     badge: "Support Contact",
     body: [
       `Official Partner Support Email: ${platformConfig.support.email} (Please mention your Restaurant ID or Order Number for fast assistance).`,
-      "Partner Helpline: Call or WhatsApp our partner desk at +91 9395065587.",
+      `Partner Support Desk: Contact partner support at ${platformConfig.support.email} or submit a ticket from the Help Desk.`,
       "Resolution Time: Operational, menu, and payment queries are reviewed and addressed promptly within standard business support hours.",
     ],
   },
@@ -646,7 +646,7 @@ function SettingsPage() {
                         Outlet Address &amp; Dispatch Map Pin
                       </h2>
                       <p className="text-xs text-gray-500">
-                        Manage your kitchen entrance pin for delivery partner pickups. {isVerifiedOutlet ? "You can fine-tune your delivery pin within 1 km (1,000 m) of your registered address. For relocation beyond 1 km, contact Partner Support (+91 9395065587)." : "Set your exact outlet coordinates and address."}
+                        Manage your kitchen entrance pin for delivery partner pickups. {isVerifiedOutlet ? "You can fine-tune your delivery pin within 1 km (1,000 m) of your registered address. For relocation beyond 1 km, contact Partner Support (partners@orderkingpay.com)." : "Set your exact outlet coordinates and address."}
                       </p>
                     </div>
                   </div>

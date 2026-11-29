@@ -41,7 +41,7 @@ export function resolveRepoPath(repoName: AllowedRepo): string {
   // Option 2: cwd is OrderKing root
   const childSubdir = path.resolve(currentDir, repoName);
   // Option 3: Hardcoded known workspace fallback
-  const standardWorkspace = path.resolve("C:\\Users\\hasan\\OrderKing", repoName);
+  const standardWorkspace = path.resolve(currentDir, "..", repoName);
 
   if (path.basename(currentDir).toLowerCase() === repoName.toLowerCase()) {
     return currentDir;

@@ -671,7 +671,7 @@ export class HDmasterAutonomousDispatchAdapter implements DispatchPort {
         id: "rst_autonomous",
         name: "Autonomous Partner Kitchen",
         area: "Central Hub",
-        address: "Karimganj Central",
+        address: "Central Market Hub",
         location: { lat: 24.8688, lng: 92.3511 },
         phoneMasked: "+91-8000-001234",
         specialPickupInstructions: null,
@@ -680,7 +680,7 @@ export class HDmasterAutonomousDispatchAdapter implements DispatchPort {
       customer: {
         displayName: "Customer",
         area: "Station Road",
-        address: "Station Road, Karimganj",
+        address: "Station Road, City Hub",
         contactMasked: "+91-8000-001234",
         contactAllowed: true,
         instructions: null,

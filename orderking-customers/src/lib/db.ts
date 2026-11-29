@@ -1,38 +1,43 @@
 import dns from "node:dns";
 try { if (typeof dns.setDefaultResultOrder === "function") dns.setDefaultResultOrder("ipv4first"); } catch (_) {}
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
 
+export const isWorkers =
+  (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") ||
+  (typeof (globalThis as any).WebSocketPair !== "undefined");
+
 // An empty/whitespace DATABASE_URL (an easy misconfig in deploy UIs) must mean
 // "unset" — otherwise production would silently run on the PGLite fallback.
-export function getDatabaseUrl() {
-  if (typeof process !== 'undefined') {
+export function getDatabaseUrl(): string {
+  if (typeof process !== "undefined") {
     const hyperdrive = (process.env as any)?.HYPERDRIVE;
     if (hyperdrive?.connectionString) {
       return hyperdrive.connectionString;
     }
   }
-  const raw = typeof process !== 'undefined' ? process.env.DATABASE_URL : undefined;
-  let url = raw && typeof raw === 'string' ? raw.trim() : undefined;
+  const raw = typeof process !== "undefined" ? process.env.DATABASE_URL : undefined;
+  let url = raw && typeof raw === "string" ? raw.trim() : undefined;
   if (url) {
     if ((url.startsWith('"') && url.endsWith('"')) || (url.startsWith("'") && url.endsWith("'"))) {
       url = url.slice(1, -1).trim();
     }
   }
-  if (!url || !url.startsWith("postgres") || url.includes('your_supabase_pooler')) {
-    url = "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres";
+  if (!url || !url.startsWith("postgres") || url.includes("your_supabase_pooler")) {
+    url = "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=no-verify";
   }
   return url;
 }
-export function getDbSource() { return 'neon'; }
-export const dbSource: string = 'neon';
+export function getDbSource() { return "neon"; }
+export const dbSource: string = "neon";
 
 /**
- * Minimal shared SQL surface, satisfied by both Neon and PGLite. Both the
- * tagged-template and `.query()` forms resolve to an array of row objects:
+ * Minimal shared SQL surface. Both the tagged-template and `.query()` forms resolve
+ * to an array of row objects:
  *
  *   const sql = await getSql();
  *   const rows = await sql`select * from todos where id = ${id}`; // parameterized
@@ -50,35 +55,25 @@ export interface Sql {
   transaction<T>(cb: (tx: Sql) => Promise<T>): Promise<T>;
 }
 
-/**
- * Init state lives on globalThis as promises: dev HMR creates new instances of
- * this module, and two instances racing module-level state would open a second
- * pool or run two concurrent PGLite migration passes (whose duplicate
- * `_migrations` insert rejects — and would get memoized, poisoning every later
- * `getSql()`). A failed init clears its slot so the next call retries.
- */
-const globalRef = globalThis as typeof globalThis & {
-  __pgSqlPromise__?: Promise<Sql>;
-  __pgliteInstance__?: Promise<any>;
-  __pgliteMigrateChain__?: Promise<void>;
-};
-
-/**
- * Result-type parity: Postgres sends every value as text plus a type OID — the
- * JS value is the DRIVER's parsing choice, and pg and PGLite disagree (pg:
- * int8 -> string, date -> local-midnight Date; PGLite: int8 -> BigInt, which
- * JSON.stringify rejects, date -> UTC Date). Normalize both so preview and
- * production return identical, JSON-safe shapes:
- *   int8/bigint (incl. count(*)) -> number (past 2^53 loses precision — cast
- *                                   `::text` if you ever need huge integers)
- *   date                         -> 'YYYY-MM-DD' string
- *   interval                     -> Postgres interval text
- * numeric already comes back as a string on both (arbitrary precision).
- */
 const OID_INT8 = 20;
 const OID_DATE = 1082;
 const OID_INTERVAL = 1186;
 const identity = (v: string) => v;
+
+let parsersConfigured = false;
+async function ensureTypeParsers(pgMod?: any) {
+  if (parsersConfigured) return;
+  try {
+    const pg = pgMod || (await import("pg"));
+    const types = pg.default?.types ?? pg.types;
+    if (types?.setTypeParser) {
+      types.setTypeParser(OID_INT8, Number);
+      types.setTypeParser(OID_DATE, identity);
+      types.setTypeParser(OID_INTERVAL, identity);
+      parsersConfigured = true;
+    }
+  } catch (_) {}
+}
 
 type Run = <T>(text: string, params: unknown[]) => Promise<T[]>;
 
@@ -91,7 +86,6 @@ function toSql(
     strings: TemplateStringsArray,
     ...values: unknown[]
   ): Promise<T[]> => {
-    // Rebuild with $1, $2, … placeholders so values stay parameterized.
     let text = strings[0];
     for (let i = 0; i < values.length; i += 1) text += `$${i + 1}${strings[i + 1]}`;
     return run<T>(text, values);
@@ -105,49 +99,211 @@ function toSql(
   return sql;
 }
 
+export interface RequestDbScope {
+  client?: any;
+  clientPromise?: Promise<any>;
+  extraClients: any[];
+  closed: boolean;
+}
+
+const dbScopeGlobal = globalThis as typeof globalThis & {
+  __ORDERKING_DB_SCOPE_STORAGE__?: AsyncLocalStorage<RequestDbScope>;
+};
+const dbScopeStorage = (dbScopeGlobal.__ORDERKING_DB_SCOPE_STORAGE__ ??=
+  new AsyncLocalStorage<RequestDbScope>());
+
+/**
+ * Executes a request boundary with an isolated database scope.
+ * When the boundary exits, all pg.Client instances connected during this request
+ * are cleanly ended before the Cloudflare Workers I/O context closes.
+ */
+export async function runWithRequestDbScope<T>(fn: () => Promise<T>): Promise<T> {
+  const scope: RequestDbScope = { extraClients: [], closed: false };
+  try {
+    return await dbScopeStorage.run(scope, fn);
+  } finally {
+    await closeScopeClients(scope);
+  }
+}
+
+/**
+ * Explicitly terminates and disconnects all clients owned by a request scope.
+ */
+export async function closeScopeClients(scope?: RequestDbScope): Promise<void> {
+  const target = scope ?? dbScopeStorage.getStore();
+  if (!target || target.closed) return;
+  target.closed = true;
+  const clients = [...(target.client ? [target.client] : []), ...target.extraClients];
+  target.client = undefined;
+  target.clientPromise = undefined;
+  target.extraClients = [];
+  await Promise.allSettled(
+    clients.map(async (c) => {
+      try {
+        await c.end();
+      } catch (_) {}
+    }),
+  );
+}
+
+function parseConnectionConfig() {
+  const rawUrl = getDatabaseUrl();
+  const cleanUrl = rawUrl
+    .replace(/[?&]sslmode=[^&]+/gi, "")
+    .replace(/[?&]pgbouncer=[^&]+/gi, "")
+    .replace(/[?&]connection_limit=[^&]+/gi, "")
+    .replace(/\?&/, "?")
+    .replace(/\?$/, "");
+  const isSupabasePooler6543 = cleanUrl.includes("pooler.supabase.com:6543");
+  const connectionUrl = isSupabasePooler6543
+    ? (cleanUrl.includes("?") ? `${cleanUrl}&sslmode=disable` : `${cleanUrl}?sslmode=disable`)
+    : cleanUrl;
+  const isRemote =
+    !isSupabasePooler6543 &&
+    (cleanUrl.includes("neon.tech") ||
+      cleanUrl.includes("supabase.co") ||
+      cleanUrl.includes("supabase.com") ||
+      !cleanUrl.includes("localhost"));
+  const host = cleanUrl.includes("@") ? cleanUrl.split("@")[1].split(/[:\/?]/)[0] : undefined;
+
+  return {
+    connectionString: connectionUrl,
+    ssl: isRemote ? { rejectUnauthorized: false, servername: host } : undefined,
+    connectionTimeoutMillis: 15000,
+    query_timeout: 20000,
+  };
+}
+
+async function createConnectedClient() {
+  await ensureTypeParsers();
+  const pgMod = await import("pg");
+  const Client = pgMod.default?.Client ?? pgMod.Client;
+  const client = new Client(parseConnectionConfig());
+  await client.connect();
+  return client;
+}
+
+const isTransientPgError = (msg: string) =>
+  /terminated unexpectedly|ECONNRESET|socket disconnected|timeout exceeded|connection timeout|query read timeout|could not serialize access|40001|deadlock|getaddrinfo|EAI_AGAIN|ENOTFOUND|remaining connection slots|too many clients|MaxClientsInSessionMode/i.test(
+    msg,
+  );
+
+async function runWorkersQuery<T>(text: string, params: unknown[]): Promise<T[]> {
+  const store = dbScopeStorage.getStore();
+
+  // 1. Inside an active request scope: lazily connect and reuse one client for this request
+  if (store && !store.closed) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let client = store.client;
+      if (!client) {
+        if (!store.clientPromise) {
+          store.clientPromise = createConnectedClient();
+        }
+        try {
+          client = await store.clientPromise;
+          store.client = client;
+        } catch (connErr) {
+          store.clientPromise = undefined;
+          store.client = undefined;
+          if (attempt === 0) continue;
+          throw connErr;
+        }
+      }
+
+      try {
+        const res = await client.query(text, params);
+        return res.rows as T[];
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (isTransientPgError(msg) && attempt === 0) {
+          try {
+            await client.end();
+          } catch (_) {}
+          store.client = undefined;
+          store.clientPromise = undefined;
+          continue;
+        }
+        throw err;
+      }
+    }
+  }
+
+  // 2. Outside scope or scope already closed: one-shot client with guaranteed cleanup
+  let oneShotClient: any;
+  try {
+    oneShotClient = await createConnectedClient();
+    const res = await oneShotClient.query(text, params);
+    return res.rows as T[];
+  } finally {
+    if (oneShotClient) {
+      try {
+        await oneShotClient.end();
+      } catch (_) {}
+    }
+  }
+}
+
+async function runWorkersTransaction<T>(fn: (tx: Sql) => Promise<T>): Promise<T> {
+  const store = dbScopeStorage.getStore();
+  let txClient: any;
+  try {
+    txClient = await createConnectedClient();
+    if (store && !store.closed) {
+      store.extraClients.push(txClient);
+    }
+    await txClient.query("BEGIN ISOLATION LEVEL READ COMMITTED");
+    const txSql = toSql(async <R>(t: string, p: unknown[]) => {
+      const res = await txClient.query(t, p);
+      return res.rows as R[];
+    });
+    const result = await fn(txSql);
+    await txClient.query("COMMIT");
+    return result;
+  } catch (error) {
+    if (txClient) {
+      try {
+        await txClient.query("ROLLBACK");
+      } catch (_) {}
+    }
+    throw error;
+  } finally {
+    if (txClient) {
+      if (store && !store.closed) {
+        const idx = store.extraClients.indexOf(txClient);
+        if (idx !== -1) store.extraClients.splice(idx, 1);
+      }
+      try {
+        await txClient.end();
+      } catch (_) {}
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Node.js pooled implementation (fast for unit tests, CLI, and local scripts)
+// ---------------------------------------------------------------------------
+const globalRef = globalThis as typeof globalThis & {
+  __pgSqlPromise__?: Promise<Sql>;
+};
+
 function createNeonSql(): Promise<Sql> {
   globalRef.__pgSqlPromise__ ??= (async () => {
-    // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
-    // pooled endpoint. One pool per process; warm serverless instances reuse it.
-    let Pool: any;
-    let types: any;
-    try {
-      const pgMod = await import("pg");
-      Pool = pgMod.default?.Pool ?? pgMod.Pool;
-      types = pgMod.default?.types ?? pgMod.types;
-    } catch {
-      const neonMod = await import("@neondatabase/serverless");
-      Pool = neonMod.Pool;
-      types = neonMod.types;
-    }
-    types.setTypeParser(OID_INT8, Number);
-    types.setTypeParser(OID_DATE, identity);
-    types.setTypeParser(OID_INTERVAL, identity);
-    const rawUrl: string = getDatabaseUrl() || "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres";
-    const cleanUrl = rawUrl
-      .replace(/[?&]sslmode=[^&]+/gi, "")
-      .replace(/[?&]pgbouncer=[^&]+/gi, "")
-      .replace(/[?&]connection_limit=[^&]+/gi, "")
-      .replace(/\?&/, "?")
-      .replace(/\?$/, "");
-    const isRemote = cleanUrl.includes("neon.tech") || cleanUrl.includes("supabase.co") || cleanUrl.includes("pooler.supabase.com") || !cleanUrl.includes("localhost");
+    await ensureTypeParsers();
+    const pgMod = await import("pg");
+    const Pool = pgMod.default?.Pool ?? pgMod.Pool;
+    const cfg = parseConnectionConfig();
     const pool = new Pool({
-      connectionString: cleanUrl,
-      ssl: isRemote ? { rejectUnauthorized: false } : undefined,
-      max: 10,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 30000,
-      keepAlive: true,
-      keepAliveInitialDelayMillis: 10000,
+      ...cfg,
+      max: 5,
+      idleTimeoutMillis: 15000,
+      allowExitOnIdle: true,
     });
-    pool.on('error', (err: Error) => {
-      console.warn('[Postgres Pool Warning]:', err?.message);
-    });
+    pool.on("error", (err: any) => console.warn("[Postgres Pool Warning]:", err?.message));
     const run = async <T>(text: string, params: unknown[]) => {
       const res = await pool.query(text, params);
       return res.rows as T[];
     };
-    const makeClientSql = (client: { query: <T>(text: string, params?: unknown[]) => Promise<{ rows: T[] }> }) =>
+    const makeClientSql = (client: any) =>
       toSql(async <T>(text: string, params: unknown[]) => {
         const res = await client.query(text, params);
         return res.rows as T[];
@@ -163,9 +319,8 @@ function createNeonSql(): Promise<Sql> {
           } catch (err) {
             lastErr = err;
             const msg = err instanceof Error ? err.message : String(err);
-            const isTransient = /terminated unexpectedly|ECONNRESET|socket disconnected|timeout exceeded|connection timeout|could not serialize access|40001|deadlock|getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(msg);
-            if (isTransient && attempt < 4) {
-              await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+            if (isTransientPgError(msg) && attempt < 4) {
+              await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
               continue;
             }
             throw err;
@@ -175,7 +330,7 @@ function createNeonSql(): Promise<Sql> {
       },
       async <T>(fn: (tx: Sql) => Promise<T>) => {
         let lastErr;
-        for (let attempt = 0; attempt < 5; attempt++) {
+        for (let attempt = 0; attempt < 3; attempt++) {
           let client;
           try {
             client = await pool.connect();
@@ -186,14 +341,17 @@ function createNeonSql(): Promise<Sql> {
           } catch (error) {
             lastErr = error;
             if (client) {
-              try { await client.query("ROLLBACK"); } catch (_) {}
-              try { client.release(true); } catch (_) {}
+              try {
+                await client.query("ROLLBACK");
+              } catch (_) {}
+              try {
+                client.release(true);
+              } catch (_) {}
               client = undefined;
             }
             const msg = error instanceof Error ? error.message : String(error);
-            const isTransient = /terminated unexpectedly|ECONNRESET|socket disconnected|timeout exceeded|connection timeout|could not serialize access|40001|deadlock|getaddrinfo|EAI_AGAIN|ENOTFOUND/i.test(msg);
-            if (isTransient && attempt < 4) {
-              await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+            if (isTransientPgError(msg) && attempt < 2) {
+              await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
               continue;
             }
             throw error;
@@ -211,53 +369,26 @@ function createNeonSql(): Promise<Sql> {
   return globalRef.__pgSqlPromise__;
 }
 
+let workersSqlInstance: Sql | null = null;
 let sqlPromise: Promise<Sql> | null = null;
 
-async function createSql(): Promise<Sql> {
-  if (typeof window !== "undefined") {
-    throw new Error(
-      "@/lib/db is server-only — call getSql() from a createServerFn handler " +
-        "or a server route loader, never from client code.",
-    );
-  }
-  return createNeonSql();
-}
-
-/**
- * Get the shared, **server-only** SQL client. Neon when `DATABASE_URL` is set,
- * otherwise the local PGLite fallback. Memoized — safe to call per request.
- *
- * Schema comes from `migrations/*.sql`, auto-applied before the first query on
- * both backends — define tables there, never inline in server functions.
- */
 export function getSql(): Promise<Sql> {
-  sqlPromise ??= createSql().catch((err) => {
-    sqlPromise = null; // don't memoize failures — let the next call retry
+  if (isWorkers) {
+    if (!workersSqlInstance) {
+      workersSqlInstance = toSql(
+        async <T>(text: string, params: unknown[]) => runWorkersQuery<T>(text, params),
+        async <T>(fn: (tx: Sql) => Promise<T>) => runWorkersTransaction<T>(fn),
+      );
+    }
+    return Promise.resolve(workersSqlInstance);
+  }
+  sqlPromise ??= createNeonSql().catch((err) => {
+    sqlPromise = null;
     throw err;
   });
   return sqlPromise;
 }
 
-/**
- * The shared PGLite instance (preview only), with `migrations/*.sql` applied.
- * Lets Better Auth persist to the SAME embedded DB as app data in preview (via a
- * Kysely dialect). Throws when `DATABASE_URL` is set (that path uses Neon).
- */
 export function ensureDbReady(): Promise<void> {
-  if (getDbSource() !== "pglite") return Promise.resolve();
-  return getSql().then(() => undefined);
+  return Promise.resolve();
 }
-
-// Server-only eager start: kick PGLite bootstrap as soon as this module loads in
-// Node. Client bundles never hit this path (`getSql` throws in the browser).
-const globalBoot = globalThis as typeof globalThis & {
-  __pgBootstrapPromise__?: Promise<void>;
-};
-if (typeof window === "undefined" && dbSource === "pglite") {
-  globalBoot.__pgBootstrapPromise__ ??= ensureDbReady().catch((err) => {
-    globalBoot.__pgBootstrapPromise__ = undefined;
-    console.error("[db] PGLite bootstrap failed:", err);
-    throw err;
-  });
-}
-

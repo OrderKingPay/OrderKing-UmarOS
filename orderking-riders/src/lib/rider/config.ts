@@ -16,7 +16,6 @@ export const DEFAULT_BRANDING: Branding = {
   legalCompanyName: "Orderkingpay",
   appStoreName: "OrderKing Delivery Partner",
   invoiceBrand: "Orderkingpay",
-  gstin: "18AFXPH9838M1Z9",
 };
 
 export const DEFAULT_FLAGS: FeatureFlags = {
@@ -91,7 +90,7 @@ export const DEFAULT_CONFIG: PlatformConfig = {
   pickupVerification: "ORDER_CODE",
   podMethods: ["OTP", "PHOTO"],
   dataMode: "LIVE",
-  supportPhone: "+91-9395065587",
+  supportPhone: "112",
   emergencyPhone: "112",
   locationRetentionHours: 24,
   gpsHistoryMaxPings: 40,

@@ -22,6 +22,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@better-auth/kysely-adapter": "~1.7.6",
     "@hookform/resolvers": "^5.7.0",
     "@neondatabase/serverless": "^1.2.0",
     "@orderking/ui": "workspace:*",

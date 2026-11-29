@@ -84,7 +84,7 @@ export function B2BFranchiseOnboardingEngine() {
   const [formAddress, setFormAddress] = useState("");
   const [formCity, setFormCity] = useState("Karimganj");
   const [formStateVal, setFormStateVal] = useState("Assam");
-  const [formPincode, setFormPincode] = useState("788710");
+  const [formPincode, setFormPincode] = useState("");
   const [formTier, setFormTier] = useState<FranchiseTier>("PRIORITY_PARTNER");
   const [formSetupFee, setFormSetupFee] = useState<number>(25000);
 
@@ -1195,8 +1195,8 @@ export function B2BFranchiseOnboardingEngine() {
                   {new Date(viewingContract.created_at).toLocaleDateString("en-IN")}, by and between:
                 </p>
                 <p>
-                  <strong>ORDERKING TECHNOLOGIES PRIVATE LIMITED</strong>, an incorporated entity having its principal office at
-                  Station Road, Commercial Ward 3, Karimganj, Assam 788710 (hereinafter referred to as the <strong>“Company”</strong>,
+                  <strong>ORDERKING TECHNOLOGIES PRIVATE LIMITED</strong>, an incorporated entity having its principal corporate office at
+                  OrderKing Corporate Headquarters (hereinafter referred to as the <strong>“Company”</strong>,
                   which expression shall include its successors and permitted assigns);
                 </p>
                 <p className="text-center font-bold font-sans text-slate-500 uppercase text-[10px]">AND</p>
@@ -1340,7 +1340,7 @@ export function B2BFranchiseOnboardingEngine() {
                   <p className="text-[10px] text-slate-500 font-mono mt-0.5">Under Section 31 of CGST Act, 2017</p>
                   <div className="mt-3 text-xs space-y-0.5">
                     <div className="font-bold text-slate-900">OrderKing Technologies Private Limited</div>
-                    <div className="text-slate-600">Station Road, Ward No. 3, Karimganj, Assam - 788710</div>
+                    <div className="text-slate-600">OrderKing Corporate Operations Division</div>
                     <div className="font-mono text-slate-600">GSTIN: 18AABCO1982K1Z9 | PAN: AABCO1982K</div>
                   </div>
                 </div>
@@ -1427,7 +1427,7 @@ export function B2BFranchiseOnboardingEngine() {
                   <div className="font-mono text-[11px] text-slate-800">A/C: 50200088912345 | IFSC: HDFC0001234</div>
                   <div className="font-mono text-[11px] text-emerald-800 font-semibold">UPI VPA: orderking@ybl</div>
                   <div className="text-[11px] text-slate-600">Settlement Rail: Configure Bank A/C &amp; IFSC in Finance Settings</div>
-                  <div className="font-mono text-[11px] text-emerald-800 font-semibold">Direct NPCI UPI VPA: 9395065587@ybl</div>
+                  <div className="font-mono text-[11px] text-emerald-800 font-semibold">UPI Settlement: orderking@ybl</div>
                 </div>
 
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-1 text-right">

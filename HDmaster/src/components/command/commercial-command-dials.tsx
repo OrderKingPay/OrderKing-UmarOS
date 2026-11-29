@@ -2296,7 +2296,7 @@ function TravelPartnerGovernanceSection() {
         </div>
 
         <p className="text-xs text-slate-300">
-          Official Aggregator Agency Application #187051 (Orderkingpay, GSTIN: 18AFXPH9838M1Z9). Synchronize gateway credentials and authenticate upstream session tokens for live air/rail/hotel ticketing.
+          Official Aggregator Agency Application #187051. Synchronize gateway credentials and authenticate upstream session tokens for live air/rail/hotel ticketing.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">

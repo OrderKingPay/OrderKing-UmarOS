@@ -125,7 +125,7 @@ export const Route = createRootRoute({
 });
 
 import { useEffect, useMemo } from "react";
-import { supabaseCloud } from "@/lib/db-cloud";
+import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
 
 function Root() {
   const location = useRouterState({ select: (s) => s.location.pathname });
@@ -160,6 +160,7 @@ function Root() {
     window.addEventListener("online", handleOnline);
     
     // Supabase Realtime WebSocket for inventory and orders
+    if (!isSupabaseConfigured) return;
     const channel = supabaseCloud
       .channel("partner_realtime")
       .on(

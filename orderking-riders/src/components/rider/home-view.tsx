@@ -1226,7 +1226,7 @@ function OfferCard({
       </div>
 
       {/* Payout & Distance Card */}
-      <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 shadow-xs">
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 shadow-xs">
         <div className="flex items-baseline justify-between">
           <div>
             <p className="text-[11px] font-semibold text-muted-foreground">Earning</p>

@@ -51,8 +51,8 @@ export const Route = createFileRoute("/api/sync/customizations/latest")({
               primaryColor: DEFAULT_BRANDING.colors.primary,
               accentColor: DEFAULT_BRANDING.colors.primary,
               logoUrl: DEFAULT_BRANDING.logoUrl,
-              supportPhone: "+919395065587",
-              supportWhatsApp: "+919395065587",
+              supportPhone: "112",
+              supportWhatsApp: "",
             },
             economics: {
               platformFeePaise: 600,

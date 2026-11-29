@@ -367,12 +367,92 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
   .validator((d: { restaurantId: string }) => d)
   .handler(async ({ context, data }) => {
     const updatedAt = new Date().toISOString();
-    const { ensureWorkspace, appendAudit } = await import("@/lib/orderking/server/workspace.server");
+    const { ensureWorkspace, appendAudit, nid } = await import("@/lib/orderking/server/workspace.server");
     const { requirePermission } = await import("@/lib/orderking/rbac");
     const ws = await ensureWorkspace(context.userId);
     requirePermission(ws.ctx, "approve_restaurants");
 
     const sql = await getSql();
+    const rRows = await sql<{
+      id: string;
+      name: string;
+      address: string;
+      city_id: string;
+      zone_id: string;
+      lat: number;
+      lng: number;
+      phone: string;
+      fssai_number: string;
+      commission_bps: number;
+    }>`
+      SELECT id, name, address, city_id, zone_id, lat, lng, phone, fssai_number, commission_bps
+      FROM restaurants
+      WHERE id = ${data.restaurantId}
+      LIMIT 1
+    `;
+    const rRow = rRows[0];
+    if (!rRow) throw new Error("Restaurant not found");
+
+    const rLat = typeof rRow.lat === "number" ? rRow.lat : parseFloat(String(rRow.lat ?? ""));
+    const rLng = typeof rRow.lng === "number" ? rRow.lng : parseFloat(String(rRow.lng ?? ""));
+    const hasValidRestCoords = !Number.isNaN(rLat) && !Number.isNaN(rLng) && rLat >= 6 && rLat <= 38 && rLng >= 68 && rLng <= 98;
+
+    const existingOutlets = await sql<{ id: string; lat: number; lng: number }>`
+      SELECT id, lat, lng FROM restaurant_outlets WHERE restaurant_id = ${data.restaurantId}
+    `;
+
+    if (existingOutlets.length === 0) {
+      if (!hasValidRestCoords) {
+        throw new Error(`Cannot activate restaurant "${rRow.name || data.restaurantId}" without valid geographic coordinates (lat: 6..38, lng: 68..98).`);
+      }
+      let zoneId = rRow.zone_id ? String(rRow.zone_id) : "";
+      if (zoneId) {
+        const zRows = await sql<{ id: string }>`SELECT id FROM service_zones WHERE id = ${zoneId} LIMIT 1`;
+        if (!zRows[0]) zoneId = "";
+      }
+      if (!zoneId && rRow.city_id) {
+        const zRows = await sql<{ id: string }>`SELECT id FROM service_zones WHERE city_id = ${rRow.city_id} ORDER BY active DESC LIMIT 1`;
+        if (zRows[0]) zoneId = zRows[0].id;
+      }
+      if (!zoneId) {
+        const zRows = await sql<{ id: string }>`SELECT id FROM service_zones ORDER BY active DESC LIMIT 1`;
+        if (zRows[0]) zoneId = zRows[0].id;
+      }
+      if (!zoneId) {
+        throw new Error("Cannot activate restaurant: no service_zones configured in system.");
+      }
+      const outletId = nid("outl");
+      await sql`
+        INSERT INTO restaurant_outlets (
+          id, restaurant_id, zone_id, name, address_line, area, lat, lng, phone, fssai_number, data_label, open_override, active, commission_bps
+        ) VALUES (
+          ${outletId}, ${data.restaurantId}, ${zoneId}, ${rRow.name || "Main Outlet"},
+          ${rRow.address || "Main Road"}, ${rRow.city_id || "Main Area"}, ${rLat}, ${rLng},
+          ${rRow.phone || null}, ${rRow.fssai_number || null}, 'REAL', true, true, ${rRow.commission_bps ?? 1500}
+        )
+      `;
+    } else {
+      let anyValid = false;
+      for (const outl of existingOutlets) {
+        const oLat = typeof outl.lat === "number" ? outl.lat : parseFloat(String(outl.lat ?? ""));
+        const oLng = typeof outl.lng === "number" ? outl.lng : parseFloat(String(outl.lng ?? ""));
+        if (!Number.isNaN(oLat) && !Number.isNaN(oLng) && oLat >= 6 && oLat <= 38 && oLng >= 68 && oLng <= 98) {
+          anyValid = true;
+        } else if (hasValidRestCoords) {
+          await sql`UPDATE restaurant_outlets SET lat = ${rLat}, lng = ${rLng} WHERE id = ${outl.id}`;
+          anyValid = true;
+        }
+      }
+      if (!anyValid && !hasValidRestCoords) {
+        throw new Error(`Cannot activate restaurant "${rRow.name || data.restaurantId}": outlet lacks valid geographic coordinates (lat: 6..38, lng: 68..98).`);
+      }
+      await sql`
+        UPDATE restaurant_outlets
+        SET active = true, data_label = 'REAL'
+        WHERE restaurant_id = ${data.restaurantId}
+      `;
+    }
+
     await sql`
       UPDATE restaurants
       SET status = 'ACTIVE',
@@ -380,11 +460,6 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
           active = true,
           data_label = 'REAL'
       WHERE id = ${data.restaurantId}
-    `;
-    await sql`
-      UPDATE restaurant_outlets
-      SET active = true
-      WHERE restaurant_id = ${data.restaurantId}
     `;
 
     await appendAudit({
@@ -496,7 +571,8 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
             `;
             await sql`
               UPDATE restaurant_outlets
-              SET active = true
+              SET active = true,
+                  data_label = 'REAL'
               WHERE restaurant_id IN (
                 SELECT id FROM restaurants WHERE status = 'ACTIVE'
               )
@@ -846,7 +922,7 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
           model: "gemini-2.5-flash",
           contents: prompt,
           config: {
-            systemInstruction: `You are Umar AI, the executive platform intelligence for OrderKing and KingPay founded by Hasan Mohammed. Answer directly, concisely, and practically. PostgreSQL platform statistics: ${liveCounts.restaurants} active restaurants, ${liveCounts.riders} active riders, ${liveCounts.users} users, ${liveCounts.orders} orders processed.`,
+            systemInstruction: `You are Umar AI, the executive platform intelligence for OrderKing and KingPay. Answer directly, concisely, and practically. PostgreSQL platform statistics: ${liveCounts.restaurants} active restaurants, ${liveCounts.riders} active riders, ${liveCounts.users} users, ${liveCounts.orders} orders processed.`,
           },
         });
         const replyText = aiRes.text?.trim();

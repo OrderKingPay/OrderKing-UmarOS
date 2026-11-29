@@ -158,7 +158,7 @@ export function SettlementsDesk() {
   function downloadCsvVoucher(batch?: Settlement) {
     const rows: string[][] = [
       ["Orderkingpay - Official Partner Settlement & Section 194-O Tax Voucher"],
-      ["Platform GSTIN", "18AFXPH9838M1Z9"],
+      ["Statutory Compliance", "Section 9(5) CGST Act & Code on Social Security 2020"],
       ["Partner Name", rider?.fullName || "Verified Delivery Partner"],
       ["Partner ID", rider?.id || "N/A"],
       ["Registered Mobile", rider?.phone || "N/A"],
@@ -248,7 +248,7 @@ export function SettlementsDesk() {
               </Link>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                     <ShieldCheck className="size-3.5 text-emerald-700" />
                     Direct Bank Transfer
                   </span>
@@ -275,7 +275,7 @@ export function SettlementsDesk() {
                 onClick={() => window.print()}
                 className="inline-flex items-center gap-1.5"
               >
-                <Printer className="size-4 text-slate-700" />
+                <Printer className="size-4 text-muted-foreground" />
                 <span>Print / Save PDF</span>
               </Button>
             </div>
@@ -283,32 +283,32 @@ export function SettlementsDesk() {
 
           {/* Human-Style Explanation of Settlement Schedule */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-slate-800 space-y-2">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-foreground space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-emerald-950 flex items-center gap-1.5 text-sm">
-                  <CalendarClock className="size-4 text-emerald-700" />
+                <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 text-sm">
+                  <CalendarClock className="size-4 text-emerald-600 dark:text-emerald-400" />
                   Next-Day Daily Settlement (Default)
                 </span>
-                <span className="rounded-md bg-emerald-800 px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
                   In ~{nextPayoutWindow.hoursRemaining}h
                 </span>
               </div>
-              <p className="leading-relaxed text-slate-700">
+              <p className="leading-relaxed text-muted-foreground">
                 Shifts worked until midnight reconcile at 12:05 AM. Net earnings disburse next day between <strong>10:00 AM &amp; 12:00 PM IST</strong> directly to your bank account or UPI ID.
               </p>
             </div>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4 text-xs text-slate-800 space-y-2">
+            <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4 text-xs text-foreground space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-blue-950 flex items-center gap-1.5 text-sm">
-                  <CalendarClock className="size-4 text-blue-700" />
+                <span className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5 text-sm">
+                  <CalendarClock className="size-4 text-blue-600 dark:text-blue-400" />
                   Weekly Wednesday Sweep
                 </span>
-                <span className="rounded-md bg-blue-800 px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
                   In ~{nextWeeklyPayout.hoursRemaining}h
                 </span>
               </div>
-              <p className="leading-relaxed text-slate-700">
+              <p className="leading-relaxed text-muted-foreground">
                 Weekly statement and cumulative earnings disbursed every Wednesday at 14:00 IST via IMPS/NEFT directly to your registered bank account.
               </p>
             </div>

@@ -37,7 +37,7 @@ import { useVendor } from "./use-vendor";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { listOrders } from "@/lib/server/api-orders";
-import { supabaseCloud } from "@/lib/db-cloud";
+import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
 import { PartnerFloatingBottomNav } from "./navigation/partner-bottom-nav";
 import { OutletStatusPill } from "./outlet/outlet-status-pill";
 import { OrderKingSparkModal } from "./ai/order-king-spark-modal";
@@ -105,7 +105,7 @@ export function VendorShell({
   ).length;
 
   useEffect(() => {
-    if (!vendor.restaurantId) return;
+    if (!vendor.restaurantId || !isSupabaseConfigured) return;
     const channel = supabaseCloud
       .channel(`vendor-shell-orders-${vendor.restaurantId}`)
       .on(

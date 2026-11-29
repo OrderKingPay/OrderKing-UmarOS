@@ -157,9 +157,9 @@ export const STATUTORY_SAFETY_HELPLINES = {
     service: "POLICE",
   },
   FLEET_SAFETY_HELPLINE: {
-    number: "+919395065587",
-    label: "+91-9395065587 · OrderKing 24x7 Safety Helpline",
-    telUri: "tel:+919395065587",
+    number: "112",
+    label: "112 · National Emergency & Safety Helpline",
+    telUri: "tel:112",
     service: "FLEET_OPERATIONS",
   },
 } as const;
@@ -396,8 +396,8 @@ export function triggerSosSafetyDialer(
 ): SosDialerResult {
   const timestamp = Date.now();
   const incidentId = `SOS-${timestamp.toString().slice(-6)}`;
-  const lat = Number(context.lat) || 28.6315;
-  const lng = Number(context.lng) || 77.2167;
+  const lat = Number.isFinite(context.lat) ? Number(context.lat) : 0;
+  const lng = Number.isFinite(context.lng) ? Number(context.lng) : 0;
 
   let targetNumber = "112";
   let targetLabel = "National Emergency 112";

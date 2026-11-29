@@ -442,7 +442,7 @@ export function TaxDeskPage() {
           <p className="text-xs uppercase tracking-[0.16em] text-muted">Indian Statutory Tax Engine</p>
           <h1 className="font-display text-3xl">Statutory Tax &amp; Invoicing Desk</h1>
           <p className="mt-1 text-sm text-muted">
-            Orderkingpay statutory compliance under GSTIN 18AFXPH9838M1Z9, Assam - 788710: CGST Section 9(5), TCS Section 52, and Income Tax Section 194-O.
+            OrderKing statutory compliance: CGST Section 9(5), TCS Section 52, and Income Tax Section 194-O.
           </p>
         </div>
         <Button
@@ -457,7 +457,7 @@ export function TaxDeskPage() {
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Entity GSTIN" value="18AFXPH9838M1Z9" source="ASSAM 788710" />
+        <MetricCard label="Statutory Entity" value="OrderKing Command" source="Sovereign Administration" />
         <MetricCard label="CGST Sec 9(5)" value="5.0% Fixed" source="SAC 996331" />
         <MetricCard label="TCS Sec 52" value="0.5% Net" source="CGST ACT" />
         <MetricCard label="TDS Sec 194-O" value="0.1% Gross" source="INCOME TAX ACT" />
@@ -474,7 +474,7 @@ export function TaxDeskPage() {
         <div className="rounded-[20px] border border-border bg-surface p-5 space-y-2">
           <h3 className="font-semibold text-sm text-fg">Section 52 TCS (Tax Collected at Source)</h3>
           <p className="text-xs text-muted leading-relaxed">
-            0.5% net TCS is calculated and withheld on all taxable supplies, directly reported to the GSTN portal under GSTIN 18AFXPH9838M1Z9.
+            0.5% net TCS is calculated and withheld on all taxable supplies, directly reported to the statutory GSTN portal.
           </p>
         </div>
 
@@ -609,7 +609,7 @@ export function FintechConnectorsPage() {
             <Badge className="bg-emerald-500/20 text-emerald-500 text-[10px]">ACTIVE</Badge>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            Direct UPI intent triggers to PhonePe, Google Pay, and Paytm via official VPAs <code className="font-mono text-fg">orderking@ybl</code> and <code className="font-mono text-fg">9395065587@ybl</code>.
+            Direct UPI intent triggers to PhonePe, Google Pay, and Paytm via official sovereign settlement rails.
           </p>
         </div>
 

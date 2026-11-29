@@ -8,6 +8,7 @@ import {
   Coins,
   ArrowRight,
   PhoneCall,
+  Mail,
   MapPin,
   Clock,
   Sparkles,
@@ -235,7 +236,7 @@ export function JoinFleetPage() {
                           onChange={(e) => setCity(e.target.value)}
                           className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-white outline-none focus:border-emerald-400 transition"
                         >
-                          <option value="Karimganj">Karimganj (788710)</option>
+                          <option value="Karimganj">Karimganj</option>
                           <option value="Silchar">Silchar (788001)</option>
                           <option value="Hailakandi">Hailakandi (788151)</option>
                           <option value="Badarpur">Badarpur (788806)</option>
@@ -415,10 +416,10 @@ export function JoinFleetPage() {
 
               <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950 p-4 flex items-center justify-between text-xs text-zinc-400">
                 <span className="flex items-center gap-2">
-                  <PhoneCall className="size-4 text-emerald-400" />
+                  <Mail className="size-4 text-emerald-400" />
                   Fleet Support Desk
                 </span>
-                <a href="tel:+919395065587" className="font-mono font-bold text-white hover:text-emerald-400 transition">+91 93950 65587</a>
+                <a href="mailto:support@orderkingpay.com" className="font-mono font-bold text-white hover:text-emerald-400 transition">support@orderkingpay.com</a>
               </div>
             </div>
           </div>

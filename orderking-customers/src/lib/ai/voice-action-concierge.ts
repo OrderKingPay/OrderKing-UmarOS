@@ -40,7 +40,7 @@ export interface KingPayPopupPayload {
   action: "KINGPAY_POPUP";
   subAction: "SCAN_QR" | "PAY_BILL" | "ADD_MONEY" | "PASSBOOK";
   amountPaise?: number;
-  routingVpa: "orderking@ybl" | "9395065587@ybl";
+  routingVpa: "orderking@ybl";
   description: string;
 }
 

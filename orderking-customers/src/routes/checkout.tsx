@@ -1204,7 +1204,7 @@ function CheckoutPage() {
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-wider rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shadow-2xs">
                     <ShieldCheck className="size-3" />
-                    GSTIN 18AFXPH9838M1Z9 · Sec 9(5) CGST
+                    Sec 9(5) CGST Compliance
                   </span>
                 </div>
 
@@ -1544,7 +1544,7 @@ function CheckoutPage() {
               {/* Statutory Microcopy */}
               <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-500 font-medium pt-2">
                 <ShieldCheck className="size-3.5 text-emerald-600" />
-                <span>Orderkingpay · GSTIN 18AFXPH9838M1Z9</span>
+                <span>OrderKingPay Secure Checkout</span>
               </div>
             </>
           )}

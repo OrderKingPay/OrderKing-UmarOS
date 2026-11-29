@@ -78,7 +78,7 @@ export {
   AcademicSolutionCard,
 } from "@/components/tutor/academic-solution-card";
 
-const ROUTING_NPCI_VPA = "9395065587@ybl";
+const ROUTING_NPCI_VPA = "orderking@ybl";
 const DISPLAY_NPCI_VPA = "orderking@ybl";
 
 export interface VehicleExpiryStatus {
@@ -1358,13 +1358,13 @@ export function KingPayExperience() {
         />
       )}
 
-      {/* Statutory Regulatory Footer */}
+      {/* Regulatory Footer */}
       <footer className="pt-6 pb-2 border-t border-slate-800/80 text-center text-xs text-slate-400 space-y-1">
         <p className="font-semibold text-slate-300">
           OrderKing Pay · Direct NPCI UPI (<span className="font-mono text-orange-400">orderking@ybl</span>)
         </p>
         <p className="text-[11px] text-slate-400">
-          Statutory Entity: Orderkingpay, Assam - 788710 · GSTIN: <span className="font-mono text-slate-300">18AFXPH9838M1Z9</span> · Convenience Fees ₹0 (Waived)
+          OrderKingPay Platform · Direct Bank Settlements · Convenience Fees ₹0 (Waived)
         </p>
       </footer>
     </div>

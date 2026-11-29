@@ -1587,7 +1587,7 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
       }
 
       if (service === "antigravity") {
-        const workspacePath = payload?.workspacePath || "C:\\Users\\hasan\\OrderKing";
+        const workspacePath = payload?.workspacePath || (typeof process !== "undefined" && process.cwd ? process.cwd() : "C:\\OrderKing");
         const mode = payload?.agentMode || "autonomous_swarm";
         const tasks = payload?.maxConcurrentTasks || 8;
         const policy = payload?.toolExecutionPolicy || "full_execution";

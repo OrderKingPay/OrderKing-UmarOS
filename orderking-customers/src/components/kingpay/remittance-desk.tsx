@@ -186,7 +186,7 @@ export function RemittanceDesk() {
         <div className="mt-4 pt-3 border-t border-white/10 flex items-start gap-2.5 text-xs text-slate-300 bg-orange-950/30 -mx-5 -mb-5 p-4 sm:-mx-7 sm:-mb-7">
           <Info className="size-4 text-orange-400 shrink-0 mt-0.5" />
           <p className="text-[11px] leading-relaxed text-slate-300">
-            <strong>Statutory Notice:</strong> OrderKing operates as a hyperlocal food delivery and payments platform under GSTIN 18AFXPH9838M1Z9 (Assam - 788710). OrderKing is not an Authorized Dealer (AD-I/II) and does not directly execute or hold cross-border foreign currency remittances. All international money transfers must be executed through RBI-licensed banking institutions or authorized MTSS partners.
+            <strong>Statutory Notice:</strong> OrderKing operates as a hyperlocal food delivery and payments platform. OrderKing is not an Authorized Dealer (AD-I/II) and does not directly execute or hold cross-border foreign currency remittances. All international money transfers must be executed through RBI-licensed banking institutions or authorized MTSS partners.
           </p>
         </div>
       </header>

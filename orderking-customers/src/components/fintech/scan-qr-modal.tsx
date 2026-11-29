@@ -29,7 +29,7 @@ interface Props {
   walletBalancePaise: number;
   onDeductWallet?: (amountPaise: number, description: string) => boolean;
   orderAmountPaise?: number;
-  merchantVpa?: "9395065587@ybl" | "9395065587@yescred" | string;
+  merchantVpa?: "orderking@ybl" | string;
   merchantName?: string;
 }
 
@@ -39,7 +39,7 @@ export function ScanQrModal({
   walletBalancePaise,
   onDeductWallet,
   orderAmountPaise,
-  merchantVpa = "9395065587@ybl",
+  merchantVpa = "orderking@ybl",
   merchantName = "OrderKing Payments",
 }: Props) {
   const [activeTab, setActiveTab] = useState<"scan" | "merchant_qr">("scan");
@@ -250,22 +250,11 @@ export function ScanQrModal({
                 </span>
               </div>
 
-              {/* VPA Selector Switch */}
-              <div className="flex gap-2 mb-4 w-full max-w-xs">
-                {(["9395065587@ybl", "9395065587@yescred"] as const).map((vpaOpt) => (
-                  <button
-                    key={vpaOpt}
-                    type="button"
-                    onClick={() => setSelectedMerchantVpa(vpaOpt)}
-                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-mono font-bold transition border ${
-                      selectedMerchantVpa === vpaOpt
-                        ? "bg-orange-400/25 border-orange-400 text-orange-300"
-                        : "bg-slate-900 border-slate-700 text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {vpaOpt}
-                  </button>
-                ))}
+              {/* Corporate VPA Badge */}
+              <div className="flex items-center justify-center mb-4 w-full max-w-xs">
+                <div className="w-full py-1.5 px-3 rounded-lg text-[11px] font-mono font-bold text-center border bg-orange-400/20 border-orange-400/40 text-orange-300">
+                  {selectedMerchantVpa || "orderking@ybl"}
+                </div>
               </div>
 
               {/* QR Image */}

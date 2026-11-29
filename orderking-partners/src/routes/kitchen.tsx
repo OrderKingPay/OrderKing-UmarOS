@@ -11,7 +11,7 @@ import { useClientState } from "@/lib/client-state";
 import { acceptOrder, listOrders, markReady, quickThrottleKitchen } from "@/lib/server/api-orders";
 import { isFeatureEnabled, type AppLanguage } from "@/lib/platform-config";
 import { INDIAN_LANGUAGE_CATALOG } from "@/lib/i18n";
-import { supabaseCloud } from "@/lib/db-cloud";
+import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
 import {
   BellOff,
   BellRing,
@@ -269,7 +269,7 @@ export function KitchenPage({
   };
 
   const handleBumpKdsOrder = async (orderId: string) => {
-    if (!vendor.restaurantId) return;
+    if (!vendor.restaurantId || !isSupabaseConfigured) return;
     const target = allOrders.find((o: any) => o.id === orderId);
     try {
       if (target && ["PLACED", "PENDING", "ACCEPTED", "CONFIRMED"].includes(String(target.state))) {
@@ -292,7 +292,7 @@ export function KitchenPage({
   });
 
   useEffect(() => {
-    if (!vendor.restaurantId) return;
+    if (!vendor.restaurantId || !isSupabaseConfigured) return;
     const channel = supabaseCloud
       .channel(`orders-${vendor.restaurantId}`)
       .on(

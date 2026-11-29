@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import {
   X,
   Compass,
-  Phone,
+  Mail,
+  Headphones,
   Send,
   CheckCircle2,
   Calendar,
@@ -40,8 +41,6 @@ export interface TravelInquiryRecord {
   status: "SUBMITTED" | "UNDER_REVIEW" | "QUOTED" | "BOOKED";
   createdAt: string;
 }
-
-const TRAVEL_CONCIERGE_DESK_PHONE = "9395065587";
 
 export function TravelQuotationModal({
   isOpen,
@@ -113,7 +112,7 @@ export function TravelQuotationModal({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             bookingId: inquiryId,
-            recipientPhone: TRAVEL_CONCIERGE_DESK_PHONE,
+            recipientPhone: cleanPhone,
             phone: cleanPhone,
             customerName: name.trim(),
             origin: origin.trim() || "India",
@@ -136,19 +135,20 @@ export function TravelQuotationModal({
     }
   };
 
-  const getDirectWhatsAppUrl = (inq: TravelInquiryRecord) => {
-    const text = encodeURIComponent(
-      `Hello OrderKing Travel Desk! I need a direct quotation for:\n\n` +
-      `*Inquiry ID:* ${inq.id}\n` +
-      `*Name:* ${inq.name}\n` +
-      `*Service:* ${inq.category}\n` +
-      `*Route:* ${inq.origin} to ${inq.destination}\n` +
-      `*Date:* ${inq.departureDate}\n` +
-      `*Travelers:* ${inq.travelers}\n` +
-      (inq.notes ? `*Special Request:* ${inq.notes}\n` : "") +
+  const getDirectEmailUrl = (inq: TravelInquiryRecord) => {
+    const subject = encodeURIComponent(`OrderKing Travel Desk Inquiry [${inq.id}]: ${inq.category}`);
+    const body = encodeURIComponent(
+      `Hello OrderKing Travel Desk,\n\n` +
+      `Inquiry ID: ${inq.id}\n` +
+      `Name: ${inq.name}\n` +
+      `Service: ${inq.category}\n` +
+      `Route: ${inq.origin} to ${inq.destination}\n` +
+      `Date: ${inq.departureDate}\n` +
+      `Travelers: ${inq.travelers}\n` +
+      (inq.notes ? `Special Request: ${inq.notes}\n` : "") +
       `\nPlease provide the best quotation & available quota.`
     );
-    return `https://wa.me/91${TRAVEL_CONCIERGE_DESK_PHONE}?text=${text}`;
+    return `mailto:support@orderkingpay.com?subject=${subject}&body=${body}`;
   };
 
   return (
@@ -218,7 +218,7 @@ export function TravelQuotationModal({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Mohammed Hasan"
+                  placeholder="e.g. Full Name"
                   className="w-full rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-400 focus:outline-hidden"
                 />
               </div>
@@ -339,21 +339,19 @@ export function TravelQuotationModal({
             {/* Direct Connect Actions */}
             <div className="space-y-2 pt-2">
               <a
-                href={getDirectWhatsAppUrl(submittedInquiry)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                href={getDirectEmailUrl(submittedInquiry)}
+                className="w-full h-11 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-2 shadow-lg cursor-pointer no-underline"
               >
-                <MessageSquare className="size-4" />
-                <span>Chat Direct with Desk (WhatsApp)</span>
+                <Mail className="size-4" />
+                <span>Email Travel Desk (support@orderkingpay.com)</span>
               </a>
 
               <a
-                href={`tel:+91${TRAVEL_CONCIERGE_DESK_PHONE}`}
-                className="w-full h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 border border-slate-700 cursor-pointer"
+                href="/support"
+                className="w-full h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 border border-slate-700 cursor-pointer no-underline"
               >
-                <Phone className="size-3.5 text-orange-400" />
-                <span>Direct Call Desk: +91 {TRAVEL_CONCIERGE_DESK_PHONE}</span>
+                <Headphones className="size-3.5 text-orange-400" />
+                <span>OrderKing Support Center</span>
               </a>
             </div>
 

@@ -456,7 +456,7 @@ export const placeOrder = createServerFn({ method: "POST" })
             : method === "DIRECT_UPI"
               ? JSON.stringify({
                   directUpi: true,
-                  payeeVpa: "9395065587@ybl",
+                  payeeVpa: "orderking@ybl",
                   surchargePaise: 0,
                   note: "Direct 1-Tap UPI transfer to verified merchant/founder VPA with 0 platform surcharge",
                 })
@@ -554,6 +554,18 @@ export async function createOrder(
   const dataLabel = params.dataLabel || "REAL";
   const idempotencyKey = params.idempotencyKey || newId("idk");
 
+  let resolvedOutletId = params.outletId ?? null;
+  if (!resolvedOutletId && params.restaurantId) {
+    try {
+      const outRows = await sql<{ id: string }>`SELECT id FROM restaurant_outlets WHERE restaurant_id = ${params.restaurantId} AND active = true LIMIT 1`;
+      if (outRows[0]) {
+        resolvedOutletId = outRows[0].id;
+      }
+    } catch {
+      // Non-blocking outlet lookup
+    }
+  }
+
   const addressObj = params.address || {
     line1: "Connaught Place",
     area: "Central Delhi",
@@ -576,7 +588,7 @@ export async function createOrder(
         commission_paise, restaurant_payable_paise, notes, delivery_otp,
         data_label, placed_at, updated_at
       ) VALUES (
-        ${orderId}, ${publicId}, ${userId}, ${params.restaurantId ?? null}, ${params.outletId ?? null}, ${zoneId},
+        ${orderId}, ${publicId}, ${userId}, ${params.restaurantId ?? null}, ${resolvedOutletId}, ${zoneId},
         ${addressSnapshot}, ${'CREATED'}, ${method}, ${paymentStatus},
         ${idempotencyKey}, ${foodSubtotalPaise}, ${0},
         ${0}, ${deliveryFeePaise}, ${0},

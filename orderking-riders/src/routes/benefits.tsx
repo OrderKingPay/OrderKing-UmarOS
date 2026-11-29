@@ -136,7 +136,7 @@ export function BenefitsPage() {
             <li>• ₹10,00,000 Accidental Death &amp; Permanent Total Disability Cover</li>
             <li>• ₹1,00,000 On-Duty Emergency Hospitalization Cover</li>
             <li>• 2 days/month penalty-free Period Leave for female delivery partners</li>
-            <li>• 24x7 Safety Desk (+91-9395065587) and 1-tap National 112 / 108 SOS inside the app</li>
+            <li>• 24x7 Safety Desk (112) and 1-tap National 112 / 108 SOS inside the app</li>
           </ul>
         </Card>
 
@@ -145,12 +145,12 @@ export function BenefitsPage() {
             <p className="font-bold text-foreground">Ready to sign in or complete KYC onboarding?</p>
             <p className="text-muted-foreground flex items-center gap-1.5">
               <Clock className="size-3.5" />
-              <span>Orderkingpay · Hailakandi / Karimganj, Assam - 788710 · GSTIN: 18AFXPH9838M1Z9</span>
+              <span>Orderkingpay · Delivery Partner Operations</span>
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <a
-              href="tel:+919395065587"
+              href="tel:112"
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
             >
               <Phone className="size-3.5" />

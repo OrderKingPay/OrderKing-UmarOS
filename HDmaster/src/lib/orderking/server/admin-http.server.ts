@@ -293,6 +293,26 @@ export async function handleAdminHttp(
       const result = await q.setRestaurantStatus(ws, body.restaurantId, "ACTIVE", body.reason || "UmarOS Partner Onboarding Instant Verification");
       return json({ ok: true, data: result });
     }
+    if (method === "POST" && (path === "onboarding/auto-review" || path === "onboarding/autonomous-review")) {
+      const reviewSchema = z.object({
+        restaurantId: z.string().min(1),
+        fssaiNumber: z.string().optional(),
+        pan: z.string().optional(),
+        bankIfsc: z.string().optional(),
+      });
+      let body;
+      try {
+        body = reviewSchema.parse(await request.json());
+      } catch (e: any) {
+        return json({ error: "Invalid payload", details: e.errors }, 400);
+      }
+      const result = await q.evaluateAndVerifyPartnerOnboarding(ws, body.restaurantId);
+      return json({
+        status: result.verificationStatus,
+        ...result,
+        data: result,
+      });
+    }
     if (method === "POST" && path === "commercial-dials/platform-fee") {
       const { updatePlatformFeeDial } = await import("@/lib/orderking/server/commercial-dials.server");
       const schema = z.object({ feePaise: z.number().min(0), reason: z.string().min(1) });

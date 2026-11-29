@@ -642,7 +642,7 @@ export function TravelPage() {
           <div>
             <div className="inline-flex flex-wrap items-center gap-1.5 text-xs font-black uppercase tracking-wider text-orange-400 mb-1">
               <span className="inline-flex items-center gap-1">
-                <Plane className="size-3.5 text-orange-400" /> OrderKing Travel · Official Desk (GSTIN: 18AFXPH9838M1Z9)
+                <Plane className="size-3.5 text-orange-400" /> OrderKing Travel · Official Desk
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">

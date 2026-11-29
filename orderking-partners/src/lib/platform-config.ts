@@ -187,7 +187,7 @@ export const platformConfig = {
     allowCustom: true,
   },
   notifications: { smsProvider: "", whatsappProvider: "", pushProvider: "", smsSender: "", whatsappSender: "" },
-  legal: { gstInformation: "18AFXPH9838M1Z9", fssaiInformation: "20324125000042", supportPhone: "+91 9395065587", supportEmail: "partners@orderkingpay.com", socialLinks: { instagram: "", facebook: "", x: "" } },
+  legal: { gstInformation: "18AFXPH9838M1Z9", fssaiInformation: "20324125000042", supportPhone: "", supportEmail: "partners@orderkingpay.com", socialLinks: { instagram: "", facebook: "", x: "" } },
   support: { phone: "", email: "partners@orderkingpay.com", helpCenter: "" },
   featureFlags: {
     restaurant_ai: true,

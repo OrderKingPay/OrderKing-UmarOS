@@ -554,9 +554,12 @@ export async function listRestaurants(ctx: AccessContext, q?: string, status?: s
 export async function getRestaurant(ctx: AccessContext, id: string) {
   requirePermission(ctx, "view_restaurants");
   const sql = await getSql();
+  const isSuper = ctx.actingRoleKey === "SUPER_ADMIN";
   const rows = await sql.query<Record<string, unknown>>(
-    `select * from restaurants where id=$1 and org_id=$2 ${ctx.cityId ? "and city_id=$3" : ""}`,
-    ctx.cityId ? [id, ctx.orgId, ctx.cityId] : [id, ctx.orgId],
+    `select * from restaurants where id=$1 ${isSuper ? "" : "and (org_id=$2 or org_id is null)"} ${ctx.cityId ? `and city_id=$${isSuper ? 2 : 3}` : ""}`,
+    isSuper
+      ? (ctx.cityId ? [id, ctx.cityId] : [id])
+      : (ctx.cityId ? [id, ctx.orgId, ctx.cityId] : [id, ctx.orgId]),
   );
   const r = rows[0];
   if (!r) throw new ForbiddenError("Restaurant not found");
@@ -658,10 +661,95 @@ export async function setRestaurantStatus(
   const sql = await getSql();
   const nextVerificationStatus = (status === "ACTIVE" || status === "APPROVED") ? "VERIFIED" : (status === "REJECTED" ? "REJECTED" : "PENDING");
   const nextActive = (status === "ACTIVE" || status === "APPROVED");
-  await sql.query(`update restaurants set status=$3, verification_status=$4, active=$5, updated_at=now() where id=$1 and org_id=$2`, [id, ws.ctx.orgId, status, nextVerificationStatus, nextActive]);
-  try {
-    await sql.query(`update restaurant_outlets set active=$3 where restaurant_id=$1 and org_id=$2`, [id, ws.ctx.orgId, nextActive]);
-  } catch {}
+
+  if (nextActive) {
+    const restRows = await sql.query<{
+      id: string;
+      name: string;
+      address: string;
+      city_id: string;
+      zone_id: string;
+      lat: number | null;
+      lng: number | null;
+      phone: string | null;
+      fssai_number: string | null;
+      commission_bps: number | null;
+    }>(`select id, name, address, city_id, zone_id, lat, lng, phone, fssai_number, commission_bps from restaurants where id=$1`, [id]);
+    const rRow = restRows[0];
+    const rLat = rRow && (typeof rRow.lat === "number" ? rRow.lat : parseFloat(String(rRow.lat ?? "")));
+    const rLng = rRow && (typeof rRow.lng === "number" ? rRow.lng : parseFloat(String(rRow.lng ?? "")));
+    const hasValidRestCoords = typeof rLat === "number" && typeof rLng === "number" && !Number.isNaN(rLat) && !Number.isNaN(rLng) && rLat >= 6 && rLat <= 38 && rLng >= 68 && rLng <= 98;
+
+    const existingOutlets = await sql.query<{ id: string; lat: number | null; lng: number | null }>(
+      `select id, lat, lng from restaurant_outlets where restaurant_id=$1`,
+      [id],
+    );
+
+    if (existingOutlets.length === 0) {
+      if (!hasValidRestCoords) {
+        throw new Error(`Cannot activate restaurant "${rRow?.name || id}" without valid geographic coordinates (lat: 6..38, lng: 68..98).`);
+      }
+      let zoneId = rRow?.zone_id ? String(rRow.zone_id) : "";
+      if (zoneId) {
+        const zRows = await sql.query<{ id: string }>(`select id from service_zones where id=$1 limit 1`, [zoneId]);
+        if (!zRows[0]) zoneId = "";
+      }
+      if (!zoneId && rRow?.city_id) {
+        const zRows = await sql.query<{ id: string }>(`select id from service_zones where city_id=$1 order by active desc limit 1`, [rRow.city_id]);
+        if (zRows[0]) zoneId = zRows[0].id;
+      }
+      if (!zoneId) {
+        const zRows = await sql.query<{ id: string }>(`select id from service_zones order by active desc limit 1`);
+        if (zRows[0]) zoneId = zRows[0].id;
+      }
+      if (!zoneId) {
+        throw new Error("Cannot activate restaurant: no service_zones configured in system.");
+      }
+      const outletId = nid("outl");
+      await sql.query(
+        `insert into restaurant_outlets (
+          id, restaurant_id, zone_id, name, address_line, area, lat, lng, phone, fssai_number, data_label, open_override, active, commission_bps
+        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'REAL', true, true, $11)`,
+        [
+          outletId,
+          id,
+          zoneId,
+          rRow?.name || "Main Outlet",
+          rRow?.address || "Main Road",
+          rRow?.city_id || "Main Area",
+          rLat,
+          rLng,
+          rRow?.phone ?? null,
+          rRow?.fssai_number ?? null,
+          rRow?.commission_bps ?? 1500,
+        ],
+      );
+    } else {
+      let anyValid = false;
+      for (const outl of existingOutlets) {
+        const oLat = typeof outl.lat === "number" ? outl.lat : parseFloat(String(outl.lat ?? ""));
+        const oLng = typeof outl.lng === "number" ? outl.lng : parseFloat(String(outl.lng ?? ""));
+        if (!Number.isNaN(oLat) && !Number.isNaN(oLng) && oLat >= 6 && oLat <= 38 && oLng >= 68 && oLng <= 98) {
+          anyValid = true;
+        } else if (hasValidRestCoords) {
+          await sql.query(`update restaurant_outlets set lat=$2, lng=$3 where id=$1`, [outl.id, rLat, rLng]);
+          anyValid = true;
+        }
+      }
+      if (!anyValid && !hasValidRestCoords) {
+        throw new Error(`Cannot activate restaurant "${rRow?.name || id}": outlet lacks valid geographic coordinates (lat: 6..38, lng: 68..98).`);
+      }
+      await sql.query(`update restaurant_outlets set active=true, data_label='REAL' where restaurant_id=$1`, [id]);
+    }
+  } else {
+    await sql.query(`update restaurant_outlets set active=false where restaurant_id=$1`, [id]);
+  }
+
+  await sql.query(
+    `update restaurants set status=$2, verification_status=$3, active=$4, data_label='REAL', org_id=coalesce(org_id, $5), updated_at=now() where id=$1`,
+    [id, status, nextVerificationStatus, nextActive, ws.ctx.orgId]
+  );
+
   await appendAudit({
     orgId: ws.ctx.orgId,
     employeeId: ws.ctx.employeeId,
@@ -675,6 +763,335 @@ export async function setRestaurantStatus(
     reason,
   });
   return { ok: true as const, id, status, verificationStatus: nextVerificationStatus, active: nextActive };
+}
+
+export interface PartnerOnboardingChecks {
+  dataLabel: boolean;
+  fssai: boolean;
+  fssaiExpiry: boolean;
+  pan: boolean;
+  ifsc: boolean;
+  bankAccount: boolean;
+  gstin: boolean;
+  coordinates: boolean;
+  zone: boolean;
+}
+
+export interface PartnerOnboardingEvaluationResult {
+  ok: boolean;
+  restaurantId: string;
+  verificationStatus: "VERIFIED" | "UNDER_REVIEW";
+  active: boolean;
+  checks: PartnerOnboardingChecks;
+  reasons: string[];
+}
+
+export async function evaluateAndVerifyPartnerOnboarding(
+  ws: Workspace,
+  restaurantId: string,
+): Promise<PartnerOnboardingEvaluationResult> {
+  requirePermission(ws.ctx, "approve_restaurants");
+  const sql = await getSql();
+
+  const isSuper = ws.ctx.actingRoleKey === "SUPER_ADMIN";
+  const restRows = await sql.query<Record<string, unknown>>(
+    `SELECT * FROM restaurants WHERE id = $1 ${isSuper ? "" : "AND (org_id = $2 OR org_id IS NULL)"} LIMIT 1`,
+    isSuper ? [restaurantId] : [restaurantId, ws.ctx.orgId],
+  );
+  const r = restRows[0];
+  if (!r) {
+    throw new ForbiddenError(`Restaurant "${restaurantId}" not found in current organization.`);
+  }
+
+  const outlets = await sql.query<{
+    id: string;
+    zone_id: string;
+    lat: number;
+    lng: number;
+    active: boolean;
+    data_label: string;
+  }>(
+    `SELECT id, zone_id, lat, lng, active, data_label FROM restaurant_outlets WHERE restaurant_id = $1`,
+    [restaurantId],
+  );
+
+  const reasons: string[] = [];
+  const checks: PartnerOnboardingChecks = {
+    dataLabel: false,
+    fssai: false,
+    fssaiExpiry: false,
+    pan: false,
+    ifsc: false,
+    bankAccount: false,
+    gstin: false,
+    coordinates: false,
+    zone: false,
+  };
+
+  // 1. Data Label check (must be 'REAL', 'SIMULATED' is blocked)
+  const restDataLabel = String(r.data_label || "").trim().toUpperCase();
+  if (restDataLabel === "REAL") {
+    checks.dataLabel = true;
+  } else {
+    reasons.push("Entity data_label is not REAL (simulated entities blocked from live commerce)");
+  }
+
+  // 2. FSSAI 14-digit format check
+  const fssaiRaw = String(r.fssai_number || "").trim();
+  const fssaiValid = ((): boolean => {
+    if (!/^[123]\d{13}$/.test(fssaiRaw)) return false;
+    const stateCode = fssaiRaw.slice(1, 3);
+    const stateNum = parseInt(stateCode, 10);
+    if (stateCode !== "00" && (stateNum < 1 || stateNum > 38)) return false;
+    if (stateCode === "00" && fssaiRaw[0] === "2") return false; // State license cannot have central code 00
+    const serial = fssaiRaw.slice(8, 14);
+    if (serial === "000000") return false;
+    return true;
+  })();
+  if (fssaiValid) {
+    checks.fssai = true;
+  } else {
+    reasons.push("FSSAI number is invalid: must be 14 numeric digits starting with 1/2/3 with valid state code and non-zero serial");
+  }
+
+  // 3. FSSAI Expiry check
+  const expiryRaw = r.fssai_expiry_date ? String(r.fssai_expiry_date) : "";
+  const expiryValid = ((): boolean => {
+    if (!expiryRaw) return false;
+    const d = new Date(expiryRaw);
+    if (Number.isNaN(d.getTime())) return false;
+    return d.getTime() > Date.now();
+  })();
+  if (expiryValid) {
+    checks.fssaiExpiry = true;
+  } else {
+    reasons.push("FSSAI certificate is missing, unparseable, or expired");
+  }
+
+  // 4. PAN 10-char format check
+  const panRaw = String(r.pan || "").trim().toUpperCase();
+  if (/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panRaw)) {
+    checks.pan = true;
+  } else {
+    reasons.push("Permanent Account Number (PAN) is invalid: must be 10 characters (5 uppercase letters, 4 digits, 1 uppercase letter)");
+  }
+
+  // 5. Bank IFSC 11-char format check
+  const ifscRaw = String(r.bank_ifsc || "").trim().toUpperCase();
+  if (/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscRaw)) {
+    checks.ifsc = true;
+  } else {
+    reasons.push("Bank IFSC is invalid: must be 11 characters starting with 4 letters, 5th char '0', followed by 6 alphanumeric characters");
+  }
+
+  // 6. Bank Account (>= 9 digits)
+  const bankAccRaw = String(r.bank_account || "").trim().replace(/\D/g, "");
+  if (bankAccRaw.length >= 9 && bankAccRaw.length <= 18) {
+    checks.bankAccount = true;
+  } else {
+    reasons.push("Bank account number is invalid: must contain between 9 and 18 numeric digits");
+  }
+
+  // 7. GSTIN (optional if not provided; if provided, must be 15 chars)
+  const gstinRaw = String(r.gstin || "").trim().toUpperCase();
+  if (!gstinRaw) {
+    checks.gstin = true; // Optional for small micro-enterprises below threshold
+  } else if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstinRaw)) {
+    checks.gstin = true;
+  } else {
+    reasons.push("Provided GSTIN is invalid: must be exactly 15 statutory characters");
+  }
+
+  // 8. Coordinates validation (must be valid lat in 6..38, lng in 68..98)
+  const rLat = typeof r.lat === "number" ? r.lat : parseFloat(String(r.lat ?? ""));
+  const rLng = typeof r.lng === "number" ? r.lng : parseFloat(String(r.lng ?? ""));
+  const rCoordsValid = !Number.isNaN(rLat) && !Number.isNaN(rLng) && rLat >= 6 && rLat <= 38 && rLng >= 68 && rLng <= 98;
+
+  let outletCoordsValid = false;
+  let resolvedLat = rCoordsValid ? rLat : 0;
+  let resolvedLng = rCoordsValid ? rLng : 0;
+
+  for (const o of outlets) {
+    const oLat = typeof o.lat === "number" ? o.lat : parseFloat(String(o.lat ?? ""));
+    const oLng = typeof o.lng === "number" ? o.lng : parseFloat(String(o.lng ?? ""));
+    if (!Number.isNaN(oLat) && !Number.isNaN(oLng) && oLat >= 6 && oLat <= 38 && oLng >= 68 && oLng <= 98) {
+      outletCoordsValid = true;
+      if (!resolvedLat) {
+        resolvedLat = oLat;
+        resolvedLng = oLng;
+      }
+      break;
+    }
+  }
+
+  if (rCoordsValid || outletCoordsValid) {
+    checks.coordinates = true;
+  } else {
+    reasons.push("Geographic coordinates are invalid or out of bounds (lat: 6..38, lng: 68..98 required for live delivery dispatch)");
+  }
+
+  // 9. Service Zone resolution
+  let resolvedZoneId = "";
+  if (r.zone_id) {
+    const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones WHERE id = $1 LIMIT 1`, [r.zone_id]);
+    if (zRows[0]) resolvedZoneId = zRows[0].id;
+  }
+  if (!resolvedZoneId) {
+    for (const o of outlets) {
+      if (o.zone_id) {
+        const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones WHERE id = $1 LIMIT 1`, [o.zone_id]);
+        if (zRows[0]) {
+          resolvedZoneId = zRows[0].id;
+          break;
+        }
+      }
+    }
+  }
+  if (!resolvedZoneId && r.city_id) {
+    const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones WHERE city_id = $1 ORDER BY active DESC LIMIT 1`, [r.city_id]);
+    if (zRows[0]) resolvedZoneId = zRows[0].id;
+  }
+  if (!resolvedZoneId) {
+    const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones ORDER BY active DESC LIMIT 1`);
+    if (zRows[0]) resolvedZoneId = zRows[0].id;
+  }
+
+  if (resolvedZoneId) {
+    checks.zone = true;
+  } else {
+    reasons.push("No valid active service_zones found to map restaurant outlet");
+  }
+
+  const allPassed =
+    checks.dataLabel &&
+    checks.fssai &&
+    checks.fssaiExpiry &&
+    checks.pan &&
+    checks.ifsc &&
+    checks.bankAccount &&
+    checks.gstin &&
+    checks.coordinates &&
+    checks.zone;
+
+  if (allPassed) {
+    // 1. Update restaurant to ACTIVE / VERIFIED
+    await sql.query(
+      `UPDATE restaurants
+       SET status = 'ACTIVE',
+           verification_status = 'VERIFIED',
+           active = true,
+           kyc_status = 'VERIFIED',
+           data_label = 'REAL',
+           verification_note = 'Autonomous Statutory Verification Passed',
+           zone_id = COALESCE(NULLIF(zone_id, ''), $2),
+           lat = CASE WHEN lat IS NULL OR lat = 0 THEN $3 ELSE lat END,
+           lng = CASE WHEN lng IS NULL OR lng = 0 THEN $4 ELSE lng END,
+           org_id = COALESCE(org_id, $5),
+           updated_at = NOW()
+       WHERE id = $1`,
+      [restaurantId, resolvedZoneId, resolvedLat, resolvedLng, ws.ctx.orgId],
+    );
+
+    // 2. Ensure outlet exists and is active
+    if (outlets.length === 0) {
+      const outletId = nid("outl");
+      await sql.query(
+        `INSERT INTO restaurant_outlets (
+          id, restaurant_id, zone_id, name, address_line, area, lat, lng, phone, fssai_number, data_label, open_override, active, commission_bps
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'REAL', true, true, $11)`,
+        [
+          outletId,
+          restaurantId,
+          resolvedZoneId,
+          r.name || "Main Outlet",
+          r.address || "Main Road",
+          r.city_id || "Main Area",
+          resolvedLat,
+          resolvedLng,
+          r.phone ? String(r.phone) : null,
+          fssaiRaw,
+          n(r.commission_bps) || 1500,
+        ],
+      );
+    } else {
+      await sql.query(
+        `UPDATE restaurant_outlets
+         SET active = true,
+             data_label = 'REAL',
+             zone_id = COALESCE(NULLIF(zone_id, ''), $2),
+             lat = CASE WHEN lat IS NULL OR lat = 0 THEN $3 ELSE lat END,
+             lng = CASE WHEN lng IS NULL OR lng = 0 THEN $4 ELSE lng END
+         WHERE restaurant_id = $1`,
+        [restaurantId, resolvedZoneId, resolvedLat, resolvedLng],
+      );
+    }
+
+    // 3. Append audit log
+    await appendAudit({
+      orgId: ws.ctx.orgId,
+      employeeId: ws.ctx.employeeId,
+      userId: ws.ctx.userId,
+      roleKey: ws.ctx.actingRoleKey,
+      action: "restaurant.autonomous_verified",
+      targetType: "restaurant",
+      targetId: restaurantId,
+      previous: { verificationStatus: r.verification_status, status: r.status, active: r.active },
+      next: { verificationStatus: "VERIFIED", status: "ACTIVE", active: true },
+      reason: "Autonomous Statutory Verification Passed",
+    });
+
+    return {
+      ok: true,
+      restaurantId,
+      verificationStatus: "VERIFIED",
+      active: true,
+      checks,
+      reasons: [],
+    };
+  } else {
+    const note = reasons.join("; ");
+    // Update restaurant to UNDER_REVIEW
+    await sql.query(
+      `UPDATE restaurants
+       SET status = 'PENDING',
+           verification_status = 'UNDER_REVIEW',
+           active = false,
+           verification_note = $2,
+           org_id = COALESCE(org_id, $3),
+           updated_at = NOW()
+       WHERE id = $1`,
+      [restaurantId, note, ws.ctx.orgId],
+    );
+
+    // Ensure outlets are inactive
+    await sql.query(
+      `UPDATE restaurant_outlets SET active = false WHERE restaurant_id = $1`,
+      [restaurantId],
+    );
+
+    // Append audit log
+    await appendAudit({
+      orgId: ws.ctx.orgId,
+      employeeId: ws.ctx.employeeId,
+      userId: ws.ctx.userId,
+      roleKey: ws.ctx.actingRoleKey,
+      action: "restaurant.autonomous_review_flagged",
+      targetType: "restaurant",
+      targetId: restaurantId,
+      previous: { verificationStatus: r.verification_status, status: r.status, active: r.active },
+      next: { verificationStatus: "UNDER_REVIEW", status: "PENDING", active: false },
+      reason: note,
+    });
+
+    return {
+      ok: true,
+      restaurantId,
+      verificationStatus: "UNDER_REVIEW",
+      active: false,
+      checks,
+      reasons,
+    };
+  }
 }
 
 export async function listOnboardingSubmissions(ctx: AccessContext) {

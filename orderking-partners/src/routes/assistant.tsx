@@ -779,7 +779,7 @@ function AssistantPage() {
                 <span className="font-bold text-sm text-emerald-950">Statutory Tax &amp; Payout Guard</span>
               </div>
               <p className="text-xs text-emerald-800 leading-relaxed">
-                5% restaurant GST is collected and remitted by Orderkingpay (GSTIN: 18AFXPH9838M1Z9) under Section 9(5) CGST; net T+1 payouts settle after agreed platform commission (+18% GST), 1.84% payment gateway fee (+18% GST), 0.5% Sec 52 TCS, and 0.1% Sec 194-O TDS.
+                5% restaurant GST is collected and remitted by Orderkingpay under Section 9(5) CGST; net T+1 payouts settle after agreed platform commission (+18% GST), 1.84% payment gateway fee (+18% GST), 0.5% Sec 52 TCS, and 0.1% Sec 194-O TDS.
               </p>
             </div>
           </div>

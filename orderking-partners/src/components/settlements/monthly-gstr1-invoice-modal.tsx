@@ -280,7 +280,7 @@ export function MonthlyGstr1InvoiceModal({
         gstin: "18AFXPH9838M1Z9",
         pan: "AFXPH9838M",
         placeOfSupply: "Assam (18)",
-        address: "Main Road, Near Sambu Sagar Park, Sribhumi, Assam 788710, India",
+        address: "Orderkingpay, Assam 788710, India",
         sac: "9985",
       },
       merchant: {
@@ -391,8 +391,7 @@ export function MonthlyGstr1InvoiceModal({
                     Order King · King Pay Merchant Settlement Desk
                   </div>
                   <div className="text-[10px] text-slate-500 mt-1 max-w-md leading-relaxed">
-                    Principal Place of Business: Main Road, Near Sambu Sagar Park, Sribhumi, Assam 788710, India
-
+                    Principal Place of Business: Orderkingpay, Assam 788710, India
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-slate-700">
                     <div>
@@ -795,7 +794,7 @@ export function MonthlyGstr1InvoiceModal({
                   </div>
                   <div className="text-[9.5px] font-bold text-slate-900">Orderkingpay</div>
                   <div className="text-[8.5px] text-slate-600">
-                    GSTIN: 18AFXPH9838M1Z9 · Sribhumi, Assam - 788710
+                    GSTIN: 18AFXPH9838M1Z9 · Assam - 788710
                   </div>
                   <div className="text-[8px] font-mono text-slate-500">
                     Cycle Ref: OK-GSTR1-{activeMonth.compactCode}

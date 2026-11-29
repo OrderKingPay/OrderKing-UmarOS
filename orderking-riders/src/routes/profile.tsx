@@ -104,7 +104,7 @@ const LEGAL_SECTIONS: ReadonlyArray<LegalSection> = [
       },
       {
         heading: "3. Statutory TDS & Grievance Redressal Officer",
-        body: "Where applicable under Section 194-O of the Income Tax Act, 1961, statutory TDS at 1% is accounted for on gross credits. For payout or ledger disputes, raise a ticket under Support - Cash / Payment Issue or contact Orderkingpay Partner Support at +91-9395065587.",
+        body: "Where applicable under Section 194-O of the Income Tax Act, 1961, statutory TDS at 1% is accounted for on gross credits. For payout or ledger disputes, raise a ticket under Support - Cash / Payment Issue or contact Orderkingpay Partner Support via in-app Help Center.",
       },
     ],
   },

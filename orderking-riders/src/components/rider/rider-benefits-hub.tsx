@@ -159,7 +159,7 @@ export function PeriodLeaveModal({
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
               <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
-              <span>24x7 Safety &amp; Welfare Desk: +91-9395065587</span>
+              <span>24x7 Safety &amp; Welfare: National SOS 112 / In-App Support</span>
             </div>
           </div>
         </div>
@@ -195,7 +195,7 @@ export function TpaHealthCardModal({
   if (!isOpen) return null;
 
   const partnerCode = riderId ? `OK-${riderId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase()}` : "PENDING-KYC";
-  const qrPayload = `ORDERKINGPAY|PARTNER:${partnerCode}|NAME:${riderName}|GSTIN:18AFXPH9838M1Z9|SUPPORT:+919395065587`;
+  const qrPayload = `ORDERKINGPAY|PARTNER:${partnerCode}|NAME:${riderName}|SUPPORT:support@orderkingpay.com`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
@@ -210,7 +210,7 @@ export function TpaHealthCardModal({
                 Statutory Partner Welfare &amp; Insurance ID
               </h3>
               <p className="text-xs text-muted-foreground">
-                Code on Social Security, 2020 · Orderkingpay (GSTIN: 18AFXPH9838M1Z9)
+                Code on Social Security, 2020 · Orderkingpay Fleet Welfare
               </p>
             </div>
           </div>
@@ -228,7 +228,7 @@ export function TpaHealthCardModal({
           <div className="flex items-start justify-between border-b border-emerald-500/30 pb-3">
             <div>
               <span className="text-[10px] uppercase font-mono tracking-widest text-emerald-400 block font-bold">
-                Orderkingpay · Assam - 788710
+                Orderkingpay Fleet Welfare
               </span>
               <h4 className="text-sm font-black text-white">
                 Partner On-Duty Accidental &amp; Medical Cover
@@ -258,10 +258,10 @@ export function TpaHealthCardModal({
                 </div>
                 <div>
                   <span className="text-[10px] uppercase tracking-wider text-emerald-400/80 block">
-                    Entity GSTIN
+                    Statutory Framework
                   </span>
                   <span className="font-mono font-bold text-emerald-200">
-                    18AFXPH9838M1Z9
+                    Social Security 2020 / Sec 9(5)
                   </span>
                 </div>
               </div>
@@ -283,8 +283,8 @@ export function TpaHealthCardModal({
 
           <div className="border-t border-emerald-500/30 pt-3 flex items-center justify-between text-[10px] text-emerald-200/80 font-mono">
             <span>Code on Social Security, 2020</span>
-            <a href="tel:+919395065587" className="flex items-center gap-1 font-bold text-emerald-300 hover:underline">
-              <Phone className="size-3" /> +91-9395065587
+            <a href="tel:112" className="flex items-center gap-1 font-bold text-emerald-300 hover:underline">
+              <Phone className="size-3" /> 112 (National SOS)
             </a>
           </div>
         </div>
@@ -293,7 +293,7 @@ export function TpaHealthCardModal({
           <p className="font-bold text-foreground">Emergency Claim &amp; Support Procedure:</p>
           <p className="text-[11px] leading-relaxed">
             1. In case of an on-duty accident, dial 112 / 108 first and trigger SOS inside the app.<br />
-            2. Contact OrderKing Fleet Welfare Desk at +91-9395065587 with Partner ID {partnerCode}.<br />
+            2. Contact OrderKing Fleet Welfare Desk via in-app Support Ticket or emergency 112 with Partner ID {partnerCode}.<br />
             3. Submit hospital admission slip and KYC details for claim coordination.
           </p>
         </div>
@@ -302,13 +302,13 @@ export function TpaHealthCardModal({
           <Button
             onClick={() => {
               const cardData = `ORDERKING DELIVERY PARTNER — STATUTORY WELFARE & INSURANCE ID
-Statutory Entity: Orderkingpay, Hailakandi / Karimganj, Assam - 788710
-GSTIN: 18AFXPH9838M1Z9
+Statutory Entity: Orderkingpay
+Compliance: Section 9(5) CGST Act & Code on Social Security 2020
 Partner ID: ${partnerCode}
 Partner Name: ${riderName || "Delivery Partner"}
 Statutory Framework: Code on Social Security, 2020 (Chapter IX)
 Coverage: ₹10,00,000 Accidental Death & Disability | ₹1,00,000 Emergency Hospitalization
-24x7 Fleet Welfare Desk: +91-9395065587
+Fleet Safety & Welfare: riders@orderkingpay.com
 National Emergency: 112 (Police/SOS) | 108 (Ambulance)`;
               const blob = new Blob([cardData], { type: "text/plain;charset=utf-8" });
               const url = URL.createObjectURL(blob);
@@ -368,7 +368,7 @@ export function RiderBenefitsHub({
 
   const trustTier = getTrustTier(lifetimeDeliveries);
   const partnerCode = riderId ? `OK-${riderId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase()}` : "PENDING-KYC";
-  const qrPayload = `ORDERKINGPAY|PARTNER:${partnerCode}|NAME:${riderName || "Delivery Partner"}|GSTIN:18AFXPH9838M1Z9|SUPPORT:+919395065587`;
+  const qrPayload = `ORDERKINGPAY|PARTNER:${partnerCode}|NAME:${riderName || "Delivery Partner"}|SUPPORT:support@orderkingpay.com`;
 
   const handlePeriodLeaveClaimed = (dates: string[]) => {
     const claim = { dates, claimedAt: new Date().toLocaleDateString() };
@@ -457,7 +457,7 @@ export function RiderBenefitsHub({
               </div>
             </div>
             <Badge tone="online" className="shrink-0">
-              GSTIN: 18AFXPH9838M1Z9
+              Social Security 2020
             </Badge>
           </div>
 
@@ -507,7 +507,7 @@ export function RiderBenefitsHub({
                     Partner Welfare &amp; Insurance ID
                   </h4>
                   <span className="text-[11px] text-emerald-100/70 font-mono">
-                    ID: {partnerCode} · Support: +91-9395065587
+                    ID: {partnerCode} · Support: In-App / 112
                   </span>
                 </div>
               </div>
@@ -531,7 +531,7 @@ export function RiderBenefitsHub({
                   <span>Accident Cover: <strong>₹10,00,000</strong></span>
                 </div>
                 <p className="text-[11px] text-emerald-100/80">
-                  Show this Partner ID and QR code when coordinating emergency medical claims with OrderKing Fleet Desk (+91-9395065587).
+                  Show this Partner ID and QR code when coordinating emergency medical claims with OrderKing Fleet Desk via In-App Support or National SOS (112).
                 </p>
               </div>
 

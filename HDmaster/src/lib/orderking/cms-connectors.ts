@@ -1295,7 +1295,7 @@ Secure their permission to dispatch the WhatsApp onboarding pack, or schedule a 
   },
   antigravity: {
     enabled: true,
-    workspacePath: "C:\\Users\\hasan\\OrderKing",
+    workspacePath: "C:\\OrderKing",
     agentMode: "autonomous_swarm",
     activeAgentsCount: 4,
     toolExecutionPolicy: "full_execution",

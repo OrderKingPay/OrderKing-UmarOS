@@ -223,7 +223,7 @@ export function CommercialBypassDialsSection() {
                 OPERATIONS CONTROL
               </Badge>
               <Badge className="border-orange-500/40 bg-orange-500/10 text-orange-300 font-mono text-xs">
-                GSTIN: 18AFXPH9838M1Z9
+                STATUTORY ESCROW ACTIVE
               </Badge>
               <Badge className="border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-mono text-xs">
                 9 ACTIVE CONTROLS
@@ -307,7 +307,7 @@ export function CommercialBypassDialsSection() {
                         : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700"
                     )}
                   >
-                    9395065587@ybl
+                    Secondary Nodal VPA
                   </button>
                 </div>
               </div>
@@ -462,8 +462,8 @@ export function CommercialBypassDialsSection() {
           </div>
 
           <div className="pt-2 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400 flex justify-between">
-            <span>Platform GSTIN:</span>
-            <span className="text-orange-400 font-bold">18AFXPH9838M1Z9</span>
+            <span>Platform GST Status:</span>
+            <span className="text-orange-400 font-bold">Verified Registered Entity</span>
           </div>
         </div>
 

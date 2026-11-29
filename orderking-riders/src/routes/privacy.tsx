@@ -30,7 +30,7 @@ export function DeliveryPartnerPrivacyPage() {
               <span>1. Data Fiduciary Identity &amp; Scope</span>
             </div>
             <p className="mt-2">
-              Orderkingpay (GSTIN: 18AFXPH9838M1Z9, Assam - 788710) acts as the Data Fiduciary for personal data collected from delivery partners operating on the OrderKing delivery network. We process data strictly in accordance with the Digital Personal Data Protection Act, 2023 (DPDP) and applicable Indian telecommunications and tax regulations.
+              Orderkingpay acts as the Data Fiduciary for personal data collected from delivery partners operating on the OrderKing delivery network. We process data strictly in accordance with the Digital Personal Data Protection Act, 2023 (DPDP) and applicable Indian telecommunications and tax regulations.
             </p>
           </div>
 
@@ -74,7 +74,7 @@ export function DeliveryPartnerPrivacyPage() {
             </p>
             <div className="mt-2 rounded-xl border border-border bg-muted/30 p-3">
               <p><strong className="text-foreground">Grievance Officer:</strong> OrderKing Legal &amp; Data Governance</p>
-              <p><strong className="text-foreground">Entity:</strong> Orderkingpay (Assam - 788710)</p>
+              <p><strong className="text-foreground">Entity:</strong> Orderkingpay (Assam, India)</p>
               <p><strong className="text-foreground">Grievance Channel:</strong> <code className="text-primary font-mono">grievance@orderkingpay.com</code></p>
             </div>
           </div>

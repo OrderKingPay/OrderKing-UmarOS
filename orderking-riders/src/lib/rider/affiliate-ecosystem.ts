@@ -326,7 +326,7 @@ export const RIDER_AFFILIATE_PARTNERS = {
       discount: "₹2.50 / Liter Direct Cashback",
       savingsMonthly: "Up to ₹2.50/L at HPCL pumps",
       description: "Fleet fuel cashback program for verified OrderKing delivery partners.",
-      claimText: "Request via Fleet Support (+91-9395065587)",
+      claimText: "Request via Fleet Support (In-App Support Ticket)",
     },
     {
       id: "iocl",
@@ -335,7 +335,7 @@ export const RIDER_AFFILIATE_PARTNERS = {
       discount: "₹2.50 / Liter Direct Cashback",
       savingsMonthly: "Up to ₹2.50/L at IOCL pumps",
       description: "Fleet fuel cashback program at IndianOil outlets for verified partners.",
-      claimText: "Request via Fleet Support (+91-9395065587)",
+      claimText: "Request via Fleet Support (In-App Support Ticket)",
     },
   ],
   insurance: {
@@ -355,13 +355,13 @@ export const RIDER_AFFILIATE_PARTNERS = {
   },
   restPoints: [
     {
-      name: "Karimganj Central Hub",
-      city: "Karimganj, Assam",
+      name: "Guwahati Central Hub",
+      city: "Guwahati, Assam",
       amenities: ["RO Drinking Water", "Fast Phone Charging", "Sanitized Washroom", "Shaded Parking"],
     },
     {
-      name: "Hailakandi South Hub",
-      city: "Hailakandi, Assam",
+      name: "Silchar Central Hub",
+      city: "Silchar, Assam",
       amenities: ["RO Drinking Water", "Fast Phone Charging", "Restroom Access", "Shaded Waiting Area"],
     },
     {

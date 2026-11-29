@@ -1,6 +1,6 @@
 # OrderKing Window 3 — Rider / Delivery Partner
 
-Mobile-first PWA for delivery partners in Karimganj / Sribhumi. Stack is the workspace TanStack Start + Postgres (Neon / PGLite), not a separate Next.js app.
+Mobile-first PWA for delivery partners. Stack is the workspace TanStack Start + Postgres (Neon / PGLite), not a separate Next.js app.
 
 ## What riders can do
 

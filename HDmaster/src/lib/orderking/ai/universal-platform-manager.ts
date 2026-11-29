@@ -282,9 +282,9 @@ export class UniversalPlatformManager {
             authenticated: true,
           };
           summary = `Authenticated GitHub API session active for '${repoName}'. Ready for direct dispatch.`;
-          shareableUrl = `https://github.com/hasanhabibullah/${repoName}`;
+          shareableUrl = `https://github.com/orderking/${repoName}`;
         } else {
-          const terminalScript = `git init && git add . && git commit -m "Umar OS production bundle" && git branch -M main && git remote add origin https://github.com/hasanhabibullah/${repoName}.git && git push -u origin main`;
+          const terminalScript = `git init && git add . && git commit -m "Umar OS production bundle" && git branch -M main && git remote add origin https://github.com/orderking/${repoName}.git && git push -u origin main`;
           outputData = {
             repoName,
             status: "CLI_SCRIPT_READY",
@@ -293,14 +293,14 @@ export class UniversalPlatformManager {
             credentialRequired: "GITHUB_TOKEN",
           };
           summary = `GitHub token not configured. Copy and run the generated git terminal script to push directly.`;
-          shareableUrl = `https://github.com/hasanhabibullah/${repoName}`;
+          shareableUrl = `https://github.com/orderking/${repoName}`;
         }
         break;
       }
 
       case "upwork": {
         const jobTitle = params.payload.jobTitle || "Senior React & Next.js Architecture Specialist";
-        const proposalText = `Dear Hiring Team,\n\nI reviewed your requirements for '${jobTitle}'. As a sovereign full-stack systems architect, I build high-concurrency applications using zero-bloat modern stacks (TypeScript, React 19, Tailwind, Cloudflare Workers). I can guarantee sub-100ms response times and production deployment in 24 hours.\n\nBest regards,\nUmar Habibullah`;
+        const proposalText = `Dear Hiring Team,\n\nI reviewed your requirements for '${jobTitle}'. As a sovereign full-stack systems architect, I build high-concurrency applications using zero-bloat modern stacks (TypeScript, React 19, Tailwind, Cloudflare Workers). I can guarantee sub-100ms response times and production deployment in 24 hours.\n\nBest regards,\nOrderKing Architecture Team`;
         outputData = {
           jobTitle,
           status: "PROPOSAL_SYNTHESIZED",

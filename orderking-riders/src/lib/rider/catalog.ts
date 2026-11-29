@@ -1,15 +1,15 @@
 import type { GeoPoint } from "./types.ts";
 
-/** Karimganj / Sribhumi reference points — public geography, not competitor data. */
-export const KARIMGANJ: GeoPoint = { lat: 24.869, lng: 92.355 };
+/** Operational reference origin — public geography. */
+export const DEFAULT_ORIGIN: GeoPoint = { lat: 26.1445, lng: 91.7362 };
 
 export const ZONES = [
   "Station Road",
   "Main Road",
   "Court Road",
-  "Longai Road",
-  "Sribhumi Chowk",
-  "Badarpur Road",
+  "Central Chowk",
+  "Airport Road",
+  "Bypass Road",
 ];
 
 export interface OperationalPocket {
@@ -28,15 +28,14 @@ export interface OperationalHub {
 
 export const OPERATIONAL_HUBS: OperationalHub[] = [
   {
-    id: "hub-karimganj-central",
-    name: "Karimganj Central Hub",
-    city: "Karimganj",
+    id: "hub-guwahati-central",
+    name: "Guwahati Central Hub",
+    city: "Guwahati",
     pockets: [
-      { id: "kj-stn", name: "Station Road Pocket", capacityStatus: "OPEN", activeRiderCap: 25 },
-      { id: "kj-main", name: "Main Bazar Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 35 },
-      { id: "kj-court", name: "Court Road Pocket", capacityStatus: "OPEN", activeRiderCap: 20 },
-      { id: "kj-longai", name: "Longai Road Pocket", capacityStatus: "OPEN", activeRiderCap: 15 },
-      { id: "kj-badarpur", name: "Badarpur Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 30 },
+      { id: "gwy-gsroad", name: "GS Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 60 },
+      { id: "gwy-dispur", name: "Dispur Capital Pocket", capacityStatus: "OPEN", activeRiderCap: 45 },
+      { id: "gwy-sixmile", name: "Six Mile Pocket", capacityStatus: "OPEN", activeRiderCap: 35 },
+      { id: "gwy-paltan", name: "Paltan Bazar Pocket", capacityStatus: "OPEN", activeRiderCap: 40 },
     ],
   },
   {
@@ -51,13 +50,13 @@ export const OPERATIONAL_HUBS: OperationalHub[] = [
     ],
   },
   {
-    id: "hub-hailakandi-south",
-    name: "Hailakandi South Hub",
-    city: "Hailakandi",
+    id: "hub-dibrugarh-central",
+    name: "Dibrugarh Central Hub",
+    city: "Dibrugarh",
     pockets: [
-      { id: "hld-bazar", name: "Central Bazar Pocket", capacityStatus: "OPEN", activeRiderCap: 20 },
-      { id: "hld-college", name: "College Road Pocket", capacityStatus: "OPEN", activeRiderCap: 15 },
-      { id: "hld-town", name: "Hailakandi Town Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 25 },
+      { id: "dbg-bazar", name: "New Market Pocket", capacityStatus: "OPEN", activeRiderCap: 30 },
+      { id: "dbg-station", name: "Railway Station Pocket", capacityStatus: "OPEN", activeRiderCap: 25 },
+      { id: "dbg-medical", name: "AMC Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 35 },
     ],
   },
   {
@@ -65,9 +64,8 @@ export const OPERATIONAL_HUBS: OperationalHub[] = [
     name: "Guwahati East Hub",
     city: "Guwahati",
     pockets: [
-      { id: "gwy-gsroad", name: "GS Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 60 },
-      { id: "gwy-dispur", name: "Dispur Capital Pocket", capacityStatus: "OPEN", activeRiderCap: 45 },
-      { id: "gwy-sixmile", name: "Six Mile Pocket", capacityStatus: "OPEN", activeRiderCap: 35 },
+      { id: "gwy-zoo", name: "Zoo Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 50 },
+      { id: "gwy-chandmari", name: "Chandmari Pocket", capacityStatus: "OPEN", activeRiderCap: 40 },
       { id: "gwy-khanapara", name: "Khanapara Border Pocket", capacityStatus: "OPEN", activeRiderCap: 30 },
     ],
   },

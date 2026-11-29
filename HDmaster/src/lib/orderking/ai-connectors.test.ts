@@ -32,9 +32,9 @@ describe("Umar OS Authentic AI & Swarm Connectors", () => {
     expect(xai.status).toBe("NOT_CONFIGURED");
   });
 
-  it("Antigravity connector defaults to active swarm at C:\\Users\\hasan\\OrderKing", () => {
+  it("Antigravity connector defaults to active swarm at C:\\OrderKing", () => {
     const { antigravity } = DEFAULT_PLUGIN_CONNECTORS;
-    expect(antigravity.workspacePath).toBe("C:\\Users\\hasan\\OrderKing");
+    expect(antigravity.workspacePath).toBe("C:\\OrderKing");
     expect(antigravity.agentMode).toBe("autonomous_swarm");
     expect(antigravity.activeAgentsCount).toBe(4);
     expect(antigravity.toolExecutionPolicy).toBe("full_execution");

@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createMiddleware } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { platformConfig } from "@/lib/platform-config";
@@ -204,12 +204,28 @@ export async function loadPartnerCustomizationState(sqlInstance?: any): Promise<
   return base;
 }
 
+export const optionalAuthMiddleware = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    let bearerToken: string | undefined;
+    try {
+      const { getBearerToken } = await import("@/lib/auth/client");
+      bearerToken = getBearerToken() ?? undefined;
+    } catch {
+      bearerToken = undefined;
+    }
+    return next({ sendContext: { bearerToken } });
+  })
+  .server(async ({ next, context }) => {
+    return next({ context: { bearerToken: (context as any)?.bearerToken } });
+  });
+
 export const getBootstrap = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .middleware([optionalAuthMiddleware])
+  .handler(async ({ context }) => {
     let userId: string | null = null;
     try {
       const { getSessionUser } = await import("@/lib/auth/verify.server");
-      const u = await getSessionUser();
+      const u = await getSessionUser((context as any)?.bearerToken);
       userId = u?.id || null;
     } catch {}
 
@@ -312,6 +328,46 @@ export const getBootstrap = createServerFn({ method: "GET" })
     }
   });
 
+async function resolveNearestZoneId(sql: any, lat?: number | null, lng?: number | null): Promise<string> {
+  try {
+    const rows = await sql<{
+      id: string;
+      name: string;
+      center_lat?: number | null;
+      center_lng?: number | null;
+    }>`
+      select id, name, center_lat, center_lng
+      from service_zones
+      where active = true and id <> 'zne_1' and lower(name) not like '%test%'
+      order by id asc
+    `;
+    if (!rows || rows.length === 0) return "karimganj_core";
+
+    if (lat !== undefined && lat !== null && lng !== undefined && lng !== null && Number.isFinite(lat) && Number.isFinite(lng)) {
+      const { calculateHaversineDistanceKm } = await import("@/lib/osm-geocoder");
+      let minDistance = Infinity;
+      let closestZoneId = rows[0].id;
+      for (const z of rows) {
+        const zLat = Number(z.center_lat);
+        const zLng = Number(z.center_lng);
+        if (Number.isFinite(zLat) && Number.isFinite(zLng) && (zLat !== 0 || zLng !== 0)) {
+          const dist = calculateHaversineDistanceKm(lat, lng, zLat, zLng);
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestZoneId = z.id;
+          }
+        }
+      }
+      return closestZoneId;
+    }
+
+    const karimganj = rows.find((r: any) => r.id === "karimganj_core" || r.name.toLowerCase().includes("karimganj"));
+    return karimganj ? karimganj.id : rows[0].id;
+  } catch {
+    return "karimganj_core";
+  }
+}
+
 export const createRestaurantDraft = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
@@ -335,6 +391,45 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
     const displayName = (data.displayName || "").trim() || name;
     if (!name) throw new Error("Please enter your restaurant name to get started.");
     const sql = await getSql();
+
+    // Reuse existing unsubmitted draft if present
+    try {
+      const existingDrafts = await sql<{ id: string; slug: string }>`
+        select id, slug from restaurants
+        where owner_user_id = ${context.userId}
+          and verification_status = 'DRAFT'
+          and (fssai_number is null or fssai_number = '')
+        order by created_at desc
+        limit 1
+      `;
+      if (existingDrafts.length > 0 && existingDrafts[0].id) {
+        const existingId = existingDrafts[0].id;
+        const outletLat = typeof data.lat === "number" ? data.lat : (data.lat ? Number(data.lat) : null);
+        const outletLng = typeof data.lng === "number" ? data.lng : (data.lng ? Number(data.lng) : null);
+        await sql`
+          update restaurants
+          set name = ${name},
+              display_name = ${displayName},
+              owner_name = ${(data.ownerName || "").trim()},
+              phone = ${(data.phone || "").trim()},
+              email = ${(data.email || "").trim()},
+              address = ${(data.address || "").trim()},
+              city = ${(data.city || "").trim()},
+              landmark = ${data.landmark?.trim() ?? ""},
+              cuisine = ${data.cuisine?.trim() ?? ""},
+              diet = ${data.diet ?? "NONVEG"},
+              description = ${data.description?.trim() ?? ""},
+              lat = ${outletLat},
+              lng = ${outletLng},
+              updated_at = now()
+          where id = ${existingId}
+        `;
+        return { ok: true as const, id: existingId, restaurantId: existingId, slug: existingDrafts[0].slug || "outlet" };
+      }
+    } catch (draftErr) {
+      console.warn("[createRestaurantDraft] Non-fatal draft check error:", draftErr);
+    }
+
     const restaurantId = newId("rst");
     const outletId = newId("out");
     const slug =
@@ -398,7 +493,7 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
       const outletLat = typeof data.lat === "number" ? data.lat : (data.lat ? Number(data.lat) : null);
       const outletLng = typeof data.lng === "number" ? data.lng : (data.lng ? Number(data.lng) : null);
       const outletArea = (data.city || data.serviceArea || "").trim() || "Main Area";
-      const outletZone = data.city ? data.city.toLowerCase().replace(/\s+/g, "-") : "zone-default";
+      const outletZone = await resolveNearestZoneId(sql, outletLat, outletLng);
       await sql`
         insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active)
         values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, ${outletArea}, ${outletLat}, ${outletLng}, ${outletZone}, false)
@@ -532,12 +627,23 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         "description",
         "gstin",
         "fssai_number",
+        "fssai_license_number",
+        "fssai_expiry_date",
+        "fbo_name",
         "pan",
+        "bank_account",
+        "bank_ifsc",
+        "bank_name",
+        "bank_holder",
         "prep_minutes",
         "peak_prep_minutes",
         "min_order_paise",
         "packing_paise",
         "contact_persons",
+        "lat",
+        "lng",
+        "delivery_available",
+        "weekly_holidays",
       ] as const;
       const map: Record<string, string> = {
         name: "name",
@@ -554,7 +660,14 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         description: "description",
         gstin: "gstin",
         fssaiNumber: "fssai_number",
+        fssaiLicenseNumber: "fssai_license_number",
+        fssaiExpiryDate: "fssai_expiry_date",
+        fboName: "fbo_name",
         pan: "pan",
+        bankAccount: "bank_account",
+        bankIfsc: "bank_ifsc",
+        bankName: "bank_name",
+        bankHolder: "bank_holder",
         prepMinutes: "prep_minutes",
         peakPrepMinutes: "peak_prep_minutes",
         minOrderPaise: "min_order_paise",
@@ -565,6 +678,13 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         deliveryAvailable: "delivery_available",
         weeklyHolidays: "weekly_holidays",
       };
+
+      if (!data.fssaiNumber && data.fssaiLicenseNumber) {
+        data.fssaiNumber = data.fssaiLicenseNumber;
+      }
+      if (!data.fssaiLicenseNumber && data.fssaiNumber) {
+        data.fssaiLicenseNumber = data.fssaiNumber;
+      }
       const { validateFssai, validatePan, validateIfsc, validateGstin } = await import("@/lib/merchant-kyc");
       if (data.fssaiNumber && data.fssaiNumber.trim() && !validateFssai(data.fssaiNumber.trim())) {
         throw new Error("Please enter a valid 14-digit FSSAI registration or license number.");
@@ -615,34 +735,74 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
           continue;
         }
         const v = data[k as keyof typeof data];
-        await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [
-          v,
-          ctx.restaurantId,
-        ]);
+        try {
+          await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [
+            v,
+            ctx.restaurantId,
+          ]);
+        } catch (colErr: any) {
+          const errMsg = String(colErr?.message || colErr || "");
+          if (errMsg.includes("does not exist")) {
+            try {
+              let colType = "text";
+              if (["lat", "lng"].includes(col)) colType = "double precision";
+              else if (["prep_minutes", "peak_prep_minutes", "min_order_paise", "packing_paise"].includes(col)) colType = "integer";
+              else if (["delivery_available"].includes(col)) colType = "boolean default true";
+              else if (["fssai_expiry_date"].includes(col)) colType = "date";
+              await sql.query(`alter table restaurants add column if not exists ${col} ${colType}`);
+              await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [
+                v,
+                ctx.restaurantId,
+              ]);
+            } catch (alterErr) {
+              console.warn(`[updateRestaurantProfile] Self-healing column add/update failed for ${col}:`, alterErr);
+            }
+          } else {
+            console.warn(`[updateRestaurantProfile] Non-fatal column update failed for ${col}:`, colErr);
+          }
+        }
       }
 
       if (data.lat !== undefined && data.lng !== undefined) {
+        const numLat = Number.isFinite(Number(data.lat)) ? Number(data.lat) : null;
+        const numLng = Number.isFinite(Number(data.lng)) ? Number(data.lng) : null;
+        const outAddr = (data.address ? String(data.address) : "").trim();
+        const outCity = (data.city ? String(data.city) : "").trim();
         try {
           await sql`
             update outlets
-            set lat = ${Number(data.lat)},
-                lng = ${Number(data.lng)},
-                address = coalesce(${data.address ? String(data.address) : null}, address)
+            set lat = ${numLat},
+                lng = ${numLng},
+                address = coalesce(nullif(${outAddr}, ''), address)
             where restaurant_id = ${ctx.restaurantId}
           `;
         } catch {}
         try {
-          await sql`
-            update restaurant_outlets
-            set lat = ${Number(data.lat)},
-                lng = ${Number(data.lng)},
-                address_line = coalesce(${data.address ? String(data.address) : null}, address_line),
-                area = coalesce(${data.city ? String(data.city) : null}, area)
-            where restaurant_id = ${ctx.restaurantId}
+          const existingRo = await sql<{ id: string }>`
+            select id from restaurant_outlets where restaurant_id = ${ctx.restaurantId} limit 1
           `;
+          if (existingRo.length > 0) {
+            await sql`
+              update restaurant_outlets
+              set lat = ${numLat},
+                  lng = ${numLng},
+                  address_line = coalesce(nullif(${outAddr}, ''), address_line),
+                  area = coalesce(nullif(${outCity}, ''), area)
+              where restaurant_id = ${ctx.restaurantId}
+            `;
+          } else {
+            const { newId } = await import("@/lib/utils");
+            const outletId = newId("out");
+            const outletZone = await resolveNearestZoneId(sql, numLat, numLng);
+            await sql`
+              insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active, data_label)
+              values (${outletId}, ${ctx.restaurantId}, ${data.displayName || data.name || "Main Outlet"}, ${outAddr}, ${outCity}, ${numLat}, ${numLng}, ${outletZone}, false, 'REAL')
+              on conflict (id) do update set lat = ${numLat}, lng = ${numLng}
+            `;
+          }
         } catch {}
       }
-      if (data.bankAccount !== undefined || data.bankIfsc !== undefined || data.bankName !== undefined) {
+      if (data.bankAccount !== undefined || data.bankIfsc !== undefined || data.bankName !== undefined || data.bankHolder !== undefined) {
         const { assertCan } = await import("@/lib/rbac");
         assertCan(ctx.role, "settings.financial");
         if (data.bankAccount !== undefined) {
@@ -653,6 +813,11 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         }
         if (data.bankName !== undefined) {
           await sql`update restaurants set bank_name = ${String(data.bankName)}, updated_at = now() where id = ${ctx.restaurantId}`;
+        }
+        if (data.bankHolder !== undefined) {
+          try {
+            await sql`update restaurants set bank_holder = ${String(data.bankHolder)}, updated_at = now() where id = ${ctx.restaurantId}`;
+          } catch {}
         }
       }
       if (data.commissionBps !== undefined) {
@@ -734,19 +899,26 @@ export const submitForReview = createServerFn({ method: "POST" })
         lat: number | null;
         lng: number | null;
         fssai_number: string;
+        fssai_expiry_date?: string | null;
         pan: string;
         bank_ifsc: string;
         gstin: string;
       }>`
-        select name, display_name, address, lat, lng, fssai_number, pan, bank_ifsc, gstin from restaurants where id = ${ctx.restaurantId}
+        select name, display_name, address, lat, lng, fssai_number, fssai_expiry_date, pan, bank_ifsc, gstin from restaurants where id = ${ctx.restaurantId}
       `;
       const rest = rows[0];
       if (!rest) {
         throw new Error("Restaurant profile could not be found. Please refresh and try again.");
       }
-      const { validateFssai, validatePan, validateIfsc, validateGstin } = await import("@/lib/merchant-kyc");
+      const { validateFssai, validatePan, validateIfsc, validateGstin, calculateFssaiExpiry } = await import("@/lib/merchant-kyc");
       if (!validateFssai(rest.fssai_number)) {
         throw new Error("A valid 14-digit FSSAI registration or license number is required to submit your restaurant for verification.");
+      }
+      if (rest.fssai_expiry_date) {
+        const expiryCheck = calculateFssaiExpiry(rest.fssai_expiry_date);
+        if (expiryCheck.isExpired) {
+          throw new Error("Your FSSAI license has expired. Please renew your food license before submitting.");
+        }
       }
       if (!validatePan(rest.pan)) {
         throw new Error("A valid 10-character PAN card number is required to submit your restaurant for verification.");
@@ -774,6 +946,8 @@ export const submitForReview = createServerFn({ method: "POST" })
       const outletLng = rest.lng !== null && rest.lng !== undefined && Number.isFinite(Number(rest.lng)) ? Number(rest.lng) : null;
 
       try {
+        const outletZone = await resolveNearestZoneId(sql, outletLat, outletLng);
+
         const existingOutlets = await sql<{ id: string }>`
           select id from restaurant_outlets where restaurant_id = ${ctx.restaurantId} limit 1
         `;
@@ -784,7 +958,7 @@ export const submitForReview = createServerFn({ method: "POST" })
                 address_line = ${outletAddress},
                 lat = coalesce(${outletLat}, lat),
                 lng = coalesce(${outletLng}, lng),
-                zone_id = coalesce(zone_id, 'zone-default'),
+                zone_id = coalesce(nullif(zone_id, ''), ${outletZone}),
                 area = coalesce(area, ''),
                 data_label = 'REAL'
             where restaurant_id = ${ctx.restaurantId}
@@ -794,11 +968,65 @@ export const submitForReview = createServerFn({ method: "POST" })
           const outletId = newId("out");
           await sql`
             insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active, data_label)
-            values (${outletId}, ${ctx.restaurantId}, ${outletName}, ${outletAddress}, '', ${outletLat}, ${outletLng}, 'zone-default', false, 'REAL')
+            values (${outletId}, ${ctx.restaurantId}, ${outletName}, ${outletAddress}, '', ${outletLat}, ${outletLng}, ${outletZone}, false, 'REAL')
           `;
         }
       } catch (outletErr) {
         console.warn("[submitForReview] Non-fatal outlet sync error:", outletErr);
+      }
+
+      let finalStatus: "UNDER_REVIEW" | "VERIFIED" = "UNDER_REVIEW";
+      try {
+        const hdUrl = process.env.HDMASTER_URL?.trim();
+        const serviceToken = process.env.ORDERKING_SERVICE_TOKEN?.trim();
+        if (hdUrl && serviceToken) {
+          const controller = new AbortController();
+          const tId = setTimeout(() => controller.abort(), 5000);
+          const reviewRes = await fetch(`${hdUrl.replace(/\/+$/, "")}/v1/admin/onboarding/auto-review`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${serviceToken}`,
+            },
+            body: JSON.stringify({
+              restaurantId: ctx.restaurantId,
+              fssaiNumber: rest.fssai_number,
+              pan: rest.pan,
+              bankIfsc: rest.bank_ifsc,
+            }),
+            signal: controller.signal,
+          }).catch(() => null);
+          clearTimeout(tId);
+          if (reviewRes && reviewRes.ok) {
+            const reviewJson = (await reviewRes.json().catch(() => ({}))) as any;
+            if (
+              reviewJson.verificationStatus === "VERIFIED" ||
+              reviewJson.status === "VERIFIED" ||
+              reviewJson.status === "APPROVED" ||
+              reviewJson.active === true
+            ) {
+              await sql`
+                update restaurants
+                set verification_status = 'VERIFIED',
+                    status = 'ACTIVE',
+                    active = true,
+                    updated_at = now()
+                where id = ${ctx.restaurantId}
+              `;
+              try {
+                await sql`
+                  update restaurant_outlets
+                  set active = true,
+                      data_label = 'REAL'
+                  where restaurant_id = ${ctx.restaurantId}
+                `;
+              } catch {}
+              finalStatus = "VERIFIED";
+            }
+          }
+        }
+      } catch (autoReviewErr) {
+        console.warn("[submitForReview] Non-fatal auto-review check error:", autoReviewErr);
       }
 
       await writeAudit(sql, {
@@ -807,9 +1035,9 @@ export const submitForReview = createServerFn({ method: "POST" })
         action: "submit_for_review",
         entityType: "restaurant",
         entityId: ctx.restaurantId,
-        detail: "Submitted for Umar OS approval with validated FSSAI & PAN",
+        detail: `Submitted for Umar OS approval with validated FSSAI & PAN. Outcome: ${finalStatus}`,
       });
-      return { ok: true as const, verificationStatus: "UNDER_REVIEW" as const };
+      return { ok: true as const, verificationStatus: finalStatus };
     });
   });
 

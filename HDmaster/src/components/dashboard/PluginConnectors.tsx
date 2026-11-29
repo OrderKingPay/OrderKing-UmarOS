@@ -1839,7 +1839,7 @@ export function PluginConnectors({ forcedTab }: { forcedTab?: ConnectorTab }) {
                         antigravity: { ...p.antigravity, workspacePath: e.target.value },
                       }))
                     }
-                    placeholder="C:\\Users\\hasan\\OrderKing"
+                    placeholder="C:\\OrderKing"
                     className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs font-mono"
                   />
                 </div>

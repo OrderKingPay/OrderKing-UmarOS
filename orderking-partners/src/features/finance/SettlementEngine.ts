@@ -326,7 +326,7 @@ export class SettlementEngine {
       invoiceNumber,
       platformGstin: this.PLATFORM_GSTIN,
       platformTradeName: "Orderkingpay",
-      platformAddress: "Hailakandi / Karimganj, Assam - 788710",
+      platformAddress: "Orderkingpay, Assam - 788710",
       merchantGstin: merchantInfo.merchantGstin,
       merchantLegalName: merchantInfo.merchantLegalName,
       merchantPan: merchantInfo.merchantPan,

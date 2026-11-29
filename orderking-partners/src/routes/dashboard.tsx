@@ -201,6 +201,19 @@ function DashboardPage() {
         {/* Food Safety Regulatory Compliance Banner */}
         <FssaiExpiryBanner fssaiNumber={d?.fssaiNumber} />
 
+        {/* Verification Status Banner */}
+        {d?.verificationStatus === "UNDER_REVIEW" && (
+          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 flex items-start gap-3.5 shadow-xs">
+            <Clock className="size-5 text-amber-600 mt-0.5 shrink-0" />
+            <div className="space-y-1">
+              <h4 className="text-sm font-bold text-amber-900">Restaurant Onboarding Under Review</h4>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Your restaurant details, FSSAI certificate, and bank payout account have been submitted to our merchant verification team. Your kitchen will be activated automatically once documents are approved.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Outlet Live Status & Kitchen Rush Controls */}
         <Card className="border-gray-200 bg-white p-6 rounded-3xl shadow-xs space-y-4 text-gray-900">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 pb-4">

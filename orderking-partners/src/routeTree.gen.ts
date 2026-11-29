@@ -24,11 +24,13 @@ import { Route as MoreRouteImport } from './routes/more'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PromotionsRouteImport } from './routes/promotions'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SettlementsRouteImport } from './routes/settlements'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1CatalogRouteImport } from './routes/api/v1/catalog'
 
@@ -107,6 +109,11 @@ const OrdersRoute = OrdersRouteImport.update({
   path: '/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PromotionsRoute = PromotionsRouteImport.update({
   id: '/promotions',
   path: '/promotions',
@@ -130,6 +137,11 @@ const SettlementsRoute = SettlementsRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -159,11 +171,13 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/orders': typeof OrdersRoute
+  '/privacy': typeof PrivacyRoute
   '/promotions': typeof PromotionsRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/settlements': typeof SettlementsRoute
   '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/catalog': typeof ApiV1CatalogRoute
 }
@@ -183,11 +197,13 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/orders': typeof OrdersRoute
+  '/privacy': typeof PrivacyRoute
   '/promotions': typeof PromotionsRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/settlements': typeof SettlementsRoute
   '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/catalog': typeof ApiV1CatalogRoute
 }
@@ -208,11 +224,13 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/orders': typeof OrdersRoute
+  '/privacy': typeof PrivacyRoute
   '/promotions': typeof PromotionsRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/settlements': typeof SettlementsRoute
   '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/catalog': typeof ApiV1CatalogRoute
 }
@@ -234,11 +252,13 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/orders'
+    | '/privacy'
     | '/promotions'
     | '/reviews'
     | '/settings'
     | '/settlements'
     | '/support'
+    | '/terms'
     | '/api/auth/$'
     | '/api/v1/catalog'
   fileRoutesByTo: FileRoutesByTo
@@ -258,11 +278,13 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/orders'
+    | '/privacy'
     | '/promotions'
     | '/reviews'
     | '/settings'
     | '/settlements'
     | '/support'
+    | '/terms'
     | '/api/auth/$'
     | '/api/v1/catalog'
   id:
@@ -282,11 +304,13 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/onboarding'
     | '/orders'
+    | '/privacy'
     | '/promotions'
     | '/reviews'
     | '/settings'
     | '/settlements'
     | '/support'
+    | '/terms'
     | '/api/auth/$'
     | '/api/v1/catalog'
   fileRoutesById: FileRoutesById
@@ -307,11 +331,13 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
   OrdersRoute: typeof OrdersRoute
+  PrivacyRoute: typeof PrivacyRoute
   PromotionsRoute: typeof PromotionsRoute
   ReviewsRoute: typeof ReviewsRoute
   SettingsRoute: typeof SettingsRoute
   SettlementsRoute: typeof SettlementsRoute
   SupportRoute: typeof SupportRoute
+  TermsRoute: typeof TermsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1CatalogRoute: typeof ApiV1CatalogRoute
 }
@@ -423,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/promotions': {
       id: '/promotions'
       path: '/promotions'
@@ -458,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -491,11 +531,13 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
   OrdersRoute: OrdersRoute,
+  PrivacyRoute: PrivacyRoute,
   PromotionsRoute: PromotionsRoute,
   ReviewsRoute: ReviewsRoute,
   SettingsRoute: SettingsRoute,
   SettlementsRoute: SettlementsRoute,
   SupportRoute: SupportRoute,
+  TermsRoute: TermsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1CatalogRoute: ApiV1CatalogRoute,
 }

@@ -6,7 +6,7 @@ import type { Delivery } from "../lib/rider/types.ts";
 describe("King AI Fleet Assistant & Autonomous Dispute Resolution Engine", () => {
   let store: MemoryStore;
   let engine: RiderEngine;
-  const testUserId = "user-hasan-ai-test";
+  const testUserId = "user-rider-ai-test";
   let riderId: string;
 
   async function seedDelivery(id: string, orderCode: string, overrides: Partial<Delivery> = {}) {
@@ -70,8 +70,8 @@ describe("King AI Fleet Assistant & Autonomous Dispute Resolution Engine", () =>
 
     const rider = await engine.ensureRider({
       id: testUserId,
-      name: "Hasan Mohammed Habibullah",
-      email: "9395065587@rider.orderkingpay.com",
+      name: "Verified Delivery Partner",
+      email: "rider_test@rider.orderkingpay.com",
     });
     riderId = rider.id;
     await engine.systemSetKyc("ADMIN", testUserId, "VERIFIED");
@@ -79,7 +79,7 @@ describe("King AI Fleet Assistant & Autonomous Dispute Resolution Engine", () =>
   });
 
   it("creates high-priority support ticket when rider reports a restaurant delay/issue", async () => {
-    await seedDelivery("del_active_101", "OK-5587");
+    await seedDelivery("del_active_101", "OK-1001");
 
     const ticket = await engine.createTicket(
       testUserId,

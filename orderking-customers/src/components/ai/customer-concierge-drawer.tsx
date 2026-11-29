@@ -1996,7 +1996,7 @@ export function CustomerConciergeDrawer({
 
                       {/* 1-Tap Launch Button */}
                       <a
-                        href={`upi://pay?pa=9395065587@ybl&pn=OrderKingPay&am=${kingpayAmountRupees}&cu=INR&tn=OrderKingSupport`}
+                        href={`upi://pay?pa=orderking@ybl&pn=OrderKingPay&am=${kingpayAmountRupees}&cu=INR&tn=OrderKingSupport`}
                         onClick={() => {
                           toast.success(`Launching UPI app for ₹${kingpayAmountRupees}...`);
                         }}

@@ -114,7 +114,7 @@ describe("Luxury Voice Concierge & Action Pop-Up UI Audit Suite (783ded97)", () 
     it("renders the 1-tap direct UPI launch modal & BharatQR scanner in KINGPAY_POPUP", () => {
       expect(drawerSource).toContain("Direct 1-Tap UPI");
       expect(drawerSource).toContain("Scan BharatQR");
-      expect(drawerSource).toContain("upi://pay?pa=9395065587@ybl");
+      expect(drawerSource).toContain("upi://pay?pa=orderking@ybl");
       expect(drawerSource).toContain("orderking@ybl");
       expect(drawerSource).toContain("kingpayAmountRupees");
       expect(drawerSource).toContain("Launch UPI (PhonePe / GPay / Paytm)");
