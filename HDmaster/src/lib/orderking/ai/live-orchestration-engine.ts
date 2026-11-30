@@ -1,6 +1,7 @@
 // Live Multi-Model Orchestration Engine (HDmaster Core OS)
 // Concurrently coordinates frontier AI models, cross-validates outputs,
 // eliminates hallucinations, respects provider quotas/costs, and returns concise executive results.
+import crypto from "node:crypto";
 import { surgePricingEngine } from "../finance/surge-engine.ts";
 
 
@@ -311,7 +312,7 @@ export class LiveOrchestrationEngine {
       timeOfDayMultiplier?: number;
     };
   }): Promise<MultiModelConsensusResult> {
-    const consensusId = `cons-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const consensusId = `cons-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
     const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const systemPrompt = params.systemPrompt || "You are an autonomous executive business partner operating OrderKing with maximum lawful automation and zero fabrication.";
 
@@ -417,8 +418,11 @@ export class LiveOrchestrationEngine {
 - **Cost & Quota**: **₹${totalCost.toFixed(3)}** (~${totalTokens} tokens across models)
 - **Verdict**: Autonomous execution validated across ${validVerdicts.map((v) => v.providerName).join(", ")}.`;
 
-    const auditSignature = Math.random().toString(36).substring(2, 15)
-      .substring(0, 16)
+    const auditSignature = crypto
+      .createHmac("sha256", "consensus_key")
+      .update(`${consensusId}:${strongest.model}:${consensusAgreementScore}`)
+      .digest("hex")
+      .slice(0, 16)
       .toUpperCase();
 
     let surgeMultiplier = 1.0;

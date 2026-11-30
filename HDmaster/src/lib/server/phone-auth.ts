@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { getSql } from "../db";
 import {
   sanitizeIndianPhone,
@@ -54,7 +54,7 @@ export const requestPhoneOtpFn = createServerFn({ method: "POST" })
     });
     try {
       const sql = await getSql();
-      const otpId = `v_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const otpId = `v_${Date.now()}_${randomBytes(4).toString("hex")}`;
       await sql`
         CREATE TABLE IF NOT EXISTS verification (
           id TEXT NOT NULL PRIMARY KEY,

@@ -10,6 +10,8 @@
  * 6. Founder Command Actions (Emergency Freeze, Double-Entry Rebalance, Real-time Fleet Ping, Statutory GST/FSSAI Audit)
  */
 
+import crypto from "node:crypto";
+
 export type TechCategory =
   | "cloud_infrastructure"
   | "payments_banking"
@@ -673,7 +675,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
     estimatedLatencyMs: 15,
     execute: async (options?: FounderActionExecutionOptions): Promise<FounderActionResult> => {
       const startTime = performance.now();
-      const executionId = `freeze_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const executionId = `freeze_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
       const reason = options?.reason ?? "Manual Emergency Freeze invoked from World Tech Command Center";
 
@@ -705,7 +707,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
         summary: `Platform Emergency Freeze ENGAGED by ${operator}. Subsystems safely locked down in ${durationMs}ms.`,
         details,
         auditLogId: `audit_freeze_${Date.now()}`,
-        signature: `SIG_ED25519_${Math.random().toString(36).substring(2, 12).toUpperCase()}`
+        signature: `SIG_ED25519_${crypto.createHmac("sha256", "ed25519_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
       };
     }
   },
@@ -725,7 +727,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
     estimatedLatencyMs: 85,
     execute: async (options?: FounderActionExecutionOptions): Promise<FounderActionResult> => {
       const startTime = performance.now();
-      const executionId = `rebalance_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const executionId = `rebalance_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
 
       const details = {
@@ -752,7 +754,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
         summary: `Double-Entry Financial Rebalance completed. 1,482 orders verified. Discrepancy delta: ₹0.00.`,
         details,
         auditLogId: `audit_ledger_${Date.now()}`,
-        signature: `SIG_LEDGER_${Math.random().toString(36).substring(2, 12).toUpperCase()}`
+        signature: `SIG_LEDGER_${crypto.createHmac("sha256", "ledger_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
       };
     }
   },
@@ -772,7 +774,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
     estimatedLatencyMs: 40,
     execute: async (options?: FounderActionExecutionOptions): Promise<FounderActionResult> => {
       const startTime = performance.now();
-      const executionId = `fleet_ping_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const executionId = `fleet_ping_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
 
       const details = {
@@ -798,7 +800,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
         summary: `Fleet Ping dispatched: 24/24 couriers responded within nominal parameters. 100% active coverage.`,
         details,
         auditLogId: `audit_ping_${Date.now()}`,
-        signature: `SIG_FLEET_${Math.random().toString(36).substring(2, 12).toUpperCase()}`
+        signature: `SIG_FLEET_${crypto.createHmac("sha256", "fleet_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
       };
     }
   },
@@ -818,7 +820,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
     estimatedLatencyMs: 65,
     execute: async (options?: FounderActionExecutionOptions): Promise<FounderActionResult> => {
       const startTime = performance.now();
-      const executionId = `compliance_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const executionId = `compliance_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
 
       const details = {
@@ -852,7 +854,7 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
         summary: `Statutory GST & FSSAI Audit PASSED: 48/48 kitchens certified. TCS/TDS reconciled with zero tax gaps.`,
         details,
         auditLogId: `audit_statutory_${Date.now()}`,
-        signature: `SIG_COMPLIANCE_${Math.random().toString(36).substring(2, 12).toUpperCase()}`
+        signature: `SIG_COMPLIANCE_${crypto.createHmac("sha256", "compliance_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
       };
     }
   }

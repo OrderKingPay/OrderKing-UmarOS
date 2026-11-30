@@ -1,6 +1,7 @@
 // Umar OS Founder Privacy & Platform Identity Shield
 // Enforces 100% cryptographic masking: Zero founder personal identity
 // is ever visible to any customer, restaurant, rider, or public entity.
+import crypto from "node:crypto";
 
 export interface MaskedIdentityConfig {
   publicEntityName: string;
@@ -48,7 +49,7 @@ export class FounderPrivacyShield {
       issuerLegalName: DEFAULT_PUBLIC_IDENTITY.publicLegalEntity,
       issuerEmail: DEFAULT_PUBLIC_IDENTITY.publicSupportEmail,
       founderIdentityProtected: true,
-      sovereignAuditSignature: `SHIELD-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+      sovereignAuditSignature: `SHIELD-${crypto.createHash("sha256").update(JSON.stringify(invoice)).digest("hex").slice(0, 10).toUpperCase()}`,
     };
   }
 

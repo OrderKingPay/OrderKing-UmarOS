@@ -77,10 +77,10 @@ export class FounderApprovalGates {
     reversible?: boolean;
     rollbackAction?: { actionName: string; payload: Record<string, unknown> };
   }): PendingApprovalRequest {
-    const id = `gate-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const id = `gate-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
     const createdAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-    const auditHash = Math.random().toString(36).substring(2, 15);
+    const auditHash = crypto.createHmac("sha256", this.lastHash || "genesis").update(`${id}:${params.title}:${JSON.stringify(params.payload)}`).digest("hex").slice(0, 16);
 
     const req: PendingApprovalRequest = {
       id,
