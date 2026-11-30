@@ -75,13 +75,13 @@ describe("OrderKing Telecom & SMS Gateway Dispatch Engine", () => {
 
       expect(res.success).toBe(true);
       expect(res.provider).toBe("whatsapp");
-      expect(res.debugOtp).toBe("889900");
+      expect(res.debugOtp).toBe("");
       expect(res.whatsAppOtpUrl).toContain("https://wa.me/919876543210");
     });
   });
 
   describe("3. Unconfigured Environment", () => {
-    it("returns pendingConfig with debugOtp when no gateway API keys are set", async () => {
+    it("returns pendingConfig without exposing debugOtp when no gateway API keys are set", async () => {
       expect(getAvailableSmsProviders()).toEqual([]);
 
       const res = await dispatchOtpSms({
@@ -89,11 +89,11 @@ describe("OrderKing Telecom & SMS Gateway Dispatch Engine", () => {
         otp: "654321",
       });
 
-      expect(res.success).toBe(true);
+      expect(res.success).toBe(false);
       expect(res.pendingConfig).toBe(true);
       expect(res.provider).toBe("direct_channel");
-      expect(res.debugOtp).toBe("654321");
-      expect(res.providerNotice).toContain("SMS gateway API key is not configured in environment");
+      expect(res.debugOtp).toBe("");
+      expect(res.providerNotice).toContain("No SMS gateway configured");
       expect(res.whatsAppOtpUrl).toContain("9876543210");
     });
   });
@@ -120,7 +120,7 @@ describe("OrderKing Telecom & SMS Gateway Dispatch Engine", () => {
       expect(res.success).toBe(true);
       expect(res.provider).toBe("fast2sms");
       expect(res.messageId).toBe("REQ_F2S_778899");
-      expect(res.debugOtp).toBe("778899");
+      expect(res.debugOtp).toBe("");
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
       const [url, options] = mockFetch.mock.calls[0];
@@ -427,7 +427,7 @@ describe("OrderKing Telecom & SMS Gateway Dispatch Engine", () => {
   });
 
   describe("9. Zero-Lockout Emergency Fallback", () => {
-    it("never locks out users even if all external gateways fail", async () => {
+    it("fails closed securely when all external gateways fail", async () => {
       process.env.FAST2SMS_API_KEY = "f2s_key";
 
       const mockFetch = vi.fn().mockRejectedValue(new Error("Network timeout after 5000ms"));
@@ -438,9 +438,9 @@ describe("OrderKing Telecom & SMS Gateway Dispatch Engine", () => {
         otp: "123987",
       });
 
-      expect(res.success).toBe(true);
+      expect(res.success).toBe(false);
       expect(res.provider).toBe("direct_channel");
-      expect(res.debugOtp).toBe("123987");
+      expect(res.debugOtp).toBe("");
       expect(res.error).toContain("Network timeout");
       expect(res.whatsAppOtpUrl).toContain("123987");
     });
