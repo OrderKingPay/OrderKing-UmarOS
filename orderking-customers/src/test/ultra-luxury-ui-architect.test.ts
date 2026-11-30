@@ -12,6 +12,8 @@ import {
   buildMotorInsuranceAffiliateUrl,
   checkVehicleExpiryAlert,
 } from "@/components/fintech/supreme-kingpay-experience";
+import { DEFAULT_CONFIG } from "@/lib/config/defaults";
+import { loadConfig } from "@/lib/server/load-config";
 
 const readFile = (relativePath: string) => {
   const fullPath = resolve(__dirname, relativePath);
@@ -288,6 +290,58 @@ describe("Ultra-Luxury UI Architect Audit Suite (783ded97)", () => {
       expect(bottomNavCode).toContain("min-w-0");
       expect(kingpayExperienceCode).toContain("truncate");
       expect(kingpayExperienceCode).toContain("min-w-0");
+    });
+  });
+
+  /* =====================================================================
+     6. PUBLIC ROOT SSR CONFIG & /about PRIVACY AUDIT
+     ===================================================================== */
+  describe("6. Public Root SSR Config & /about Privacy Audit", () => {
+    it("excludes founder street address, public GSTIN, and PENDING from DEFAULT_CONFIG and loadConfig()", async () => {
+      const serializedDefault = JSON.stringify(DEFAULT_CONFIG);
+      const loadedConfig = await loadConfig();
+      const serializedLoaded = JSON.stringify(loadedConfig);
+
+      for (const payload of [serializedDefault, serializedLoaded]) {
+        expect(payload).not.toContain("18AFXPH9838M1Z9");
+        expect(payload).not.toContain("Main Road");
+        expect(payload).not.toContain("788710");
+        expect(payload).not.toContain("PENDING");
+      }
+
+      expect(DEFAULT_CONFIG.invoice.companyName).toBe("Orderkingpay");
+      expect(DEFAULT_CONFIG.invoice.address).toBe("");
+      expect(DEFAULT_CONFIG.invoice.gstin).toBe("");
+      expect(DEFAULT_CONFIG.invoice.fssai).toBe("");
+      expect(DEFAULT_CONFIG.invoice.supportContact).toBe("support@orderkingpay.com");
+      expect(DEFAULT_CONFIG.invoice.legalFooter).toBe("Orderkingpay. Issued in accordance with CGST/SGST Act.");
+    });
+
+    it("guards /about route against rendering empty GSTIN or PENDING FSSAI", () => {
+      const aboutCode = readFile("../routes/about.tsx");
+      expect(aboutCode).toContain("hasGstin");
+      expect(aboutCode).toContain("hasFssai");
+      expect(aboutCode).toContain('{hasGstin ? (');
+      expect(aboutCode).toContain('{hasFssai ? (');
+      expect(aboutCode).not.toContain("18AFXPH9838M1Z9");
+      expect(aboutCode).not.toContain("Main Road");
+    });
+
+    it("retains formal statutory GSTIN on Tax Invoice modal, travel dispatch API, and /legal/* routes", () => {
+      const eticketCode = readFile("../components/fintech/sovereign-eticket-modal.tsx");
+      const bookingConfirmedCode = readFile("../routes/api/travel/booking-confirmed.ts");
+      const privacyCode = readFile("../routes/legal/privacy.tsx");
+      const termsCode = readFile("../routes/legal/terms.tsx");
+      const refundsCode = readFile("../routes/legal/refunds.tsx");
+
+      expect(eticketCode).toContain("GSTIN: 18AFXPH9838M1Z9");
+      expect(bookingConfirmedCode).toContain('gstin: "18AFXPH9838M1Z9"');
+      expect(privacyCode).toContain("18AFXPH9838M1Z9");
+      expect(termsCode).toContain("18AFXPH9838M1Z9");
+      expect(refundsCode).toContain("18AFXPH9838M1Z9");
+      expect(privacyCode).not.toContain("Main Road");
+      expect(termsCode).not.toContain("Main Road");
+      expect(refundsCode).not.toContain("Main Road");
     });
   });
 });

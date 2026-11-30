@@ -1209,8 +1209,10 @@ export async function handleVerifyPartnerOtp(data: {
       SELECT id FROM restaurants
       WHERE owner_user_id = ${'prt_' + cleanPhone}
          OR owner_user_id = ${cleanPhone}
+         OR (owner_user_id = ${matchedUserId ?? ''} AND ${Boolean(matchedUserId)})
          OR phone = ${cleanPhone}
          OR phone = ${'+91' + cleanPhone}
+         OR right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 10) = ${cleanPhone.slice(-10)}
       LIMIT 1
     `;
     if (restRows && restRows.length > 0) {

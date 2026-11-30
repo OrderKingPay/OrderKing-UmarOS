@@ -7,7 +7,10 @@ export const Route = createFileRoute("/about")({ component: AboutPage });
 
 function AboutPage() {
   const { brand, invoice } = useBrand();
-  const hasFssai = Boolean(invoice.fssai && invoice.fssai !== "PENDING");
+  const gstin = invoice.gstin?.trim() ?? "";
+  const fssai = invoice.fssai?.trim() ?? "";
+  const hasGstin = Boolean(gstin && gstin !== "PENDING");
+  const hasFssai = Boolean(fssai && fssai !== "PENDING");
 
   return (
     <CustomerShell>
@@ -43,10 +46,20 @@ function AboutPage() {
         <div className="rounded-2xl border border-border/80 bg-surface-2/40 p-4 space-y-1.5 text-xs">
           <h3 className="font-semibold text-fg">Business &amp; Regulatory Details</h3>
           <p className="text-muted leading-relaxed">
-            Operating under {invoice.companyName} · GSTIN: <span className="font-mono">{invoice.gstin}</span>
+            Operating under {invoice.companyName || "Orderkingpay"}
+            {hasGstin ? (
+              <>
+                {" "}· GSTIN: <span className="font-mono">{gstin}</span>
+              </>
+            ) : null}
             {hasFssai ? (
               <>
-                {" "}· FSSAI License: <span className="font-mono">{invoice.fssai}</span>
+                {" "}· FSSAI License: <span className="font-mono">{fssai}</span>
+              </>
+            ) : null}
+            {!hasGstin && invoice.supportContact ? (
+              <>
+                {" "}· Support: <span className="font-mono">{invoice.supportContact}</span>
               </>
             ) : null}
           </p>

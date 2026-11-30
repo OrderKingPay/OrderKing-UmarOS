@@ -575,7 +575,7 @@ export async function dispatchOtpSms(
       success: true,
       provider: "whatsapp",
       messageId: waMessageId,
-      debugOtp: otp,
+      debugOtp: "",
       providerNotice: waNotice,
       whatsAppOtpUrl,
       deliveryLatencyMs: Date.now() - startTime,
@@ -586,19 +586,16 @@ export async function dispatchOtpSms(
 
   // No active API key found in environment
   if (availableProviders.length === 0) {
-    const notice = "SMS gateway API key is not configured in environment. Direct OTP verification active.";
-    console.warn(
-      `[SMS Gateway] ${notice} (Recipient: +91-${cleanPhone}, OTP: [${otp}])`,
-    );
-
+    console.error(`[SMS Gateway] No SMS provider configured. OTP not delivered to +91-${cleanPhone}.`);
     return {
-      success: true,
+      success: false,
       provider: "direct_channel",
       pendingConfig: true,
-      providerNotice: notice,
-      debugOtp: otp,
+      providerNotice: "No SMS gateway configured. OTP not delivered.",
+      debugOtp: "",
       whatsAppOtpUrl,
-      messageId: `DIRECT-${Date.now()}`,
+      messageId: "",
+      error: "No SMS gateway configured.",
       deliveryLatencyMs: Date.now() - startTime,
     };
   }
@@ -647,7 +644,7 @@ export async function dispatchOtpSms(
         success: true,
         provider,
         messageId: result.messageId,
-        debugOtp: otp,
+        debugOtp: "",
         whatsAppOtpUrl,
         deliveryLatencyMs: latency,
       };
@@ -660,19 +657,16 @@ export async function dispatchOtpSms(
     }
   }
 
-  // All configured providers encountered an error (e.g. rate limit / network issue)
-  // Ensure the rider is NEVER locked out by providing resilient fallback
+  // All configured providers failed
   const combinedError = errors.join(" | ");
-  console.warn(
-    `[SMS Gateway] All configured gateways failed (${combinedError}). Falling back to debug verification to prevent lockout.`,
-  );
+  console.error(`[SMS Gateway] All providers failed for +91-${cleanPhone}: ${combinedError}`);
 
   return {
-    success: true,
+    success: false,
     provider: "direct_channel",
     pendingConfig: false,
-    providerNotice: `Gateway delivery issue (${errors[0] || "Network timeout"}). Emergency fallback OTP active.`,
-    debugOtp: otp,
+    providerNotice: "SMS delivery failed. Please try again.",
+    debugOtp: "",
     whatsAppOtpUrl,
     error: combinedError,
     deliveryLatencyMs: Date.now() - startTime,
@@ -954,9 +948,9 @@ export async function dispatchBookingConfirmationTelecom(
     }
   }
 
-  // STEP 3: Resilient fail-closed zero-lockout audit
+  // STEP 3: All SMS channels failed — log for audit
   const fallbackNotice =
-    "Telecom API credentials unconfigured in environment. Booking confirmation logged to audit trail.";
+    "Telecom API credentials unconfigured. Booking confirmation logged.";
   console.log(
     `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone}, Voucher: ${pdfVoucherUrl})`,
   );
