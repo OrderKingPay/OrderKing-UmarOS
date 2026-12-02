@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
+import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "../db";
 import { newId, publicOrderCode } from "../ids";
 import {
@@ -112,8 +113,10 @@ export const prepareParcelRazorpayOrder = createServerFn({ method: "POST" })
  * Core handler to submit a point-to-point parcel/courier order directly into PostgreSQL orders table.
  */
 export async function submitParcelOrderHandler({
+  context,
   data,
 }: {
+  context?: { userId?: string };
   data: ParcelOrderSubmission;
 }): Promise<ParcelOrderResult> {
   // 1. Validate pickup & drop inputs
@@ -183,25 +186,20 @@ export async function submitParcelOrderHandler({
   }
 
   console.log("[submitParcelOrderHandler] Step 4 - resolving user");
-  // 4. Resolve authenticated user or fallback guest identity
-  let userId = `usr_guest_${cleanSenderPhone.slice(-10)}`;
-  try {
+  let userId = context?.userId;
+  if (!userId) {
     const { getRequest } = await import("@tanstack/react-start/server");
     const req = getRequest();
-    if (req && typeof window === "undefined") {
-      try {
-        const verifyServer = "../auth/verify.server";
-        const { getSessionUser } = await import(/* @vite-ignore */ verifyServer);
-        const sessionUser = await getSessionUser();
-        if (sessionUser?.id) {
-          userId = sessionUser.id;
-        }
-      } catch {
-        // Fallback to guest id
-      }
+    if (!req) {
+      throw new Error("Unauthorized: missing request context.");
     }
-  } catch {
-    // Continue with guest user id
+    const verifyServer = "../auth/verify.server";
+    const { getSessionUser } = await import(/* @vite-ignore */ verifyServer);
+    const sessionUser = await getSessionUser();
+    if (!sessionUser?.id) {
+      throw new Error("Please sign in to place a parcel courier order.");
+    }
+    userId = sessionUser.id;
   }
 
   console.log("[submitParcelOrderHandler] Step 5 - getting sql & checking idempotency");
@@ -244,12 +242,27 @@ export async function submitParcelOrderHandler({
   console.log("[submitParcelOrderHandler] Step 6 - resolving zone");
   let zoneId = "del-cp";
   try {
-    const zoneRows = await sql<{ id: string }>`SELECT id FROM service_zones WHERE active = true LIMIT 1`;
-    if (zoneRows[0]?.id) {
-      zoneId = zoneRows[0].id;
+    const zoneRows = await sql<{ id: string; center_lat: number; center_lng: number }>`
+      SELECT id, center_lat, center_lng
+      FROM service_zones
+      WHERE active = true
+        AND (center_lat <> 0 OR center_lng <> 0)
+        AND name NOT ILIKE 'Test%'
+    `;
+    if (zoneRows.length > 0) {
+      const pLat = data.pickup.lat || 28.6315;
+      const pLng = data.pickup.lng || 77.2167;
+      const nearest = [...zoneRows].sort((a, b) => {
+        const da = Math.hypot(Number(a.center_lat) - pLat, Number(a.center_lng) - pLng);
+        const db = Math.hypot(Number(b.center_lat) - pLat, Number(b.center_lng) - pLng);
+        return da - db;
+      })[0];
+      if (nearest?.id) {
+        zoneId = nearest.id;
+      }
     }
   } catch {
-    zoneId = "zne_1";
+    zoneId = "del-cp";
   }
 
   console.log("[submitParcelOrderHandler] Step 7 - starting transaction");
@@ -374,5 +387,6 @@ export async function submitParcelOrderHandler({
 }
 
 export const submitParcelOrder = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((data: ParcelOrderSubmission) => data)
   .handler(submitParcelOrderHandler);

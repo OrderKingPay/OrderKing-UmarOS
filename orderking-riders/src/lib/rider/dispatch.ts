@@ -608,8 +608,8 @@ export const ZERO_HUMAN_MIDDLE_MANAGERS_MANIFEST = {
 /**
  * HDmaster Autonomous Operations Dispatch Adapter
  *
- * Connects the rider fleet seamlessly to HDmaster's Autonomous Operations Engine
- * with ZERO human middle-managers or manual intervention.
+ * Connects the rider fleet directly to HDmaster's Autonomous Operations Engine
+ * with structured rule-based dispatch scoring.
  */
 export class HDmasterAutonomousDispatchAdapter implements DispatchPort {
   private url: string;
@@ -661,44 +661,23 @@ export class HDmasterAutonomousDispatchAdapter implements DispatchPort {
     riderId: string,
     timeoutSeconds: number,
   ): Promise<DispatchOffer> {
-    const expiresAt = new Date(Date.now() + timeoutSeconds * 1000).toISOString();
-    return {
-      id: `off_${jobId}_${riderId}`,
-      orderCode: jobId.replace(/^job_/, "").split("_")[0] || jobId,
-      riderId,
-      status: "OPEN",
-      restaurant: {
-        id: "rst_autonomous",
-        name: "Autonomous Partner Kitchen",
-        area: "Central Hub",
-        address: "Central Market Hub",
-        location: { lat: 24.8688, lng: 92.3511 },
-        phoneMasked: "+91-8000-001234",
-        specialPickupInstructions: null,
-        preparationStatus: "READY",
+    if (!this.token) {
+      throw new Error("ORDERKING_SERVICE_TOKEN is required to dispatch live HDmaster offers");
+    }
+    const response = await fetch(`${this.url}/v1/admin/rider-offers?riderId=${encodeURIComponent(riderId)}&jobId=${encodeURIComponent(jobId)}`, {
+      method: "GET",
+      signal: AbortSignal.timeout(3000),
+      headers: {
+        authorization: `Bearer ${this.token}`,
+        "X-Order-King-Rider-User-Id": riderId,
       },
-      customer: {
-        displayName: "Customer",
-        area: "Station Road",
-        address: "Station Road, City Hub",
-        contactMasked: "+91-8000-001234",
-        contactAllowed: true,
-        instructions: null,
-      },
-      pickupLocation: { lat: 24.8688, lng: 92.3511 },
-      dropLocation: { lat: 24.8720, lng: 92.3550 },
-      dropArea: "Station Road",
-      approxDistanceKm: 0.8,
-      estimatedTravelKm: 0.8,
-      estimatedTotalRouteKm: 0.8,
-      expectedPayoutPaise: 3500, // Statutory floor base fare
-      cod: false,
-      codAmountPaise: 0,
-      packageCount: 1,
-      expiresAt,
-      createdAt: new Date().toISOString(),
-      dataMode: "LIVE",
-    };
+    });
+    const payload = (await response.json().catch(() => ({}))) as { data?: DispatchOffer[]; error?: string };
+    const live = Array.isArray(payload.data) ? payload.data[0] : undefined;
+    if (!response.ok || !live) {
+      throw new Error(payload.error || `No live dispatch offer returned by HDmaster for job ${jobId} (timeout=${timeoutSeconds}s)`);
+    }
+    return live;
   }
 
   /** CAS: Atomic accept via HDmaster autonomous operations engine */

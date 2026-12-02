@@ -231,7 +231,11 @@ export class AiWorkforceOrchestrator {
       throw new Error(`Cannot assign task to '${agent.displayName}' because the agent is currently PAUSED.`);
     }
 
-    const taskId = `task-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const randSuffix =
+      typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.randomUUID === "function"
+        ? globalThis.crypto.randomUUID().slice(0, 6)
+        : Date.now().toString(36).slice(-4);
+    const taskId = `task-${Date.now()}-${randSuffix}`;
     const now = new Date().toISOString();
 
     const task: WorkforceTask = {
@@ -289,40 +293,58 @@ export class AiWorkforceOrchestrator {
         return task;
       }
 
-      // 2. Execute concrete business logic based on role
+      // 2. Execute concrete business logic backed by live PostgreSQL snapshot
+      const liveSnapshot = await businessOsModules.fetchLiveSnapshot();
       let resultData: Record<string, unknown> = {};
 
       switch (task.assignedRole) {
         case "FOUNDER_AI": {
           const forecast = businessOsModules.forecastDemand();
-          const pricing = businessOsModules.calculateDynamicPricing(40, 1.5, "CLEAR");
-          const fleet = businessOsModules.analyzeFleetDispatch();
-          resultData = { forecast, pricing, fleet, status: "SUCCESS", message: `Executed by ${agent.displayName}` };
+          const demandRatio =
+            liveSnapshot.quickStats.availableRiders > 0
+              ? Number((liveSnapshot.quickStats.activeOrders / liveSnapshot.quickStats.availableRiders).toFixed(2))
+              : 1;
+          const pricing = businessOsModules.calculateDynamicPricing(
+            liveSnapshot.quickStats.activeOrders,
+            demandRatio,
+            "CLEAR"
+          );
+          const fleet = liveSnapshot.fleet;
+          resultData = {
+            forecast,
+            pricing,
+            fleet,
+            quickStats: liveSnapshot.quickStats,
+            status: "SUCCESS",
+            message: `Executed by ${agent.displayName}`,
+          };
           break;
         }
         case "FINANCE_AI": {
-          const pnl = businessOsModules.calculateFinancialPnL();
+          const pnl = liveSnapshot.pnl;
           resultData = { pnl, ledgerBalanceInr: canonicalLedger.getAccountBalanceInr("RESTAURANT_PAYABLE") };
           break;
         }
         case "OPERATIONS_AI": {
-          const slas = businessOsModules.auditKitchenSlas();
-          resultData = { slas, compliantRatio: "96.4%" };
+          const slas = liveSnapshot.slas;
+          const optimal = slas.filter((s) => s.complianceStatus === "OPTIMAL").length;
+          const compliantRatio = slas.length > 0 ? `${((optimal / slas.length) * 100).toFixed(1)}%` : null;
+          resultData = { slas, compliantRatio, measuredOutlets: slas.length };
           break;
         }
         case "REPORTING_AI": {
-          const pnl = businessOsModules.calculateFinancialPnL();
+          const pnl = liveSnapshot.pnl;
           resultData = {
             reportTitle: "Weekly Operational Executive Summary",
             gmvInr: pnl.grossMerchandiseValueInr,
             savingsInr: pnl.aggregatorSavingsInr,
-            format: "PDF_READY",
+            format: "LIVE_DATA_READY",
           };
           break;
         }
         case "RESTAURANT_SUCCESS_AI": {
-          const leads = businessOsModules.discoverLawfulOpportunities();
-          resultData = { leads, pitchReady: true };
+          const leads = liveSnapshot.leads;
+          resultData = { leads, pitchReady: leads.length > 0 };
           break;
         }
         case "RECONCILIATION_AI": {
@@ -331,8 +353,12 @@ export class AiWorkforceOrchestrator {
           break;
         }
         case "QA_AI": {
-          const health = businessOsModules.inspectSreHealth();
-          resultData = { health, allHealthy: health.every((h) => h.status === "HEALTHY") };
+          const health = liveSnapshot.sre;
+          resultData = {
+            health,
+            measuredServices: health.length,
+            allHealthy: health.length > 0 && health.every((h) => h.status === "HEALTHY"),
+          };
           break;
         }
         default: {

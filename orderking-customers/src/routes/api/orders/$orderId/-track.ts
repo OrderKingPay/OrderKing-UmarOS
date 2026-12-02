@@ -16,11 +16,12 @@ export const APIRoute = createAPIFileRoute('/api/orders/$orderId/track')({
       const orderId = params.orderId;
       const sql = await getSql();
 
-      // Get order and verify ownership
-      const orders = await sql<{ status: string; rider_id: string | null; user_id: string }>`
-        SELECT status, rider_id, user_id
-        FROM orders
-        WHERE id = ${orderId}
+      // Get order and verify ownership (user_id, customer_ref, or customers.display_ref)
+      const orders = await sql<{ status: string; rider_id: string | null; user_id: string; customer_ref: string | null; customer_display_ref: string | null }>`
+        SELECT coalesce(o.status, o.state) as status, o.rider_id, o.user_id, o.customer_ref, c.display_ref as customer_display_ref
+        FROM orders o
+        LEFT JOIN customers c ON c.id = o.customer_id
+        WHERE o.id = ${orderId}
       `;
 
       if (orders.length === 0) {
@@ -31,7 +32,7 @@ export const APIRoute = createAPIFileRoute('/api/orders/$orderId/track')({
       }
 
       const order = orders[0];
-      if (order.user_id !== user.id) {
+      if (order.user_id !== user.id && order.customer_ref !== user.id && order.customer_display_ref !== user.id) {
         return new Response(JSON.stringify({ error: 'Forbidden' }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' },

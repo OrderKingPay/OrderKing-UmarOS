@@ -111,7 +111,7 @@ function RefundsPage() {
                   <tr>
                     <td className="p-2.5 font-medium text-white">KingPay Digital Wallet</td>
                     <td className="p-2.5">KingPay Wallet Ledger</td>
-                    <td className="p-2.5 font-mono text-emerald-400">Instant (Within 120 seconds)</td>
+                    <td className="p-2.5 font-mono text-emerald-400">Automated (Within 120 seconds)</td>
                   </tr>
                   <tr>
                     <td className="p-2.5 font-medium text-white">Direct NPCI UPI (orderking@ybl)</td>

@@ -1,5 +1,5 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState, redirect } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { AnimatePresence, motion } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/lib/auth/provider";
@@ -39,15 +39,26 @@ const queryClient = new QueryClient({
   },
 });
 
-const fetchSessionUser = createServerFn({ method: "GET" }).handler(async () => {
-  try {
-    const { getSessionUser } = await import("@/lib/auth/verify.server");
-    const u = await getSessionUser();
-    return u ? { id: u.id, email: u.email } : null;
-  } catch {
-    return null;
-  }
-});
+const optionalSessionMiddleware = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    const { getBearerToken } = await import("@/lib/auth/client");
+    return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
+  })
+  .server(async ({ next, context }) => {
+    return next({ context: { bearerToken: context?.bearerToken } });
+  });
+
+const fetchSessionUser = createServerFn({ method: "GET" })
+  .middleware([optionalSessionMiddleware])
+  .handler(async ({ context }) => {
+    try {
+      const { getSessionUser } = await import("@/lib/auth/verify.server");
+      const u = await getSessionUser(context.bearerToken);
+      return u ? { id: u.id, email: u.email } : null;
+    } catch {
+      return null;
+    }
+  });
 
 export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
@@ -70,23 +81,14 @@ export const Route = createRootRoute({
     }
 
     try {
-      let sessionUser = await fetchSessionUser();
-      if (!sessionUser && typeof window !== "undefined") {
-        try {
-          const { getPhoneSession } = await import("@/lib/auth/client");
-          const local = getPhoneSession();
-          if (local?.user?.id) {
-            sessionUser = { id: local.user.id, email: local.user.email };
-            try {
-              const cookieVal = encodeURIComponent(JSON.stringify(local.user));
-              const sec = window.location.protocol === "https:" ? "; Secure" : "";
-              document.cookie = `orderking_partner_session=${cookieVal}; path=/; max-age=2592000; SameSite=Lax${sec}`;
-            } catch {}
-          }
-        } catch {}
-      }
+      const sessionUser = await fetchSessionUser();
       if (!sessionUser) {
         if (typeof window !== "undefined") {
+          try {
+            const { setBearerToken, setPhoneSession } = await import("@/lib/auth/client");
+            setBearerToken(null);
+            setPhoneSession(null);
+          } catch {}
           throw redirect({ to: "/login" });
         }
         return { sessionUser: null };
@@ -129,6 +131,7 @@ import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
 
 function Root() {
   const location = useRouterState({ select: (s) => s.location.pathname });
+  const routeContext = Route.useRouteContext();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -139,16 +142,10 @@ function Root() {
       location === "/privacy" ||
       location === "/terms" ||
       location.startsWith("/api");
-    const hasStorage = Boolean(
-      window.localStorage.getItem("orderking.phone.session") ||
-      window.localStorage.getItem("orderking_phone_session") ||
-      window.localStorage.getItem("orderking_user")
-    );
-    const hasCookie = document.cookie.includes("orderking_partner_session");
-    if (!isPublic && !hasStorage && !hasCookie) {
+    if (!isPublic && !routeContext?.sessionUser?.id) {
       window.location.replace("/login");
     }
-  }, [location]);
+  }, [location, routeContext?.sessionUser?.id]);
   useEffect(() => {
     registerDefaultTransitionFn(transitionOrderViaHDmaster);
     flushQueue(transitionOrderViaHDmaster);

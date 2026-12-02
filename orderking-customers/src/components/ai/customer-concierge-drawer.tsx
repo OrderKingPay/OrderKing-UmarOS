@@ -177,20 +177,20 @@ export function resolveConciergeResponse(
     q.includes("কুপন") ||
     q.includes("ট্যাকা কম")
   ) {
-    let reply = "We offer direct authentic kitchen prices and 200 bps 24K gold rewards on all KingPay orders.";
+    let reply = "We charge direct kitchen menu prices with itemized statutory GST and delivery fees shown before checkout.";
     if (dialect.code === "hi") {
-      reply = "हम असली रेस्टोरेंट मेन्यू दरें और किंगपे पर 200 bps 24K डिजिटल गोल्ड रिवॉर्ड्स देते हैं।";
+      reply = "हम चेकआउट से पहले दिखाए गए वास्तविक रेस्टोरेंट मेन्यू मूल्य और स्पष्ट शुल्क ही लेते हैं।";
     } else if (dialect.code === "bn") {
-      reply = "আমরা সরাসরি আসল রেস্তোরাঁর মূল্যের সাথে কিংপেতে ২০০ bps ২৪K গোল্ড ক্যাশব্যাক রিওয়ার্ড দিই।";
+      reply = "আমরা চেকআউটের আগে দেখানো সরাসরি রেস্তোরাঁর মেনু মূল্য এবং স্পষ্ট ডেলিভারি ও জিএসটি চার্জ নিই।";
     } else if (dialect.code === "as") {
-      reply = "আমি প্ৰত্যক্ষ খাঁটি দাম আৰু কিংপেত ২০০ bps ২৪K সোণৰ পুৰস্কাৰ প্ৰদান কৰোঁ।";
+      reply = "আমি চেকআউটৰ আগতে দেখুওৱা প্ৰকৃত ৰেষ্টুৰেণ্ট মেনুৰ মূল্য আৰু স্পষ্ট মাচুলহে লওঁ।";
     }
     return {
       reply,
       action: {
         type: "NAVIGATE",
-        label: "View 200 bps Gold Rewards",
-        url: "/rewards",
+        label: "View Order History",
+        url: "/orders",
       },
     };
   }

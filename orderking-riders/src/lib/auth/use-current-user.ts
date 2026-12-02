@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { authClient, authEnabled, getPhoneSession } from "./client";
+import { authClient, authEnabled, getPhoneSession, setPhoneSession } from "./client";
 export type AppUser = {
   id: string;
   displayName: string | null;
@@ -33,33 +33,29 @@ export function useCurrentUserState(): CurrentUserState {
     };
   }, []);
   const { data, isPending } = authClient.useSession();
-  if (phoneSession?.user) {
-    const u = phoneSession.user;
-    return {
-      user: {
-        id: u.id,
-        displayName: u.name ?? ("OrderKing " + String(u.phone || "").slice(-4)),
-        primaryEmail: u.email ?? null,
-        profileImageUrl: u.image ?? null,
-        phone: u.phone ?? null,
-        role: u.role ?? "rider",
-        isDevFallback: false,
-      },
-      isPending: false,
-    };
-  }
+  useEffect(() => {
+    if (authEnabled && !isPending && !data?.user && phoneSession?.user) {
+      setPhoneSession(null);
+    }
+  }, [isPending, data?.user, phoneSession]);
+
   if (!authEnabled) return { user: DEV_USER, isPending: false };
-  const user = data?.user;
+  const user = data?.user as any;
+  if (!user) {
+    return { user: null, isPending };
+  }
+  const phone = user.phone ?? phoneSession?.user?.phone ?? null;
+  const role = user.role ?? phoneSession?.user?.role ?? "rider";
   return {
-    user: user
-      ? {
-          id: user.id,
-          displayName: user.name ?? null,
-          primaryEmail: user.email ?? null,
-          profileImageUrl: user.image ?? null,
-          isDevFallback: false,
-        }
-      : null,
+    user: {
+      id: user.id,
+      displayName: user.name ?? phoneSession?.user?.name ?? null,
+      primaryEmail: user.email ?? null,
+      profileImageUrl: user.image ?? null,
+      phone,
+      role,
+      isDevFallback: false,
+    },
     isPending,
   };
 }

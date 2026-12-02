@@ -69,15 +69,15 @@ export async function runAlgorithmicAutoDispatch(evaluationDate: Date = new Date
 
       if (unassignedOrders.length === 0) return;
 
-      // 2. Fetch all ACTIVE, ONLINE riders who are NOT heavily loaded
+      // 2. Fetch all ACTIVE / ONLINE riders who are NOT heavily loaded
       // (Capacity allows up to 2 batched orders max)
       const availableRiders = await tx<{ id: string, org_id: string, lat: number, lng: number, active_count: number }>`
-        SELECT r.id, r.org_id, r.lat, r.lng, 
-               (SELECT COUNT(*) FROM orders o WHERE o.rider_id = r.id AND o.status IN ('RIDER_ASSIGNED', 'OUT_FOR_DELIVERY')) as active_count
+        SELECT r.id, r.org_id, r.lat::float as lat, r.lng::float as lng, 
+               (SELECT COUNT(*) FROM orders o WHERE o.rider_id = r.id AND upper(coalesce(o.status, '')) IN ('RIDER_ASSIGNED', 'PICKED_UP', 'ON_THE_WAY', 'ARRIVING', 'OUT_FOR_DELIVERY'))::int as active_count
         FROM riders r
-        WHERE r.status = 'ACTIVE' 
-          AND r.online = 1
-          AND (SELECT COUNT(*) FROM orders o WHERE o.rider_id = r.id AND o.status IN ('RIDER_ASSIGNED', 'OUT_FOR_DELIVERY')) < 2
+        WHERE upper(coalesce(r.status, '')) IN ('ACTIVE', 'ONLINE')
+          AND (r.online = 1 OR r.is_online = true)
+          AND (SELECT COUNT(*) FROM orders o WHERE o.rider_id = r.id AND upper(coalesce(o.status, '')) IN ('RIDER_ASSIGNED', 'PICKED_UP', 'ON_THE_WAY', 'ARRIVING', 'OUT_FOR_DELIVERY')) < 2
       `;
 
       // 3. AI Dispatch Matching (Closest Proximity + Capacity)
@@ -132,9 +132,21 @@ export async function runAlgorithmicAutoDispatch(evaluationDate: Date = new Date
             UPDATE orders 
             SET rider_id = ${bestRiderId}, 
                 status = 'RIDER_ASSIGNED',
+                state = 'RIDER_ASSIGNED',
                 updated_at = NOW()
             WHERE id = ${order.id}
           `;
+
+          await tx`
+            INSERT INTO dispatch_assignments (
+              id, org_id, order_id, rider_id, score, distance_m, eta_seconds, status, offered_at, responded_at, distance_km
+            ) VALUES (
+              ${'da_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16)},
+              ${order.org_id}, ${order.id}, ${bestRiderId}, 100,
+              ${Math.round(bestDistance * 1000)}, ${etaMinutes * 60}, 'ACCEPTED', NOW(), NOW(), ${parseFloat(bestDistance.toFixed(2))}
+            )
+            ON CONFLICT DO NOTHING
+          `.catch(() => {});
 
           // Track the rider capacity locally in loop
           const riderRef = availableRiders.find(r => r.id === bestRiderId);
@@ -149,20 +161,28 @@ export async function runAlgorithmicAutoDispatch(evaluationDate: Date = new Date
 
           // Insert audit log
           await tx`
-            INSERT INTO order_events (id, org_id, order_id, from_status, to_status, action, note, created_at)
+            INSERT INTO order_events (id, org_id, order_id, restaurant_id, actor_role, actor, from_status, to_status, previous_state, new_state, action, note, reason, created_at, at)
             VALUES (
-              ${crypto.randomUUID()}, ${order.org_id}, ${order.id}, ${order.status}, 'RIDER_ASSIGNED', 'AUTO_DISPATCH', 
-              ${`AI assigned Rider ${bestRiderId} via Haversine Math. Dist: ${bestDistance.toFixed(2)}km, ETA: ${etaMinutes}m`}, NOW()
+              ${crypto.randomUUID()}, ${order.org_id}, ${order.id}, ${order.restaurant_id}, 'system', 'system', ${order.status}, 'RIDER_ASSIGNED', ${order.status}, 'RIDER_ASSIGNED', 'AUTO_DISPATCH', 
+              ${`AI assigned Rider ${bestRiderId} via Haversine Math. Dist: ${bestDistance.toFixed(2)}km, ETA: ${etaMinutes}m`},
+              ${`AI assigned Rider ${bestRiderId}`}, NOW(), NOW()
             )
           `;
         }
       }
     });
 
+    const remainingRows = await sql<{ cnt: number }>`
+      SELECT COUNT(*)::int AS cnt
+      FROM orders
+      WHERE status IN ('PREPARING', 'READY', 'placed', 'confirmed')
+        AND rider_id IS NULL
+    `;
+
     return {
       assignedOrders: matchedPairs.length,
       matchedPairs,
-      unassignedOrders: 0 // Simplification for return type
+      unassignedOrders: Number(remainingRows[0]?.cnt ?? 0),
     };
 
   } catch (error) {

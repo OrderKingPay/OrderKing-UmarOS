@@ -55,13 +55,13 @@ export async function auditZoneSupplyDemand(sql: Sql): Promise<ZoneHealthMetric[
     available_riders: string;
   }>`
     SELECT 
-      coalesce(r.zone_code, o.zone_code, 'ZONE_DEFAULT') as zone_code,
-      count(distinct o.id) filter (where o.status in ('placed', 'confirmed', 'preparing', 'ready_for_pickup', 'dispatched')) as active_orders,
-      count(distinct r.id) filter (where r.status = 'AVAILABLE') as available_riders
+      coalesce(r.zone_id, o.zone_id, z.id, 'ZONE_DEFAULT') as zone_code,
+      count(distinct o.id) filter (where upper(coalesce(o.status, o.state, '')) in ('PLACED', 'CONFIRMED', 'PREPARING', 'READY', 'RIDER_ASSIGNED', 'PICKED_UP')) as active_orders,
+      count(distinct r.id) filter (where upper(coalesce(r.status, '')) in ('AVAILABLE', 'ONLINE', 'ACTIVE')) as available_riders
     FROM zones z
-    LEFT JOIN orders o ON o.zone_code = z.code
-    LEFT JOIN riders r ON r.zone_code = z.code
-    GROUP BY coalesce(r.zone_code, o.zone_code, 'ZONE_DEFAULT');
+    LEFT JOIN orders o ON o.zone_id = z.id
+    LEFT JOIN riders r ON r.zone_id = z.id
+    GROUP BY coalesce(r.zone_id, o.zone_id, z.id, 'ZONE_DEFAULT');
   `;
 
   return rows.map((r) => {
@@ -198,12 +198,13 @@ export async function auditKitchenDelays(sql: Sql): Promise<KitchenSlaBreach[]> 
     SELECT 
       r.id,
       r.name,
-      r.avg_prep_minutes,
+      coalesce(r.prep_minutes, 20) as avg_prep_minutes,
       count(o.id) as delayed_orders
     FROM restaurants r
     JOIN orders o ON o.restaurant_id = r.id
-    WHERE o.status in ('preparing', 'confirmed') AND o.delay_minutes > 15
-    GROUP BY r.id, r.name, r.avg_prep_minutes
+    WHERE upper(coalesce(o.status, o.state, '')) in ('PREPARING', 'CONFIRMED', 'ACCEPTED')
+      AND EXTRACT(EPOCH FROM (NOW() - COALESCE(o.placed_at, o.created_at))) / 60.0 > COALESCE(o.prep_minutes, r.prep_minutes, 25)
+    GROUP BY r.id, r.name, r.prep_minutes
     HAVING count(o.id) >= 2;
   `;
 
@@ -225,7 +226,7 @@ export async function auditKitchenDelays(sql: Sql): Promise<KitchenSlaBreach[]> 
  * Runs every specialist audit and automatically records actionable alerts in the database.
  */
 export async function runAutonomousOpsCycle(sql: Sql, orgId: string): Promise<AutonomousOpsReport> {
-  const cycleId = `cycle_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const cycleId = `cycle_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`;
   const timestamp = new Date().toISOString();
 
   const [zones, finance, fraudAlerts, kitchenBreaches] = await Promise.all([

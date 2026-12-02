@@ -563,7 +563,7 @@ function SettingsPage() {
       });
       await fetchAllSettings();
       setConfirmResetAll(false);
-      setSavedBanner(`Reset [${target.toUpperCase()}] to institutional defaults.`);
+      setSavedBanner(`Reset [${target.toUpperCase()}] to factory defaults.`);
       setTimeout(() => setSavedBanner(null), 4000);
     } catch (e) {
       console.error("Failed to reset section:", e);
@@ -586,7 +586,7 @@ function SettingsPage() {
       if (lower.includes("reset")) {
         if (lower.includes("brand") || lower.includes("color") || lower.includes("theme")) {
           await handleSectionReset("brand");
-          setUmarLog("UMAR AI reset Brand, Colors & Typography to institutional defaults.");
+          setUmarLog("UMAR AI reset Brand, Colors & Typography to factory defaults.");
           setUmarPrompt("");
           return;
         }
@@ -604,7 +604,7 @@ function SettingsPage() {
         }
         if (lower.includes("all") || lower.includes("factory")) {
           await handleSectionReset("all");
-          setUmarLog("UMAR AI reset all platform settings to institutional defaults.");
+          setUmarLog("UMAR AI reset all platform settings to factory defaults.");
           setUmarPrompt("");
           return;
         }
@@ -2076,7 +2076,7 @@ function SettingsPage() {
                         5. Zero-Delivery Fallback &amp; Alternative Utilities
                       </h4>
                       <p className="text-xs text-slate-500">
-                        When food delivery is unavailable in a user's pin/zone, seamlessly present high-margin non-delivery utilities so the user extracts value and the founder captures revenue.
+                        When food delivery is unavailable in a user's pin/zone, automatically present high-margin non-delivery utilities so the user can complete bills or bookings reliably.
                       </p>
                     </div>
                     <span
@@ -3204,7 +3204,7 @@ function SettingsPage() {
                       Sub-Category 5A · Section-by-Section Safe Reset &amp; JSON Configuration Backup
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Restore individual governance modules to institutional defaults or export your complete settings JSON snapshot.
+                      Restore individual governance modules to factory defaults or export your complete settings JSON snapshot.
                     </p>
                   </div>
                   <button

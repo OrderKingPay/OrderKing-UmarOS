@@ -904,9 +904,9 @@ export function OrderKingSparkModal({
                         </div>
                         <div className="text-[10px] text-slate-300">{combo.description}</div>
                         <div className="flex items-center justify-between text-[10px] pt-1 text-slate-400">
-                          <span>Margin: {combo.merchantGrossMarginPercent}%</span>
+                          <span>{combo.includedItemNames.length} menu items</span>
                           <span className="text-emerald-400 font-bold">
-                            +{combo.projectedAovLiftPercent}% AOV Lift
+                            Save {combo.customerSavingsPercent}% off standalone total
                           </span>
                         </div>
                       </div>

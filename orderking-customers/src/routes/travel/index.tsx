@@ -649,7 +649,7 @@ export function TravelPage() {
               Flights, Trains, Hotels, Buses &amp; Holiday Tours
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-              Search and book domestic and international flights, IRCTC train tickets, luxury hotels, and holiday packages.
+              Search and book domestic and international flights, IRCTC train tickets, hotels, and holiday packages.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -1856,7 +1856,7 @@ export function TravelPage() {
                       <p className="text-xs font-black text-slate-900">
                         {hotelsSearched
                           ? `No live API hotel offers returned for ${hotelCity || "destination"}.`
-                          : "Search live stays above or open partner checkout for instant room inventory."}
+                          : "Search live stays above or open partner checkout for live room inventory."}
                       </p>
                       <p className="text-[11px] text-slate-600">
                         Compare verified room tariffs directly on Booking.com or request a concierge hotel booking quote.
@@ -2189,7 +2189,7 @@ export function TravelPage() {
                     {[
                       {
                         id: "pkg-dubai-5d",
-                        title: "Dubai 5D/4N Luxury Oasis Tour",
+                        title: "Dubai 5D/4N Oasis Tour",
                         destination: "Dubai & Abu Dhabi (UAE)",
                         duration: "4 Nights / 5 Days",
                         category: "International Leisure",
@@ -2224,7 +2224,7 @@ export function TravelPage() {
                         title: "Switzerland & Alps Alpine Dream",
                         destination: "Zurich, Lucerne & Interlaken",
                         duration: "5 Nights / 6 Days",
-                        category: "Europe Luxury",
+                        category: "Europe Escapes",
                         badgeColor: "bg-blue-600",
                         image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=600&auto=format&fit=crop&q=80",
                         inclusions: [
@@ -2261,7 +2261,7 @@ export function TravelPage() {
                         image: "https://images.unsplash.com/photo-1566837945700-30057527ade0?w=600&auto=format&fit=crop&q=80",
                         inclusions: [
                           "Return Flights to Srinagar (SXR)",
-                          "Luxury Dal Lake Houseboat Stay",
+                          "Dal Lake Houseboat Stay",
                           "Gulmarg Gondola Phase 1 & 2 Passes",
                           "Private Chauffeur AC Vehicle",
                         ],
@@ -2269,7 +2269,7 @@ export function TravelPage() {
                       },
                       {
                         id: "pkg-goa-4d",
-                        title: "Goa Beachfront & Sun Splash Luxury Resort",
+                        title: "Goa Beachfront & Sun Splash Resort",
                         destination: "North & South Goa",
                         duration: "3 Nights / 4 Days",
                         category: "Coastal Leisure",
@@ -2301,7 +2301,7 @@ export function TravelPage() {
                       },
                       {
                         id: "pkg-kerala-5d",
-                        title: "Kerala Backwaters & Munnar Hills Luxury Tour",
+                        title: "Kerala Backwaters & Munnar Hills Tour",
                         destination: "Cochin, Munnar & Alleppey",
                         duration: "4 Nights / 5 Days",
                         category: "Nature & Backwaters",
@@ -2567,7 +2567,7 @@ export function TravelPage() {
                           inclusions: [
                             "VIP Temple Entry Pass for Maa Kamakhya Devi",
                             "Private Chauffeur Pickup from Sribhumi / Silchar / Guwahati",
-                            "Sunset Luxury Brahmaputra River Cruise with Aarti",
+                            "Sunset Brahmaputra River Cruise with Aarti",
                             "Satvik Dining & Heritage Riverside Resort",
                           ],
                           departureCity: "Assam / Northeast / Bengal",
@@ -2584,7 +2584,7 @@ export function TravelPage() {
                           inclusions: [
                             "Helicopter Shuttle Assistance for Kedarnath",
                             "VIP Puja Booking & Temple Corridor Passes",
-                            "All Road Transfers in Luxury AC Innova",
+                            "All Road Transfers in AC Innova",
                             "Pure Satvik Organic Vegetarian Meals",
                           ],
                           departureCity: "Dehradun / Haridwar / Delhi",

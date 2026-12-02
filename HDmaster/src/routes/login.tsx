@@ -155,11 +155,12 @@ function Login() {
       }
 
       setPhoneSession({
-        id: cleanPhone,
+        id: res.userId || cleanPhone,
         phone: cleanPhone,
         email,
-        name: "OrderKing Administrator",
-        role: "admin",
+        name: res.profile?.name || "OrderKing Administrator",
+        role: res.profile?.role || "SUPER_ADMIN",
+        sessionToken: res.sessionToken || res.profile?.sessionToken,
       });
       window.location.href = "/app";
     } catch (err: unknown) {

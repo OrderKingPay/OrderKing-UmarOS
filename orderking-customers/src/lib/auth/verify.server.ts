@@ -61,16 +61,30 @@ export async function getSessionUser(
   const request = getRequest();
   if (!request) return null;
 
-  // Instant fast-path: If visitor has neither cookie nor bearer auth, avoid calling DB
+  // Instant fast-path: If visitor has neither cookie, bearer, nor gate auth, avoid calling DB
   const cookieHeader = request.headers?.get("cookie") || "";
   const authHeader = request.headers?.get("authorization") || "";
-  if (!bearerToken && !authHeader && !cookieHeader.includes("session_token")) {
+  const gateHeader = request.headers?.get("x-grok-identity") || "";
+  if (
+    !bearerToken &&
+    !authHeader &&
+    !gateHeader &&
+    !cookieHeader.includes("session_token") &&
+    !cookieHeader.includes("session_data")
+  ) {
     return null;
   }
 
-  let headers = request.headers;
+  // Clone request headers into a mutable Headers instance (Workers incoming Headers can be immutable)
+  const headers = new Headers(request.headers);
+  if (!headers.get("host")) {
+    headers.set("host", headers.get("x-forwarded-host") || "orderkingpay.com");
+  }
+  if (!headers.get("x-forwarded-proto")) {
+    const host = headers.get("host") || "";
+    headers.set("x-forwarded-proto", host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  }
   if (bearerToken) {
-    headers = new Headers(request.headers);
     headers.set("Authorization", `Bearer ${bearerToken}`);
   }
   let session;

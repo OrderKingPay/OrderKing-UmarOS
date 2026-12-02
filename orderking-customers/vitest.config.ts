@@ -81,6 +81,7 @@ export default defineConfig({
       "src/test/ai-voice-action-concierge.test.ts",
       "src/test/customer-concierge-resolver.test.ts",
       "src/test/customer-concierge-luxury-voice.test.ts",
+      "src/test/customer-blockers-e2e.test.ts",
     ],
     environment: "node",
   },

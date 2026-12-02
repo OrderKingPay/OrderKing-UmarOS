@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { newId, asInt, asIso } from "@/lib/utils";
 import { assertTransition, isOrderState, type OrderState } from "@/lib/orders/state-machine";
-import { withVendor, writeAudit, notifyInApp } from "./helpers";
+import { withVendor, writeAudit, notifyInApp, recordOrderEvent } from "./helpers";
 import { coreUrl, serviceToken } from "./hdmaster-order-transition";
 import { isOpenAt, minutesUntilClose, type Shift, type Weekday } from "@/lib/hours";
 
@@ -17,11 +17,167 @@ function mapOrder(row: OrderRow, lines: OrderLineView[], events: OrderEventView[
 export const listOrders = createServerFn({ method: "GET" }).middleware([authMiddleware]).validator((d: { restaurantId?: string; scope?: "live" | "history" | "all" }) => d).handler(async ({ context, data }) => {
   return withVendor(context.userId, data.restaurantId, "orders.view", async (sql, ctx) => {
     const scope = data.scope ?? "live";
-    const res = await fetch(`${coreUrl()}/v1/admin/restaurants/${ctx.restaurantId}/partner-orders?scope=${scope}`, {
-      headers: { authorization: `Bearer ${serviceToken()}` }
-    });
-    const payload: any = await res.json();
-    const { rows, lines, events } = payload.data || { rows: [], lines: [], events: [] };
+    let rows: any[] = [];
+    let lines: any[] = [];
+    let events: any[] = [];
+    let loadedFromCore = false;
+
+    try {
+      const res = await fetch(`${coreUrl()}/v1/admin/restaurants/${ctx.restaurantId}/partner-orders?scope=${scope}`, {
+        headers: { authorization: `Bearer ${serviceToken()}` }
+      });
+      if (res.ok) {
+        const payload: any = await res.json();
+        if (payload?.data) {
+          rows = payload.data.rows ?? [];
+          lines = payload.data.lines ?? [];
+          events = payload.data.events ?? [];
+          loadedFromCore = true;
+        }
+      }
+    } catch {
+      loadedFromCore = false;
+    }
+
+    if (!loadedFromCore) {
+      const LIVE_STATES = [
+        "CREATED", "PENDING", "PLACED", "ACCEPTED", "AUTO_ACCEPTED",
+        "CONFIRMED", "PREPARING", "READY", "RIDER_ASSIGNED", "PICKED_UP", "ON_THE_WAY",
+      ];
+      const HISTORY_STATES = [
+        "DELIVERED", "REJECTED", "CANCELLED", "REFUNDED",
+        "PARTIAL_REFUND", "FAILED_PAYMENT", "DELIVERY_FAILED", "RESTAURANT_REJECTED",
+      ];
+
+      rows = scope === "live"
+        ? await sql<OrderRow>`
+            select id,
+                   coalesce(order_number, public_id, id) as order_number,
+                   restaurant_id,
+                   coalesce(outlet_id, restaurant_id) as outlet_id,
+                   coalesce(nullif(state, ''), status) as state,
+                   placed_at,
+                   customer_area,
+                   payment_method,
+                   coalesce(is_cod, upper(coalesce(payment_method, '')) = 'COD') as is_cod,
+                   coalesce(special_instructions, notes) as special_instructions,
+                   coalesce(prep_minutes, 0) as prep_minutes,
+                   coalesce(food_value_paise, food_subtotal_paise, food_paise, 0) as food_value_paise,
+                   coalesce(packing_paise, packaging_paise, 0) as packing_paise,
+                   coalesce(restaurant_discount_paise, 0) as restaurant_discount_paise,
+                   coalesce(platform_funded_discount_paise, platform_discount_paise, 0) as platform_funded_discount_paise,
+                   coalesce(tax_paise, 0) as tax_paise,
+                   coalesce(platform_fee_paise, service_fee_paise, 0) as platform_fee_paise,
+                   coalesce(commission_bps, 0) as commission_bps,
+                   coalesce(commission_paise, 0) as commission_paise,
+                   coalesce(other_deductions_paise, 0) as other_deductions_paise,
+                   other_deductions_code,
+                   coalesce(refund_adjustment_paise, refund_paise, 0) as refund_adjustment_paise,
+                   coalesce(restaurant_payable_paise, 0) as restaurant_payable_paise,
+                   coalesce(customer_total_paise, total_paise, 0) as customer_total_paise,
+                   data_label,
+                   reject_reason
+            from orders
+            where restaurant_id = ${ctx.restaurantId}
+              and coalesce(nullif(state, ''), status) = any(${LIVE_STATES})
+            order by placed_at desc
+            limit 100
+          `
+        : scope === "history"
+        ? await sql<OrderRow>`
+            select id,
+                   coalesce(order_number, public_id, id) as order_number,
+                   restaurant_id,
+                   coalesce(outlet_id, restaurant_id) as outlet_id,
+                   coalesce(nullif(state, ''), status) as state,
+                   placed_at,
+                   customer_area,
+                   payment_method,
+                   coalesce(is_cod, upper(coalesce(payment_method, '')) = 'COD') as is_cod,
+                   coalesce(special_instructions, notes) as special_instructions,
+                   coalesce(prep_minutes, 0) as prep_minutes,
+                   coalesce(food_value_paise, food_subtotal_paise, food_paise, 0) as food_value_paise,
+                   coalesce(packing_paise, packaging_paise, 0) as packing_paise,
+                   coalesce(restaurant_discount_paise, 0) as restaurant_discount_paise,
+                   coalesce(platform_funded_discount_paise, platform_discount_paise, 0) as platform_funded_discount_paise,
+                   coalesce(tax_paise, 0) as tax_paise,
+                   coalesce(platform_fee_paise, service_fee_paise, 0) as platform_fee_paise,
+                   coalesce(commission_bps, 0) as commission_bps,
+                   coalesce(commission_paise, 0) as commission_paise,
+                   coalesce(other_deductions_paise, 0) as other_deductions_paise,
+                   other_deductions_code,
+                   coalesce(refund_adjustment_paise, refund_paise, 0) as refund_adjustment_paise,
+                   coalesce(restaurant_payable_paise, 0) as restaurant_payable_paise,
+                   coalesce(customer_total_paise, total_paise, 0) as customer_total_paise,
+                   data_label,
+                   reject_reason
+            from orders
+            where restaurant_id = ${ctx.restaurantId}
+              and coalesce(nullif(state, ''), status) = any(${HISTORY_STATES})
+            order by placed_at desc
+            limit 100
+          `
+        : await sql<OrderRow>`
+            select id,
+                   coalesce(order_number, public_id, id) as order_number,
+                   restaurant_id,
+                   coalesce(outlet_id, restaurant_id) as outlet_id,
+                   coalesce(nullif(state, ''), status) as state,
+                   placed_at,
+                   customer_area,
+                   payment_method,
+                   coalesce(is_cod, upper(coalesce(payment_method, '')) = 'COD') as is_cod,
+                   coalesce(special_instructions, notes) as special_instructions,
+                   coalesce(prep_minutes, 0) as prep_minutes,
+                   coalesce(food_value_paise, food_subtotal_paise, food_paise, 0) as food_value_paise,
+                   coalesce(packing_paise, packaging_paise, 0) as packing_paise,
+                   coalesce(restaurant_discount_paise, 0) as restaurant_discount_paise,
+                   coalesce(platform_funded_discount_paise, platform_discount_paise, 0) as platform_funded_discount_paise,
+                   coalesce(tax_paise, 0) as tax_paise,
+                   coalesce(platform_fee_paise, service_fee_paise, 0) as platform_fee_paise,
+                   coalesce(commission_bps, 0) as commission_bps,
+                   coalesce(commission_paise, 0) as commission_paise,
+                   coalesce(other_deductions_paise, 0) as other_deductions_paise,
+                   other_deductions_code,
+                   coalesce(refund_adjustment_paise, refund_paise, 0) as refund_adjustment_paise,
+                   coalesce(restaurant_payable_paise, 0) as restaurant_payable_paise,
+                   coalesce(customer_total_paise, total_paise, 0) as customer_total_paise,
+                   data_label,
+                   reject_reason
+            from orders
+            where restaurant_id = ${ctx.restaurantId}
+            order by placed_at desc
+            limit 100
+          `;
+
+      const orderIds = rows.map((r) => r.id);
+      if (orderIds.length > 0) {
+        lines = await sql`
+          select id,
+                 order_id,
+                 coalesce(nullif(item_name, ''), nullif(name_snapshot, ''), name) as item_name,
+                 variant_name,
+                 coalesce(quantity, qty, 1) as quantity,
+                 coalesce(unit_price_paise, unit_paise, 0) as unit_price_paise,
+                 coalesce(line_total_paise, coalesce(quantity, qty, 1) * coalesce(unit_price_paise, unit_paise, 0)) as line_total_paise,
+                 coalesce(special_instructions, instructions) as special_instructions
+          from order_items
+          where order_id = any(${orderIds})
+        `;
+        events = await sql`
+          select id,
+                 order_id,
+                 coalesce(previous_state, from_status) as previous_state,
+                 coalesce(new_state, to_status) as new_state,
+                 coalesce(actor, actor_role, 'system') as actor,
+                 coalesce(reason, note) as reason,
+                 coalesce(at, created_at) as at
+          from order_events
+          where order_id = any(${orderIds})
+          order by coalesce(at, created_at) asc
+        `;
+      }
+    }
 
     const linesByOrder = new Map<string, OrderLineView[]>();
     for (const line of lines) { const list = linesByOrder.get(line.order_id) ?? []; list.push({ id: line.id, itemName: line.item_name, variantName: line.variant_name, quantity: asInt(line.quantity), unitPricePaise: asInt(line.unit_price_paise), lineTotalPaise: asInt(line.line_total_paise), specialInstructions: line.special_instructions, addons: [] }); linesByOrder.set(line.order_id, list); }
@@ -33,11 +189,44 @@ export const listOrders = createServerFn({ method: "GET" }).middleware([authMidd
 
 export const getDashboard = createServerFn({ method: "GET" }).middleware([authMiddleware]).validator((d: { restaurantId?: string }) => d).handler(async ({ context, data }) => {
   return withVendor(context.userId, data.restaurantId, "dashboard.view", async (sql, ctx) => {
-    const res = await fetch(`${coreUrl()}/v1/admin/restaurants/${ctx.restaurantId}/partner-dashboard`, {
-      headers: { authorization: `Bearer ${serviceToken()}` }
-    });
-    const payload: any = await res.json();
-    const hdStats = payload.data || {};
+    let hdStats: any = null;
+    try {
+      const res = await fetch(`${coreUrl()}/v1/admin/restaurants/${ctx.restaurantId}/partner-dashboard`, {
+        headers: { authorization: `Bearer ${serviceToken()}` }
+      });
+      if (res.ok) {
+        const payload: any = await res.json();
+        if (payload?.data) hdStats = payload.data;
+      }
+    } catch {
+      hdStats = null;
+    }
+
+    if (!hdStats) {
+      const agg = await sql<{
+        orders: number;
+        sales: number;
+        aov: number;
+        accepted: number;
+        pending: number;
+        cancelled: number;
+        refunds: number;
+        payable: number;
+      }>`
+        select count(*)::int as orders,
+               coalesce(sum(coalesce(customer_total_paise, total_paise, 0)) filter (where coalesce(nullif(state, ''), status) = 'DELIVERED'), 0)::int as sales,
+               coalesce(avg(coalesce(customer_total_paise, total_paise, 0)) filter (where coalesce(nullif(state, ''), status) = 'DELIVERED'), 0)::int as aov,
+               count(*) filter (where coalesce(nullif(state, ''), status) in ('ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY', 'RIDER_ASSIGNED', 'PICKED_UP', 'ON_THE_WAY', 'DELIVERED'))::int as accepted,
+               count(*) filter (where coalesce(nullif(state, ''), status) in ('CREATED', 'PENDING', 'PLACED'))::int as pending,
+               count(*) filter (where coalesce(nullif(state, ''), status) in ('CANCELLED', 'REJECTED', 'RESTAURANT_REJECTED'))::int as cancelled,
+               coalesce(sum(coalesce(refund_adjustment_paise, refund_paise, 0)), 0)::int as refunds,
+               coalesce(sum(coalesce(restaurant_payable_paise, 0)) filter (where coalesce(nullif(state, ''), status) = 'DELIVERED'), 0)::int as payable
+        from orders
+        where restaurant_id = ${ctx.restaurantId}
+          and placed_at >= date_trunc('day', now())
+      `;
+      hdStats = agg[0] ?? {};
+    }
     
     const unavailable = await sql<{ c: number }>`select count(*)::int as c from item_availability a join items i on i.id = a.item_id where a.restaurant_id = ${ctx.restaurantId} and a.status <> 'available' and i.is_active = true`;
     const rating = await sql<{ avg: number | null; n: number }>`select avg(rating)::float as avg, count(*)::int as n from reviews where restaurant_id = ${ctx.restaurantId}`;
@@ -80,7 +269,9 @@ export const getDashboard = createServerFn({ method: "GET" }).middleware([authMi
     } catch {
       todayDeliveredOrders = [];
     }
-    return { dataLabel: ctx.dataLabel, restaurantName: ctx.restaurantName, role: ctx.role, verificationStatus: ctx.verificationStatus, fssaiNumber: r?.fssai_number ?? null, prepMinutes: asInt(r?.prep_minutes, 20), peakPrepMinutes: asInt(r?.peak_prep_minutes, 35), commissionBps: asInt(r?.commission_bps, 2500), isOpen: open, serverTime: nowIso, todayDeliveredOrders, today: { orders: asInt(hdStats.orders), salesPaise: asInt(hdStats.sales), aovPaise: asInt(hdStats.aov), accepted: asInt(hdStats.accepted), pending: asInt(hdStats.pending), cancelled: asInt(hdStats.cancelled), refundsPaise: asInt(hdStats.refunds), settlementPaise: asInt(hdStats.payable), unavailableItems: asInt(unavailable[0]?.c), rating: rating[0]?.avg != null ? Math.round(Number(rating[0].avg) * 10) / 10 : null, ratingCount: asInt(rating[0]?.n), repeatPct }, attention };
+    const isEmergencyClosed = r ? (r.emergency_closed === true || (r.emergency_closed as unknown) === "t") : false;
+    const isVacationMode = r ? (r.vacation_mode === true || (r.vacation_mode as unknown) === "t") : false;
+    return { dataLabel: ctx.dataLabel, restaurantName: ctx.restaurantName, role: ctx.role, verificationStatus: ctx.verificationStatus, fssaiNumber: r?.fssai_number ?? null, prepMinutes: asInt(r?.prep_minutes, 20), peakPrepMinutes: asInt(r?.peak_prep_minutes, 35), commissionBps: asInt(r?.commission_bps, 2500), isOpen: open, emergencyClosed: isEmergencyClosed, vacationMode: isVacationMode, serverTime: nowIso, todayDeliveredOrders, today: { orders: asInt(hdStats.orders), salesPaise: asInt(hdStats.sales), aovPaise: asInt(hdStats.aov), accepted: asInt(hdStats.accepted), pending: asInt(hdStats.pending), cancelled: asInt(hdStats.cancelled), refundsPaise: asInt(hdStats.refunds), settlementPaise: asInt(hdStats.payable), unavailableItems: asInt(unavailable[0]?.c), rating: rating[0]?.avg != null ? Math.round(Number(rating[0].avg) * 10) / 10 : null, ratingCount: asInt(rating[0]?.n), repeatPct }, attention };
   });
 });
 
@@ -151,10 +342,17 @@ export const delayOrderPrep = createServerFn({ method: "POST" })
         set prep_minutes = ${updatedPrepMinutes}
         where id = ${data.orderId} and restaurant_id = ${ctx.restaurantId}
       `;
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${data.orderId}, ${ctx.restaurantId}, ${rows[0].state}, ${rows[0].state}, 'kitchen', ${context.userId}, ${`Kitchen prep delay: +${extra} mins (Prep SLA: ${updatedPrepMinutes}m)`})
-      `;
+      await recordOrderEvent(sql, {
+        orderId: data.orderId,
+        restaurantId: ctx.restaurantId,
+        previousState: rows[0].state,
+        newState: rows[0].state,
+        actor: "kitchen",
+        actorRole: "kitchen",
+        actorUserId: context.userId,
+        action: "kitchen.delay_prep",
+        reason: `Kitchen prep delay: +${extra} mins (Prep SLA: ${updatedPrepMinutes}m)`,
+      });
       return { ok: true as const, orderId: data.orderId, extraMinutes: extra, newPrepMinutes: updatedPrepMinutes };
     });
   });
@@ -190,10 +388,19 @@ export const acceptOrder = createServerFn({ method: "POST" })
       if (res.length === 0) throw new Error("Order not found or not in PENDING/PLACED state");
       // Reset circuit breaker consecutive missed orders counter on accepted order
       kitchenCircuitBreaker.recordOrderAccepted(ctx.restaurantId);
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${data.orderId}, ${ctx.restaurantId}, 'PLACED', 'ACCEPTED', 'restaurant', ${context.userId}, ${prepMins ? `Order Accepted with ${prepMins}m Prep SLA` : 'Order Accepted'})
-      `;
+      await recordOrderEvent(sql, {
+        orderId: data.orderId,
+        restaurantId: ctx.restaurantId,
+        previousState: "PLACED",
+        newState: "ACCEPTED",
+        fromStatus: "PENDING",
+        toStatus: "PREPARING",
+        actor: "restaurant",
+        actorRole: "restaurant",
+        actorUserId: context.userId,
+        action: "restaurant.preparing",
+        reason: prepMins ? `Order Accepted with ${prepMins}m Prep SLA` : "Order Accepted",
+      });
       // Direct algorithmic nearest-rider dispatch ping (Council Specialist f5a2c465)
       // Dispatches sub-second offer ping to online fleet terminal while food prepares
       await sql`
@@ -242,15 +449,24 @@ export const rejectOrder = createServerFn({ method: "POST" })
             reject_reason = ${data.reason},
             updated_at = now()
         WHERE id = ${data.orderId}
-          AND (status = 'PENDING' OR state = 'PLACED')
+          AND (status IN ('PENDING', 'CREATED') OR state IN ('PLACED', 'PENDING', 'CREATED'))
           AND restaurant_id = ${ctx.restaurantId}
         RETURNING id
       `;
       if (res.length === 0) throw new Error("Order not found or not in PENDING/PLACED state");
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${data.orderId}, ${ctx.restaurantId}, 'PLACED', 'REJECTED', 'restaurant', ${context.userId}, ${data.reason})
-      `;
+      await recordOrderEvent(sql, {
+        orderId: data.orderId,
+        restaurantId: ctx.restaurantId,
+        previousState: "PLACED",
+        newState: "REJECTED",
+        fromStatus: "PENDING",
+        toStatus: "RESTAURANT_REJECTED",
+        actor: "restaurant",
+        actorRole: "restaurant",
+        actorUserId: context.userId,
+        action: "restaurant.restaurant_rejected",
+        reason: data.reason,
+      });
       return { ok: true, status: 'RESTAURANT_REJECTED', state: 'REJECTED' };
     });
   });
@@ -353,17 +569,27 @@ export const markPreparing = createServerFn({ method: "POST" })
         UPDATE orders
         SET status = 'PREPARING',
             state = 'PREPARING',
+            accepted_at = coalesce(accepted_at, now()),
             updated_at = now()
         WHERE id = ${data.orderId}
-          AND (status = 'CONFIRMED' OR state = 'ACCEPTED')
+          AND (status = 'CONFIRMED' OR state IN ('ACCEPTED', 'CONFIRMED'))
           AND restaurant_id = ${ctx.restaurantId}
         RETURNING id
       `;
       if (res.length === 0) throw new Error("Order not found or not in CONFIRMED/ACCEPTED state");
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${data.orderId}, ${ctx.restaurantId}, 'ACCEPTED', 'PREPARING', 'restaurant', ${context.userId}, 'Kitchen food preparation started')
-      `;
+      await recordOrderEvent(sql, {
+        orderId: data.orderId,
+        restaurantId: ctx.restaurantId,
+        previousState: "ACCEPTED",
+        newState: "PREPARING",
+        fromStatus: "CONFIRMED",
+        toStatus: "PREPARING",
+        actor: "restaurant",
+        actorRole: "restaurant",
+        actorUserId: context.userId,
+        action: "restaurant.preparing",
+        reason: "Kitchen food preparation started",
+      });
       return { ok: true, status: 'PREPARING', state: 'PREPARING' };
     });
   });
@@ -425,10 +651,19 @@ export const markReady = createServerFn({ method: "POST" })
         `;
       }
 
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${data.orderId}, ${ctx.restaurantId}, 'PREPARING', 'READY', 'restaurant', ${context.userId}, 'Food cooked and packed. Ready for rider pickup.')
-      `;
+      await recordOrderEvent(sql, {
+        orderId: data.orderId,
+        restaurantId: ctx.restaurantId,
+        previousState: "PREPARING",
+        newState: "READY",
+        fromStatus: "PREPARING",
+        toStatus: "READY",
+        actor: "restaurant",
+        actorRole: "restaurant",
+        actorUserId: context.userId,
+        action: "restaurant.ready",
+        reason: "Food cooked and packed. Ready for rider pickup.",
+      });
       await notifyInApp(sql, {
         restaurantId: ctx.restaurantId,
         type: "order_status",
@@ -522,10 +757,17 @@ export const requestRiderDispatch = createServerFn({ method: "POST" })
         body: "Nearby active delivery couriers alerted for immediate pickup.",
       });
 
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${data.orderId}, ${ctx.restaurantId}, ${rows[0].state || rows[0].status || 'READY'}, ${rows[0].state || rows[0].status || 'READY'}, 'restaurant', ${context.userId}, 'Partner requested delivery partner')
-      `;
+      await recordOrderEvent(sql, {
+        orderId: data.orderId,
+        restaurantId: ctx.restaurantId,
+        previousState: rows[0].state || rows[0].status || "READY",
+        newState: rows[0].state || rows[0].status || "READY",
+        actor: "restaurant",
+        actorRole: "restaurant",
+        actorUserId: context.userId,
+        action: "restaurant.request_dispatch",
+        reason: "Partner requested delivery partner",
+      });
 
       return {
         ok: true,
@@ -574,10 +816,19 @@ export const confirmRiderHandover = createServerFn({ method: "POST" })
         data.billAttachedChecked ? "Bill attached" : null,
       ].filter(Boolean).join(", ");
       const reason = `Rider handover verified via ${method}${checks ? ` (${checks})` : ""}`;
-      await sql`
-        insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason)
-        values (${newId("evt")}, ${order.id}, ${ctx.restaurantId}, ${order.state || "READY"}, 'PICKED_UP', 'restaurant', ${context.userId}, ${reason})
-      `;
+      await recordOrderEvent(sql, {
+        orderId: order.id,
+        restaurantId: ctx.restaurantId,
+        previousState: order.state || "READY",
+        newState: "PICKED_UP",
+        fromStatus: order.status || order.state || "READY",
+        toStatus: "PICKED_UP",
+        actor: "restaurant",
+        actorRole: "restaurant",
+        actorUserId: context.userId,
+        action: "restaurant.picked_up",
+        reason,
+      });
       await writeAudit(sql, {
         restaurantId: ctx.restaurantId,
         actorUserId: context.userId,
@@ -613,28 +864,19 @@ export async function setOrderStatus(params: {
     WHERE id = ${params.orderId}
   `;
 
-  try {
-    await sql`
-      INSERT INTO order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at)
-      VALUES (
-        ${newId("evt")}, ${params.orderId}, ${prev}, ${params.status},
-        ${params.actorUserId || 'partner_kds'}, 'restaurant',
-        ${params.reason || `Status transitioned to ${params.status}`}, now()
-      )
-    `;
-  } catch {
-    try {
-      await sql`
-        INSERT INTO order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason, at)
-        VALUES (
-          ${newId("evt")}, ${params.orderId}, ${params.restaurantId || 'rst_default'}, ${prev}, ${params.status},
-          'restaurant', ${params.actorUserId || 'partner_kds'}, ${params.reason || `Status transitioned to ${params.status}`}, now()
-        )
-      `;
-    } catch {
-      // Non-fatal event write
-    }
-  }
+  await recordOrderEvent(sql, {
+    orderId: params.orderId,
+    restaurantId: params.restaurantId,
+    previousState: prev,
+    newState: params.status,
+    fromStatus: prev,
+    toStatus: params.status,
+    actor: "restaurant",
+    actorRole: "restaurant",
+    actorUserId: params.actorUserId || "partner_kds",
+    action: `restaurant.${params.status.toLowerCase()}`,
+    reason: params.reason || `Status transitioned to ${params.status}`,
+  });
 
   return { ok: true, status: params.status, state: params.status };
 }

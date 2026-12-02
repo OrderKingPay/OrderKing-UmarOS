@@ -36,7 +36,13 @@ describe("Live Infrastructure & Gateway Diagnostics", () => {
   });
 
   it("verifies live 2Factor.in telecom gateway API", async () => {
-    const apiKey = process.env.TWOFACTOR_API_KEY || "bae2bf50-d3d4-11f1-ac3e-0200cd936042";
+    const apiKey = (
+      process.env.TWOFACTOR_API_KEY ||
+      process.env.TWO_FACTOR_API_KEY ||
+      process.env.OTP_2FACTOR_API_KEY ||
+      ""
+    ).trim();
+    if (!apiKey) return;
     const res = await fetch(`https://2factor.in/API/V1/${apiKey}/BAL/SMS`);
     const text = await res.text();
     console.log("Live 2Factor Gateway Status:", {

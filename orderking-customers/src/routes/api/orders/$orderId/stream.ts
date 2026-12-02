@@ -35,16 +35,37 @@ export const Route = createFileRoute("/api/orders/$orderId/stream")({
 
             // Initial query
             try {
+              const terminalStatuses = [
+                "DELIVERED",
+                "CANCELLED",
+                "CANCELLED_BY_CUSTOMER",
+                "REJECTED",
+                "REFUNDED",
+                "FAILED_PAYMENT",
+              ];
               const rows = await sql<{
                 id: string;
-                user_id: string;
+                user_id: string | null;
+                customer_ref: string | null;
                 status: string;
                 placed_at: string;
-                outlet_id: string;
-              }>`select id, user_id, status, placed_at::text as placed_at, outlet_id from orders where id = ${orderId}`;
+                outlet_id: string | null;
+                rider_lat: string | number | null;
+                rider_lng: string | number | null;
+              }>`
+                select o.id, o.user_id, c.display_ref as customer_ref,
+                       coalesce(o.status, o.state) as status,
+                       o.placed_at::text as placed_at, o.outlet_id,
+                       o.rider_lat, o.rider_lng
+                from orders o
+                left join customers c on c.id = o.customer_id
+                where o.id = ${orderId}
+                limit 1
+              `;
               const order = rows[0];
+              const isOwner = Boolean(order && (order.user_id === user.id || order.customer_ref === user.id));
 
-              if (!order || order.user_id !== user.id) {
+              if (!order || !isOwner) {
                 pushEvent({
                   orderId,
                   status: "NOT_FOUND",
@@ -58,12 +79,14 @@ export const Route = createFileRoute("/api/orders/$orderId/stream")({
               pushEvent({
                 orderId: order.id,
                 status: order.status,
-                eta: ["DELIVERED", "CANCELLED"].includes(order.status) ? 0 : 25,
+                riderLat: order.rider_lat != null ? Number(order.rider_lat) : undefined,
+                riderLng: order.rider_lng != null ? Number(order.rider_lng) : undefined,
+                eta: terminalStatuses.includes(order.status) ? 0 : 25,
                 timestamp: new Date().toISOString(),
               });
 
               // If order is already completed, close immediately
-              if (["DELIVERED", "CANCELLED"].includes(order.status)) {
+              if (terminalStatuses.includes(order.status)) {
                 controller.close();
                 return;
               }
@@ -74,7 +97,9 @@ export const Route = createFileRoute("/api/orders/$orderId/stream")({
                   const checkRows = await sql<{
                     id: string;
                     status: string;
-                  }>`select id, status from orders where id = ${orderId}`;
+                    rider_lat: string | number | null;
+                    rider_lng: string | number | null;
+                  }>`select id, coalesce(status, state) as status, rider_lat, rider_lng from orders where id = ${orderId}`;
                   const current = checkRows[0];
 
                   if (!current) {
@@ -85,18 +110,24 @@ export const Route = createFileRoute("/api/orders/$orderId/stream")({
 
                   progressStep += 1;
                   const isDelivering = ["RIDER_ASSIGNED", "PICKED_UP", "ON_THE_WAY"].includes(current.status);
-                  const eta = isDelivering ? Math.max(2, 20 - progressStep) : 25;
+                  const eta = terminalStatuses.includes(current.status)
+                    ? 0
+                    : isDelivering
+                      ? Math.max(2, 20 - progressStep)
+                      : 25;
 
                   // Heartbeat event with ETA and status
                   pushEvent({
                     orderId: current.id,
                     status: current.status,
+                    riderLat: current.rider_lat != null ? Number(current.rider_lat) : undefined,
+                    riderLng: current.rider_lng != null ? Number(current.rider_lng) : undefined,
                     eta,
                     step: progressStep,
                     timestamp: new Date().toISOString(),
                   });
 
-                  if (["DELIVERED", "CANCELLED"].includes(current.status)) {
+                  if (terminalStatuses.includes(current.status)) {
                     if (interval) clearInterval(interval);
                     controller.close();
                   }

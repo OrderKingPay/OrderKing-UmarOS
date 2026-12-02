@@ -654,7 +654,7 @@ function MenuPage() {
       });
 
       toast.success(
-        `Optimized ${opt.itemName} price to ₹${(opt.recommendedPricePaise / 100).toFixed(2)} (+${opt.projectedGmvLiftPercent}% GMV).`
+        `Updated ${opt.itemName} price to ₹${(opt.recommendedPricePaise / 100).toFixed(2)} (${opt.priceDeltaPaise >= 0 ? "+" : ""}${formatINR(opt.priceDeltaPaise)}).`
       );
       void qc.invalidateQueries({ queryKey: ["menu"] });
     } catch (err) {
@@ -1365,10 +1365,10 @@ function MenuPage() {
                   </span>
                 </div>
                 <h3 className="text-sm font-bold text-gray-900 mt-0.5">
-                  Storefront Verification in Progress
+                  Menu Editing Locked Until KYC Verification
                 </h3>
                 <p className="text-xs text-gray-700 mt-1 max-w-2xl leading-relaxed">
-                  You can freely add, edit, and organize your dishes and categories. Your menu will become visible to customers for live orders once onboarding review is approved.
+                  Catalog edits and storefront publishing are locked while your outlet KYC (FSSAI, PAN, and bank details) is under review. Check onboarding status to unlock live menu changes.
                 </p>
               </div>
             </div>
@@ -3538,18 +3538,7 @@ function MenuPage() {
                 rows={6}
                 value={rawOcrText}
                 onChange={(e) => setRawOcrText(e.target.value)}
-                placeholder="Paste raw menu text or CSV here... Example:
-
-STARTERS
-Paneer Tikka - ₹220
-Chicken Malai Kebab - ₹280 [NV]
-
-MAIN COURSE
-Butter Chicken - ₹340
-Dal Makhani - ₹210 [VEG]
-
-BREADS
-Butter Naan - ₹50"
+                placeholder="Paste raw menu text or CSV here (Category header followed by Dish Name - Price [VEG/NONVEG])"
                 className="font-mono text-xs bg-white border-gray-300 text-gray-800 focus:border-emerald-500"
               />
             </div>

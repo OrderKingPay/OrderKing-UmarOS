@@ -32,25 +32,30 @@ export async function diagnoseAndResolveOrderHandler({ context, data }: any): Pr
     throw new Error("Keep support details within 2,000 characters.");
   }
   const sql = await getSql();
-  const rows = await sql<{ id: string; public_id: string; status: string }>`
-    select id, public_id, status from orders where id = ${data.orderId} and user_id = ${context.userId}
+  const rows = await sql<{ id: string; public_id: string | null; order_number?: string | null; status: string }>`
+    select o.id, o.public_id, o.order_number, o.status from orders o left join customers c on c.id = o.customer_id
+    where o.id = ${data.orderId}
+      and (o.user_id = ${context.userId} or c.display_ref = ${context.userId})
+    limit 1
   `;
   const order = rows[0];
   if (!order) throw new Error("Order not found or access denied.");
+  const displayOrderCode = order.public_id || order.order_number || order.id;
 
   if (data.issueType === "where_order") {
+    const normalizedStatus = String(order.status || "").toUpperCase();
     const statusText =
-      order.status === "placed"
+      normalizedStatus === "PLACED" || normalizedStatus === "PENDING" || normalizedStatus === "CREATED"
         ? "placed and awaiting restaurant confirmation"
-        : order.status === "confirmed"
-          ? "confirmed and currently being prepared by the kitchen"
-          : order.status === "cooking"
+        : normalizedStatus === "CONFIRMED" || normalizedStatus === "ACCEPTED"
+          ? "confirmed and queued for kitchen preparation"
+          : normalizedStatus === "COOKING" || normalizedStatus === "PREPARING"
             ? "in the kitchen being freshly cooked"
-            : order.status === "ready"
+            : normalizedStatus === "READY"
               ? "packed and ready for delivery partner pickup"
-              : order.status === "dispatched"
+              : normalizedStatus === "DISPATCHED" || normalizedStatus === "RIDER_ASSIGNED" || normalizedStatus === "PICKED_UP" || normalizedStatus === "ON_THE_WAY" || normalizedStatus === "ARRIVING"
                 ? "out for delivery with our delivery partner"
-                : order.status === "delivered"
+                : normalizedStatus === "DELIVERED"
                   ? "successfully delivered"
                   : order.status;
 
@@ -60,7 +65,7 @@ export async function diagnoseAndResolveOrderHandler({ context, data }: any): Pr
       issueType: data.issueType,
       actionTaken: "STATUS_REPORT",
       title: "Order Status",
-      explanation: `Order #${order.public_id} is ${statusText}. Track live updates on the order page.`,
+      explanation: `Order #${displayOrderCode} is ${statusText}. Track live updates on the order page.`,
     };
   }
 
@@ -79,7 +84,7 @@ export async function diagnoseAndResolveOrderHandler({ context, data }: any): Pr
       ) values (
         ${ticketId}, 'org_orderking', 'customer', ${data.issueType},
         'OPEN', ${data.issueType === 'cancel_order' || data.issueType === 'food_spilled' || data.issueType === 'missing_item' ? 'HIGH' : 'NORMAL'},
-        ${`Customer report: ${data.issueType} on order #${order.public_id}`},
+        ${`Customer report: ${data.issueType} on order #${displayOrderCode}`},
         ${context.userId}, ${order.id}, 30, now(), 'ACTUAL'
       )
       on conflict (id) do nothing
@@ -102,7 +107,7 @@ export async function diagnoseAndResolveOrderHandler({ context, data }: any): Pr
     issueType: data.issueType,
     actionTaken: "REQUEST_RECORDED",
     title: data.issueType === "cancel_order" ? "Cancellation Request Received" : "Support Ticket Created",
-    explanation: `Ticket #${ticketId} has been created for order #${order.public_id}. Our team is reviewing it and will notify you shortly.`,
+    explanation: `Ticket #${ticketId} has been created for order #${displayOrderCode}. Our team is reviewing it and will notify you shortly.`,
     ticketId,
   };
 }

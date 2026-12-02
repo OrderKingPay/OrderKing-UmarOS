@@ -95,7 +95,7 @@ export const AutoSettlementEngine = {
         }
 
         // Generate Batch ID
-        const batchId = `stl-${Date.now()}-${Math.floor(Math.random()*1000)}`;
+        const batchId = `stl-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
 
         // Insert into settlement ledger
         await tx.query(`
@@ -211,7 +211,7 @@ export const AutoSettlementEngine = {
           escalationReason = "Restaurant payout is manually suspended by Admin.";
         }
 
-        const batchId = `stl-exp-${Date.now()}-${Math.floor(Math.random()*1000)}`;
+        const batchId = `stl-exp-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
 
         await tx.query(`
           INSERT INTO settlement_batches (
@@ -376,7 +376,7 @@ export const AutoSettlementEngine = {
         }
       }
 
-      const batchId = `stl-dly-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const batchId = `stl-dly-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
       const destinationMasked = stat.payout_vpa || (stat.bank_account ? `A/C ${String(stat.bank_account).slice(-4)}` : "NO_BANK_DETAILS");
 
       await sql.query(`
@@ -477,7 +477,7 @@ export const AutoSettlementEngine = {
     const riderStats = await sql.query<any>(`
       SELECT 
         rd.id as rider_id,
-        rd.name as rider_name,
+        rd.full_name as rider_name,
         rd.payout_upi,
         rd.bank_account,
         rd.bank_ifsc,
@@ -494,7 +494,7 @@ export const AutoSettlementEngine = {
             AND sb.period_end >= o.placed_at
             AND sb.status IN ('PAID', 'PROCESSING')
         )
-      GROUP BY rd.id, rd.name, rd.payout_upi, rd.bank_account, rd.bank_ifsc, rd.cash_collected_paise
+      GROUP BY rd.id, rd.full_name, rd.payout_upi, rd.bank_account, rd.bank_ifsc, rd.cash_collected_paise
     `, [periodEnd]);
 
     for (const rStat of riderStats) {
@@ -531,7 +531,7 @@ export const AutoSettlementEngine = {
         }
       }
 
-      const batchId = `stl-rdr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const batchId = `stl-rdr-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
       const destinationMasked = rStat.payout_upi || (rStat.bank_account ? `A/C ${String(rStat.bank_account).slice(-4)}` : "NO_UPI_REGISTERED");
 
       await sql.query(`

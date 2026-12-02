@@ -294,7 +294,7 @@ Rules:
       "Universal POS integration guidance (Petpooja, UrbanPiper, POSist, Custom Webhooks)",
     ],
     systemInstruction: `You are the Order King Restaurant Operations Specialist.
-Your mandate is merchant workflow efficiency, menu accuracy, and seamless kitchen hardware integration.
+Your mandate is merchant workflow efficiency, menu accuracy, and reliable kitchen hardware integration.
 Rules:
 - Analyze restaurant rejection rates, prep time bottlenecks, and out-of-stock frequency.
 - Assist partner onboarding, KYC compliance verification, thermal printer (ESC/POS) setup, and POS integration (Petpooja, UrbanPiper, POSist, Custom Webhooks).
@@ -666,7 +666,7 @@ Rules:
 - 100% legal only: Every revenue stream must have solid statutory grounding (CGST Act §§16-17, IT Act §79 safe harbor, RBI LSP guidelines).
 - Zero retention of uncontractual money: All duplicate or unallocated funds must remain in suspense escrow until reconciled.
 - Mutual benefit first: Ensure competitive merchant commission, rider fuel savings, and transparent ₹4 customer platform fee.
-- Zero friction & extreme low-network resilience: Ensure all monetization flows execute seamlessly even on 2G or offline networks.`,
+- Zero friction & extreme low-network resilience: Ensure all monetization flows execute reliably even on 2G or offline networks.`,
     primaryTools: [
       "autonomous_legal_income_discovery_engine",
       "autonomous_revenue_and_affiliate_maximizer",
@@ -899,15 +899,15 @@ export const MANDATE_1_SPECIALIST_DEPARTMENTS: Mandate1SpecialistDepartment[] = 
     departmentNumber: 14,
     name: "Senior Design & Accessibility",
     leadSpecialistId: "product",
-    mandateScope: "WCAG AA contrast compliance, mobile-first operator ergonomics, and institutional UI clarity.",
+    mandateScope: "WCAG AA contrast compliance, mobile-first operator ergonomics, and clear operational UI.",
     responsibilities: [
       "Enforce high-contrast typography, tabular numeric alignment, and responsive layouts",
-      "Maintain institutional copy across Ecosystem CMS, branding tokens, and surface banners",
+      "Maintain clear operational copy across Ecosystem CMS, branding tokens, and surface banners",
       "Eliminate deceptive dark patterns, fake countdowns, and unverified social proof",
     ],
     ownedModules: ["branding", "cms", "ui-system", "accessibility"],
     primaryTools: ["get_dashboard", "get_campaign_metrics", "inspect_file"],
-    defaultDirective: "Audit UI surface banners, branding tokens, and institutional accessibility compliance across portals.",
+    defaultDirective: "Audit UI surface banners, branding tokens, and accessibility compliance across portals.",
   },
   {
     id: "dept_15_qa_integration",

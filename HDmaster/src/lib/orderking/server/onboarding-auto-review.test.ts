@@ -82,6 +82,7 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
     await sql`DELETE FROM restaurant_outlets WHERE restaurant_id IN (${validRestId}, ${invalidRestId}, ${noCoordRestId})`;
     await sql`DELETE FROM restaurants WHERE id IN (${validRestId}, ${invalidRestId}, ${noCoordRestId})`;
     await sql`DELETE FROM service_zones WHERE id = ${testZoneId}`;
+    await sql`DELETE FROM cities WHERE id = ${testCityId}`;
   });
 
   it("autonomously verifies valid partner KYC and activates restaurant + outlet with REAL data label", async () => {

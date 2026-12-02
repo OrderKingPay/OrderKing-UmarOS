@@ -56,6 +56,18 @@ export const getMenu = createServerFn({ method: "GET" })
         where restaurant_id = ${ctx.restaurantId}
         order by sort_order, name
       `;
+      const menuCategories = await sql<{ id: string; name_en: string; sort_order: number }>`
+        select id, name_en, sort_order from menu_categories
+        where restaurant_id = ${ctx.restaurantId}
+        order by sort_order, name_en
+      `.catch(() => []);
+      const categoryMap = new Map<string, { id: string; name: string; sort_order: number; is_active: boolean }>();
+      for (const c of categories) categoryMap.set(c.id, c);
+      for (const mc of menuCategories) {
+        if (!categoryMap.has(mc.id)) {
+          categoryMap.set(mc.id, { id: mc.id, name: mc.name_en, sort_order: mc.sort_order ?? 1, is_active: true });
+        }
+      }
       let items: MenuItemRow[] = [];
       try {
         items = await sql<MenuItemRow>`
@@ -72,6 +84,27 @@ export const getMenu = createServerFn({ method: "GET" })
           order by sort_order, name
         `;
       }
+      const catalogMenuItems = await sql<{
+        id: string;
+        category_id: string | null;
+        category: string | null;
+        name: string;
+        name_en: string | null;
+        description_en: string | null;
+        veg: boolean;
+        bestseller: boolean;
+        available: boolean;
+        base_price_paise: number;
+        price_paise: number;
+        sort_order: number;
+        image_url: string | null;
+      }>`
+        select id, category_id, category, name, name_en, description_en, veg, bestseller, available,
+               base_price_paise, price_paise, sort_order, image_url
+        from menu_items
+        where restaurant_id = ${ctx.restaurantId}
+        order by sort_order, name
+      `.catch(() => []);
       const variants = await sql<{
         id: string;
         item_id: string;
@@ -84,6 +117,47 @@ export const getMenu = createServerFn({ method: "GET" })
         from variants where restaurant_id = ${ctx.restaurantId}
         order by sort_order
       `;
+      const existingItemIds = new Set(items.map((it) => it.id));
+      const existingVariantItemIds = new Set(variants.map((v) => v.item_id));
+      const menuItemDefaultAvail = new Map<string, string>();
+      for (const mi of catalogMenuItems) {
+        menuItemDefaultAvail.set(mi.id, mi.available ? "available" : "out_of_stock");
+        const resolvedCatId = mi.category_id || `cat_${ctx.restaurantId}_${(mi.category || "menu").toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+        if (!categoryMap.has(resolvedCatId)) {
+          categoryMap.set(resolvedCatId, {
+            id: resolvedCatId,
+            name: mi.category || "Menu",
+            sort_order: 100,
+            is_active: true,
+          });
+        }
+        if (!existingItemIds.has(mi.id)) {
+          items.push({
+            id: mi.id,
+            category_id: resolvedCatId,
+            name: mi.name_en || mi.name,
+            description: mi.description_en || "",
+            diet: mi.veg ? "VEG" : "NON_VEG",
+            tags: "",
+            recommended: false,
+            best_seller: Boolean(mi.bestseller),
+            prep_minutes: null,
+            sort_order: mi.sort_order ?? 1,
+            is_active: true,
+            image_url: mi.image_url ?? null,
+          });
+        }
+        if (!existingVariantItemIds.has(mi.id)) {
+          variants.push({
+            id: `var_base_${mi.id}`,
+            item_id: mi.id,
+            name: "Regular",
+            price_paise: asInt(mi.base_price_paise || mi.price_paise),
+            sort_order: 0,
+            is_active: true,
+          });
+        }
+      }
       const addons = await sql<{ id: string; name: string; price_paise: number; is_active: boolean }>`
         select id, name, price_paise, is_active from addons where restaurant_id = ${ctx.restaurantId}
       `;
@@ -121,6 +195,7 @@ export const getMenu = createServerFn({ method: "GET" })
                note
         from item_availability where restaurant_id = ${ctx.restaurantId}
       `;
+      const mergedCategories = Array.from(categoryMap.values()).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
       const lockState = getMenuLockState(ctx.verificationStatus);
       return {
         restaurantId: ctx.restaurantId,
@@ -130,7 +205,7 @@ export const getMenu = createServerFn({ method: "GET" })
         menuStatus: lockState.menuStatus,
         isMenuLocked: lockState.isLocked,
         menuLockReason: lockState.reason,
-        categories,
+        categories: mergedCategories,
         items: items.map((it) => {
           let modifierGroups: ModifierGroup[] = [];
           if (it.modifier_groups) {
@@ -148,7 +223,7 @@ export const getMenu = createServerFn({ method: "GET" })
             recommended: asBool(it.recommended),
             bestSeller: asBool(it.best_seller),
             isActive: asBool(it.is_active),
-            availability: availability.find((a) => a.item_id === it.id)?.status ?? "available",
+            availability: availability.find((a) => a.item_id === it.id)?.status ?? menuItemDefaultAvail.get(it.id) ?? "available",
             nextAvailableAt: availability.find((a) => a.item_id === it.id)?.next_available_at ?? null,
             variants: variants.filter((v) => v.item_id === it.id).map((v) => ({
               ...v,
@@ -509,15 +584,11 @@ export const setAvailability = createServerFn({ method: "POST" })
             next_available_at = excluded.next_available_at,
             updated_at = now()
         `;
-        try {
-          await sql`
-            update menu_items
-            set available = (${data.status} = 'available')
-            where id = ${itemId} and restaurant_id = ${ctx.restaurantId}
-          `;
-        } catch {
-          // non-fatal
-        }
+        await sql`
+          update menu_items
+          set available = (${data.status} = 'available')
+          where id = ${itemId} and restaurant_id = ${ctx.restaurantId}
+        `;
       }
       return { ok: true as const };
     });
@@ -564,7 +635,7 @@ export async function fetchPublicCatalog() {
     select id, display_name, cuisine, diet, address, data_label, verification_status, logo_url
     from restaurants
     where verification_status = 'VERIFIED'
-      and data_label in ('REAL','VERIFIED')
+      and data_label in ('REAL','VERIFIED','LIVE')
     order by display_name
   `;
   return {

@@ -1,6 +1,12 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { authClient, setPhoneSession, getPhoneSession } from "@/lib/auth/client";
+import {
+  authClient,
+  setPhoneSession,
+  getPhoneSession,
+  setBearerToken,
+  getBearerToken,
+} from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { OrderKingMark } from "@/components/mark";
@@ -46,18 +52,27 @@ export const Route = createFileRoute("/login")({
 
 export function LoginPage() {
   const search = Route.useSearch();
+  const routeCtx = Route.useRouteContext();
   const branding = useMerchantBranding();
   const { user } = useCurrentUserState();
 
-  // If already authenticated via client-side phone session, route directly to dashboard
+  // Only auto-redirect when backed by a verified Better Auth session (never stale localStorage)
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const s = getPhoneSession();
-      if (s?.user?.id || user?.id) {
-        window.location.replace("/dashboard");
-      }
+    if (typeof window === "undefined") return;
+    if (routeCtx?.sessionUser?.id) {
+      window.location.replace("/dashboard");
+      return;
     }
-  }, [user]);
+    if (user?.id && !user.isDevFallback && getBearerToken()) {
+      void authClient.getSession().then((res) => {
+        if (res?.data?.user?.id) {
+          window.location.replace("/dashboard");
+        }
+      });
+    } else if (!routeCtx?.sessionUser && !getBearerToken() && getPhoneSession()) {
+      setPhoneSession(null);
+    }
+  }, [routeCtx?.sessionUser, user?.id, user?.isDevFallback]);
 
   // Auth Card State
   const [mode, setMode] = useState<"up" | "in">(search.mode === "up" ? "up" : "in");
@@ -177,8 +192,13 @@ export function LoginPage() {
     setError(null);
 
     try {
+      const partnerDisplayName = name.trim() || `Partner ${cleanPhone.slice(-4)}`;
       const verifyRes = await verifyPartnerOtpFn({
-        data: { phone: cleanPhone, otp: code },
+        data: {
+          phone: cleanPhone,
+          otp: code,
+          name: mode === "up" && name.trim() ? name.trim() : undefined,
+        },
       }).catch((fnErr: any) => ({
         success: false,
         error: fnErr?.message || "Invalid verification code. Please check or tap Resend.",
@@ -189,14 +209,48 @@ export function LoginPage() {
       }
 
       const verifiedEmail = (verifyRes as any).email;
-      const partnerDisplayName = name.trim() || `Partner ${cleanPhone.slice(-4)}`;
+      const verifiedCredential = (verifyRes as any).credential;
+      const serverToken = (verifyRes as any).sessionToken as string | null | undefined;
+      const serverUserId = (verifyRes as any).userId as string | undefined;
+
+      if (serverToken) {
+        setBearerToken(serverToken);
+      }
+
+      let currentSession = await authClient.getSession().catch(() => null);
+      if (!currentSession?.data?.user?.id && verifiedEmail && verifiedCredential) {
+        const signInRes = await authClient.signIn.email({
+          email: verifiedEmail,
+          password: verifiedCredential,
+        });
+        if (signInRes?.error) {
+          await authClient.signUp.email({
+            email: verifiedEmail,
+            password: verifiedCredential,
+            name: partnerDisplayName,
+          });
+        }
+        currentSession = await authClient.getSession().catch(() => null);
+      }
+
+      const activeUserId = currentSession?.data?.user?.id || serverUserId;
+      if (!activeUserId) {
+        throw new Error("Unable to establish a persistent partner session. Please try again.");
+      }
+
+      const activeToken =
+        getBearerToken() ||
+        serverToken ||
+        ((currentSession?.data as any)?.session?.token as string | undefined) ||
+        null;
 
       setPhoneSession({
-        id: "prt_" + cleanPhone,
+        id: activeUserId,
         phone: cleanPhone,
         email: verifiedEmail,
-        name: partnerDisplayName,
+        name: currentSession?.data?.user?.name || partnerDisplayName,
         role: "partner",
+        token: activeToken,
       });
 
       const hasRestaurant = Boolean((verifyRes as any)?.hasRestaurant);
@@ -245,16 +299,19 @@ export function LoginPage() {
       if (res?.error) {
         throw new Error(res.error.message || "Authentication failed. Please verify your credentials.");
       }
-      const u = res?.data?.user;
-      if (u) {
-        setPhoneSession({
-          id: u.id,
-          phone: (u as any).phone || "",
-          email: u.email,
-          name: u.name || "Partner",
-          role: (u as any).role || "partner",
-        });
+      const verifiedSession = await authClient.getSession().catch(() => null);
+      const u = verifiedSession?.data?.user || res?.data?.user;
+      if (!u?.id) {
+        throw new Error("Session verification failed. Please retry sign-in.");
       }
+      setPhoneSession({
+        id: u.id,
+        phone: (u as any).phone || "",
+        email: u.email,
+        name: u.name || "Partner",
+        role: (u as any).role || "partner",
+        token: getBearerToken() || (res?.data as any)?.token || (verifiedSession?.data?.session as any)?.token || null,
+      });
       window.location.assign("/dashboard");
     } catch (err: any) {
       setError(err instanceof Error ? err.message : "Authentication failed. Please verify your credentials.");

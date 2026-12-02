@@ -111,16 +111,16 @@ export class NotificationService {
       // If it doesn't, catch and log to analytics_events.
       try {
         await sql.query(
-          `INSERT INTO notifications (id, org_id, user_id, channel, title, body, status, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+          `INSERT INTO notifications (id, user_id, title, body, kind, entity_id, type, is_read, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, false, NOW())`,
           [
             payload.id,
-            payload.tracking.orgId,
             payload.recipient.userId,
-            payload.channel,
             payload.content.title,
             payload.content.body,
-            delivered ? 'SENT' : 'LOGGED_ONLY'
+            payload.channel,
+            payload.tracking.orderId || payload.recipient.userId,
+            delivered ? "PUSH_SENT" : "PUSH_LOGGED_ONLY"
           ]
         );
       } catch (dbErr: any) {

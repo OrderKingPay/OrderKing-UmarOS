@@ -92,7 +92,7 @@ const ACADEMY_MODULES: ReadonlyArray<AcademyModule> = [
     category: "Finance & Deposits",
     points: [
       "Count and verify currency notes in the customer's presence.",
-      "Floating cash limit is capped at ₹1,500 for safety and statutory float compliance.",
+      "Floating cash limit is capped at ₹2,000 for safety and statutory float compliance.",
       "Deposit collected cash immediately via 1-tap UPI to orderking@ybl.",
     ],
     keyRules: [

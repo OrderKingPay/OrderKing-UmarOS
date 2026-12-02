@@ -83,7 +83,7 @@ export class B2BMarketplaceEngine {
     const totalPrice = product.pricePerUnit * quantity;
 
     const newOrder: WholesaleOrder = {
-      orderId: `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      orderId: `ORD-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 8).toUpperCase()}`,
       restaurantId,
       supplierId: product.supplierId,
       productId,

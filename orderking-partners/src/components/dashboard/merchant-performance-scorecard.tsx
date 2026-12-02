@@ -166,20 +166,30 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
           <div className="text-right">
             <div className="text-[10px] uppercase font-bold text-gray-400 font-mono">Platform Health</div>
             <div className="text-2xl font-black text-gray-900 tabular font-display">
-              {scorecard.overallHealthScore}<span className="text-sm font-semibold text-gray-400">/100</span>
+              {hasOrders ? (
+                <>
+                  {scorecard.overallHealthScore}<span className="text-sm font-semibold text-gray-400">/100</span>
+                </>
+              ) : (
+                <span className="text-gray-400">—</span>
+              )}
             </div>
           </div>
           <div
             className={cn(
               "px-3 py-1.5 rounded-2xl text-xs font-bold border",
-              scorecard.overallHealthScore >= 90
+              !hasOrders
+                ? "bg-gray-100 text-gray-600 border-gray-200"
+                : scorecard.overallHealthScore >= 90
                 ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                 : scorecard.overallHealthScore >= 75
                 ? "bg-amber-50 text-amber-800 border-amber-200"
                 : "bg-rose-50 text-rose-800 border-rose-200"
             )}
           >
-            {scorecard.overallHealthScore >= 90
+            {!hasOrders
+              ? "AWAITING ORDERS"
+              : scorecard.overallHealthScore >= 90
               ? "OPTIMAL HEALTH"
               : scorecard.overallHealthScore >= 75
               ? "GOOD HEALTH"

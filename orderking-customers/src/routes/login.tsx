@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { authClient, setPhoneSession } from "@/lib/auth/client";
+import { authClient, setBearerToken, setPhoneSession } from "@/lib/auth/client";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useBrand } from "@/components/providers";
 import { requestPhoneOtpFn, verifyPhoneOtpFn } from "@/lib/server/phone-auth";
@@ -109,7 +109,7 @@ function Login() {
       if (!res?.success && !res?.verified) {
         throw new Error("OTP verification failed. Please check the code.");
       }
-      const uid = res.userId || res.profile?.id || "usr_" + cleanNumber;
+      const uid = res.userId || res.profile?.id;
       const uname =
         phoneName.trim() ||
         res.profile?.name ||
@@ -117,25 +117,48 @@ function Login() {
         "OrderKing " + cleanNumber.slice(-4);
       const uemail = res.email || res.credentials?.email || `${cleanNumber}@phone.orderkingpay.com`;
       const upass = res.password || res.credentials?.password || "";
-      // 1. Persist verified session immediately for instant header/profile state
+
+      if (!uid || !uemail || !upass) {
+        throw new Error("Server authentication credentials were not issued. Please try again.");
+      }
+
+      const isLivePreviewHost =
+        typeof window !== "undefined" && window.location.hostname.endsWith(".grok-sandbox.com");
+      if (isLivePreviewHost && res.bearerToken) {
+        setBearerToken(res.bearerToken);
+      }
+
+      // Establish browser session cookie via Better Auth endpoint and verify server session
+      const signRes = await authClient.signIn.email({
+        email: uemail,
+        password: upass,
+        callbackURL: "/",
+      });
+
+      let serverSession = await authClient.getSession().catch(() => null);
+      if (!serverSession?.data?.user?.id && res.bearerToken) {
+        setBearerToken(signRes?.data?.token || res.bearerToken);
+        serverSession = await authClient.getSession().catch(() => null);
+      }
+
+      if (!serverSession?.data?.user?.id) {
+        setBearerToken(null);
+        setPhoneSession(null);
+        throw new Error(
+          signRes?.error?.message ||
+            "Could not establish authenticated server session. Please try again.",
+        );
+      }
+
+      // Store non-authoritative phone/role UI metadata only after server session is verified
       setPhoneSession({
-        id: uid,
+        id: serverSession.data.user.id,
         phone: cleanNumber,
         email: uemail,
         name: uname,
         role: "customer",
       });
       setSuccessMsg(`Welcome, ${uname}! Redirecting to OrderKing...`);
-      // 2. Non-blocking Better Auth cookie sync
-      if (uemail && upass) {
-        try {
-          const signRes = await authClient.signIn.email({ email: uemail, password: upass });
-          if (signRes?.error) {
-            await authClient.signUp.email({ email: uemail, password: upass, name: uname });
-            await authClient.signIn.email({ email: uemail, password: upass });
-          }
-        } catch {}
-      }
       window.location.href = "/";
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invalid or expired OTP. Please try again.");
@@ -159,14 +182,15 @@ function Login() {
       }
       const inRes = await authClient.signIn.email({ email: email.trim(), password, callbackURL: "/" });
       if (inRes.error) {
-        // Fallback local session so email sign-up/in never dead-ends on serverless edge
-        setPhoneSession({
-          id: "usr_" + email.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12),
-          phone: "",
-          email: email.trim(),
-          name: displayName,
-          role: "customer",
-        });
+        throw new Error(inRes.error.message || "Email sign-in failed.");
+      }
+      let verifiedSession = await authClient.getSession().catch(() => null);
+      if (!verifiedSession?.data?.user?.id && inRes.data?.token) {
+        setBearerToken(inRes.data.token);
+        verifiedSession = await authClient.getSession().catch(() => null);
+      }
+      if (!verifiedSession?.data?.user?.id) {
+        throw new Error("Could not establish authenticated server session.");
       }
       window.location.href = "/";
     } catch (err) {

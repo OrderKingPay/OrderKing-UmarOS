@@ -118,7 +118,7 @@ export function getVerifiedModelRegistry(): VerifiedModelRecord[] {
       measuredLatencyMs: 12,
       lastChecked: now,
       fallbackModelId: "local-ultra",
-      description: "Intelligently routes every query to the fastest and most capable connected model. If external models lack API keys, seamlessly executes via Sovereign Local Core with clear disclosure.",
+      description: "Intelligently routes every query to the fastest and most capable connected model. If external models lack API keys, directly executes via Sovereign Local Core with clear disclosure.",
       capabilities: {
         canStream: true,
         canProcessImages: true,

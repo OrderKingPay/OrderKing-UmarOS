@@ -931,9 +931,9 @@ export const submitForReview = createServerFn({ method: "POST" })
       }
       await sql`
         update restaurants
-        set verification_status = 'UNDER_REVIEW',
-            status = 'PENDING',
-            active = false,
+        set verification_status = case when verification_status = 'VERIFIED' then 'VERIFIED' else 'UNDER_REVIEW' end,
+            status = case when verification_status = 'VERIFIED' then status else 'PENDING' end,
+            active = case when verification_status = 'VERIFIED' then active else false end,
             data_label = 'REAL',
             updated_at = now()
         where id = ${ctx.restaurantId}
@@ -981,7 +981,7 @@ export const submitForReview = createServerFn({ method: "POST" })
         const serviceToken = process.env.ORDERKING_SERVICE_TOKEN?.trim();
         if (hdUrl && serviceToken) {
           const controller = new AbortController();
-          const tId = setTimeout(() => controller.abort(), 5000);
+          const tId = setTimeout(() => controller.abort(), 12000);
           const reviewRes = await fetch(`${hdUrl.replace(/\/+$/, "")}/v1/admin/onboarding/auto-review`, {
             method: "POST",
             headers: {
@@ -990,9 +990,9 @@ export const submitForReview = createServerFn({ method: "POST" })
             },
             body: JSON.stringify({
               restaurantId: ctx.restaurantId,
-              fssaiNumber: rest.fssai_number,
-              pan: rest.pan,
-              bankIfsc: rest.bank_ifsc,
+              fssaiNumber: rest.fssai_number ?? undefined,
+              pan: rest.pan ?? undefined,
+              bankIfsc: rest.bank_ifsc ?? undefined,
             }),
             signal: controller.signal,
           }).catch(() => null);
@@ -1050,22 +1050,23 @@ export const getRestaurant = createServerFn({ method: "GET" })
       const rows = await sql<{
         id: string;
         name: string;
-        display_name: string;
-        owner_name: string;
-        phone: string;
-        email: string;
-        address: string;
+        display_name: string | null;
+        owner_name: string | null;
+        phone: string | null;
+        email: string | null;
+        address: string | null;
         city: string | null;
-        landmark: string;
-        cuisine: string;
-        diet: string;
-        description: string;
-        gstin: string;
-        fssai_number: string;
-        pan: string;
-        bank_account: string;
-        bank_ifsc: string;
-        bank_name: string;
+        landmark: string | null;
+        cuisine: string | null;
+        diet: string | null;
+        description: string | null;
+        gstin: string | null;
+        fssai_number: string | null;
+        fssai_expiry_date?: string | null;
+        pan: string | null;
+        bank_account: string | null;
+        bank_ifsc: string | null;
+        bank_name: string | null;
         verification_status: string;
         data_label: string;
         commission_bps: number;
@@ -1082,13 +1083,23 @@ export const getRestaurant = createServerFn({ method: "GET" })
         contact_persons: string;
       }>`
         select id, name, display_name, owner_name, phone, email, address, city, landmark,
-               cuisine, diet, description, gstin, fssai_number, pan,
+               cuisine, diet, description, gstin, fssai_number, fssai_expiry_date, pan,
                bank_account, bank_ifsc, bank_name, verification_status, data_label,
                commission_bps, packing_paise, prep_minutes, peak_prep_minutes,
                min_order_paise, emergency_closed, vacation_mode, weekly_holidays, lat, lng,
                service_area, contact_persons
         from restaurants where id = ${ctx.restaurantId} limit 1
-      `;
+      `.catch(() =>
+        sql<any>`
+          select id, name, display_name, owner_name, phone, email, address, city, landmark,
+                 cuisine, diet, description, gstin, fssai_number, pan,
+                 bank_account, bank_ifsc, bank_name, verification_status, data_label,
+                 commission_bps, packing_paise, prep_minutes, peak_prep_minutes,
+                 min_order_paise, emergency_closed, vacation_mode, weekly_holidays, lat, lng,
+                 service_area, contact_persons
+          from restaurants where id = ${ctx.restaurantId} limit 1
+        `
+      );
       const hours = await sql<{ weekday: number; open_minutes: number; close_minutes: number }>`
         select weekday, open_minutes, close_minutes from restaurant_hours
         where restaurant_id = ${ctx.restaurantId} order by weekday, open_minutes
@@ -1154,7 +1165,7 @@ export const uploadDocument = createServerFn({ method: "POST" })
       return {
         ok: true as const,
         id,
-        storage: "NOT_CONNECTED" as const,
+        storage: storageAdapter.connected ? ("CONNECTED" as const) : ("NOT_CONNECTED" as const),
         verificationStatus: "PENDING" as const,
       };
     });

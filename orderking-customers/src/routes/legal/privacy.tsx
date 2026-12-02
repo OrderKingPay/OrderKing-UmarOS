@@ -83,7 +83,7 @@ function PrivacyPage() {
               <h2>3. Categories of Personal Data Processed</h2>
             </div>
             <p>
-              OrderKing strictly follows the doctrine of data minimization. We only collect data necessary to provide seamless hyperlocal delivery and financial settlement services:
+              OrderKing strictly follows the doctrine of data minimization. We only collect data necessary to provide hyperlocal delivery and financial settlement services:
             </p>
             <ul className="list-disc pl-5 space-y-2 text-zinc-300">
               <li>

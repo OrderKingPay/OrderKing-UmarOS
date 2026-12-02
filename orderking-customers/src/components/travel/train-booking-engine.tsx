@@ -233,7 +233,7 @@ export function TrainBookingEngine({
               Official Indian Railways &amp; IRCTC Rail Gateway
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              OrderKing prepares your passenger roster, verifies station pairs, checks quota rules, and seamlessly transfers your booking directly to the official IRCTC Next Generation e-Ticketing System (NGeT). Direct in-app ticket issuance remains locked until STQC application certification and CRIS PRS peering are completed.
+              OrderKing prepares your passenger roster, verifies station pairs, checks quota rules, and transfers your booking directly to the official IRCTC Next Generation e-Ticketing System (NGeT). Direct in-app ticket issuance remains locked until STQC application certification and CRIS PRS peering are completed.
             </p>
           </div>
 

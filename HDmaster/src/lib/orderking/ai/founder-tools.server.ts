@@ -68,14 +68,19 @@ export async function executeFounderTool(name: string, args: Record<string, any>
         const orderStats = await sql<{ total: number, delivered: number, cancelled: number, total_paise: number }>`
           SELECT 
             count(*) as total,
-            sum(case when status = 'DELIVERED' then 1 else 0 end) as delivered,
-            sum(case when status = 'CANCELLED' then 1 else 0 end) as cancelled,
-            sum(total_paise) as total_paise
+            sum(case when upper(coalesce(status, state, '')) = 'DELIVERED' then 1 else 0 end) as delivered,
+            sum(case when upper(coalesce(status, state, '')) = 'CANCELLED' then 1 else 0 end) as cancelled,
+            coalesce(sum(total_paise), 0) as total_paise
           FROM orders
+          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
         `;
 
         const riderStats = await sql<{ active: number }>`
-          SELECT count(*) as active FROM riders WHERE status = 'ACTIVE'
+          SELECT count(*) as active FROM riders
+          WHERE (COALESCE(online, 0) = 1 OR is_online = true OR UPPER(COALESCE(status, '')) IN ('ACTIVE', 'AVAILABLE', 'ONLINE', 'BUSY'))
+            AND UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
         `;
 
         return {

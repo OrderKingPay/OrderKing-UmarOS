@@ -71,6 +71,7 @@ export class AutonomousCommandOrchestrator {
     // STAGE 2: PARALLEL AGENTS (Execute Business OS Domain Logic)
     // -------------------------------------------------------------
     const agentStart = performance.now();
+    const liveSnap = await businessOsModules.fetchLiveSnapshot();
     let businessData: Record<string, unknown> = {};
     let highRiskActionQueued: {
       domain: "FINANCIAL" | "LEGAL" | "DESTRUCTIVE" | "PRODUCTION" | "EXTERNAL";
@@ -83,87 +84,90 @@ export class AutonomousCommandOrchestrator {
 
     switch (primaryDomain) {
       case "finance": {
-        const pnl = businessOsModules.calculateFinancialPnL();
-        businessData = { pnl };
+        const pnl = liveSnap.pnl;
+        businessData = {
+          pnl,
+          pendingPayoutsCount: liveSnap.quickStats.pendingPayoutsCount,
+          pendingPayoutInr: liveSnap.quickStats.pendingPayoutInr,
+        };
         if (q.includes("transfer") || q.includes("disburse") || q.includes("payout")) {
           highRiskActionQueued = {
             domain: "FINANCIAL",
-            title: "Disburse Partner & Rider Earnings",
-            description: "Authorize batch transfer of ₹75,000 to merchant bank accounts.",
-            targetEntity: "Merchant Bank Ledger",
-            amountInr: 75000,
-            payload: { gmvPaise: 7500000, recipientCount: 14 },
+            title: "Disburse Pending Settlement Batches",
+            description: `${liveSnap.quickStats.pendingPayoutsCount} pending settlement batch(es) totaling ₹${liveSnap.quickStats.pendingPayoutInr.toLocaleString("en-IN")} in PostgreSQL.`,
+            targetEntity: "settlement_batches",
+            amountInr: liveSnap.quickStats.pendingPayoutInr,
+            payload: {
+              pendingPayoutsCount: liveSnap.quickStats.pendingPayoutsCount,
+              pendingPayoutInr: liveSnap.quickStats.pendingPayoutInr,
+            },
           };
         }
         break;
       }
       case "sales": {
-        const leads = businessOsModules.discoverLawfulOpportunities();
+        const leads = liveSnap.leads;
         businessData = { leads, totalAnnualAggregatorLossInr: leads.reduce((s, l) => s + l.annualAggregatorLossInr, 0) };
-        if (q.includes("send pitch") || q.includes("contact") || q.includes("blast")) {
+        if (leads.length > 0 && (q.includes("send pitch") || q.includes("contact") || q.includes("blast"))) {
           highRiskActionQueued = {
             domain: "EXTERNAL",
-            title: "Broadcast Direct Outreach to 4 Curated Prospects",
-            description: "Deliver personalized WhatsApp pitches to 4 restaurants.",
-            targetEntity: "WhatsApp Business API",
+            title: `Follow up with ${leads.length} Pending Onboarding Restaurant(s)`,
+            description: `Review & verify ${leads.length} pending restaurant(s) in Postgres onboarding queue.`,
+            targetEntity: "restaurants",
             payload: { recipientLeads: leads.map((l) => l.id) },
           };
         }
         break;
       }
       case "ops": {
-        const kitchenSlas = businessOsModules.auditKitchenSlas();
+        const kitchenSlas = liveSnap.slas;
         businessData = { kitchenSlas };
         break;
       }
       case "marketing": {
-        const leads = businessOsModules.discoverLawfulOpportunities();
-        const campaign = businessOsModules.generateGrowthCampaign(leads[0]!);
-        businessData = { campaign };
+        const leads = liveSnap.leads;
+        const campaign = leads.length > 0 ? businessOsModules.generateGrowthCampaign(leads[0]!) : null;
+        businessData = { campaign, leadsCount: leads.length };
         break;
       }
       case "hr": {
-        const roster = businessOsModules.getMinimalStaffRoster();
+        const roster = liveSnap.roster;
         businessData = { roster };
         break;
       }
       case "procurement": {
-        const inventoryAlerts = businessOsModules.inspectInventoryAlerts();
+        const inventoryAlerts = liveSnap.inventory;
         businessData = { inventoryAlerts };
-        if (q.includes("order") || q.includes("buy") || q.includes("reorder")) {
+        if (inventoryAlerts.length > 0 && (q.includes("order") || q.includes("buy") || q.includes("reorder"))) {
+          const totalCostInr = inventoryAlerts.reduce((sum, i) => sum + i.estimatedCostInr, 0);
           highRiskActionQueued = {
             domain: "FINANCIAL",
             title: "Auto-Reorder Depleted Stock",
-            description: "Purchase Basmati Rice (15 bags) & Paper Containers (1000 units).",
+            description: `Purchase ${inventoryAlerts.length} flagged inventory item(s).`,
             targetEntity: "Wholesale Suppliers",
-            amountInr: 38250,
+            amountInr: totalCostInr,
             payload: { items: inventoryAlerts.map((i) => ({ id: i.itemId, qty: i.recommendedOrderQty })) },
           };
         }
         break;
       }
       case "sre": {
-        const health = businessOsModules.inspectSreHealth();
+        const health = liveSnap.sre;
         businessData = { health };
         if (q.includes("deploy") || q.includes("promote") || q.includes("release")) {
           highRiskActionQueued = {
             domain: "PRODUCTION",
-            title: "Promote Canary Deployment to Production",
-            description: "Promote verified build to 100% production traffic.",
-            targetEntity: "Edge Cluster ap-south-1",
-            payload: { commit: "commit-6a1f2b", trafficPct: 100 },
+            title: "Promote Production Deployment",
+            description: "Requires Cloudflare Pages CI/CD verification and explicit founder sign-off.",
+            targetEntity: "Cloudflare Edge Deployment",
+            payload: { status: "AWAITING_CI_ARTIFACT" },
           };
         }
         break;
       }
       default: {
         businessData = {
-          quickStats: {
-            activeOrders: 14,
-            availableRiders: 22,
-            todayGmvInr: 68400,
-            systemHealth: "100% Optimal",
-          },
+          quickStats: liveSnap.quickStats,
         };
         break;
       }
@@ -228,21 +232,28 @@ export class AutonomousCommandOrchestrator {
     let conciseSummary = "";
     if (primaryDomain === "finance") {
       const pnl = (businessData.pnl as any) || {};
-      conciseSummary = `**Finance Intelligence**: Trailing GMV: **₹${(pnl.grossMerchandiseValueInr || 0).toLocaleString("en-IN")}** · Net Profit: **₹${(pnl.netFounderProfitInr || 0).toLocaleString("en-IN")}** · Cash Runway: **${pnl.cashRunwayMonths || 36} months** · Retained Vault: **₹${(pnl.retainedCapitalVaultInr || 0).toLocaleString("en-IN")}**.`;
+      conciseSummary = `**Finance Intelligence**: Trailing GMV: **₹${(pnl.grossMerchandiseValueInr || 0).toLocaleString("en-IN")}** · Net Profit: **₹${(pnl.netFounderProfitInr || 0).toLocaleString("en-IN")}** · Cash Runway: **${pnl.cashRunwayMonths ?? 0} months** · Retained Vault: **₹${(pnl.retainedCapitalVaultInr || 0).toLocaleString("en-IN")}**.`;
     } else if (primaryDomain === "sales") {
       const leads = (businessData.leads as any[]) || [];
-      conciseSummary = `**Sales & Opportunity**: Discovered **${leads.length} high-margin restaurant prospects** losing **₹${((businessData.totalAnnualAggregatorLossInr as number) || 0).toLocaleString("en-IN")}/year** to 25%+ commissions. Tailored 0% pitches ready.`;
+      conciseSummary = leads.length > 0
+        ? `**Sales & Opportunity**: Audited **${leads.length} verified restaurant lead(s)** losing **₹${((businessData.totalAnnualAggregatorLossInr as number) || 0).toLocaleString("en-IN")}/year** to aggregator commissions.`
+        : `**Sales & Opportunity**: 0 verified prospects loaded in local buffer. Query CRM tables for live outreach targets.`;
     } else if (primaryDomain === "ops") {
       const slas = (businessData.kitchenSlas as any[]) || [];
       const delayed = slas.filter((s) => s.complianceStatus !== "OPTIMAL");
-      conciseSummary = `**Kitchen & Delivery SLA**: Audited **${slas.length} partner outlets**. ${delayed.length >0 ? `**${delayed.length} outlet** requires attention (${delayed[0]?.restaurantName} avg prep: ${delayed[0]?.avgPrepMinutes}m).` : "All kitchens operating at peak velocity."}`;
+      conciseSummary = slas.length === 0
+        ? `**Kitchen & Delivery SLA**: 0 active kitchen SLA rows passed into local module. Query Postgres orders/restaurants for live metrics.`
+        : `**Kitchen & Delivery SLA**: Audited **${slas.length} partner outlet(s)**. ${delayed.length > 0 ? `**${delayed.length} outlet(s)** require attention (${delayed[0]?.restaurantName} avg prep: ${delayed[0]?.avgPrepMinutes}m).` : "All audited kitchens operating within SLA limits."}`;
     } else if (primaryDomain === "procurement") {
       const alerts = (businessData.inventoryAlerts as any[]) || [];
-      conciseSummary = `**Inventory & Procurement**: **${alerts.length} items** reached reorder threshold (Total reorder value: **₹${alerts.reduce((s, a) =>s + a.estimatedCostInr, 0).toLocaleString("en-IN")}**).`;
+      conciseSummary = `**Inventory & Procurement**: **${alerts.length} item(s)** at reorder threshold (Total reorder value: **₹${alerts.reduce((s, a) => s + a.estimatedCostInr, 0).toLocaleString("en-IN")}**).`;
     } else if (primaryDomain === "sre") {
-      conciseSummary = `**SRE & Production Health**: All **3 core services healthy** (P99 latency: **18–42ms**, uptime: **99.98%**). Automated canary and rollback circuits armed.`;
+      const health = (businessData.health as any[]) || [];
+      conciseSummary = health.length > 0
+        ? `**SRE & Production Health**: Checked **${health.length} measured service(s)** via live telemetry.`
+        : `**SRE & Production Health**: No local static SRE data; run live Postgres and gateway probes in World Tech Command.`;
     } else {
-      conciseSummary = `**Autonomous Execution Complete**: Processed command across OrderKing systems with **${consensus.consensusAgreementScore}% multi-model consensus agreement**. Zero errors detected.`;
+      conciseSummary = `**Autonomous Execution Complete**: Processed command across OrderKing systems with **${consensus.consensusAgreementScore}% multi-model consensus agreement**.`;
     }
 
     if (pendingApproval) {

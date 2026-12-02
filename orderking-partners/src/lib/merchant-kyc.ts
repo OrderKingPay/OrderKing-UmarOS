@@ -1437,8 +1437,7 @@ export interface AadhaarEkycVerificationResult {
 }
 
 /**
- * Instant UIDAI OTP verification for Aadhaar e-KYC.
- * Accepts standard 6-digit numeric OTP.
+ * UIDAI Aadhaar OTP verification hook (fails closed unless external e-KYC API is integrated).
  */
 export function verifyAadhaarOtp(
   aadhaarNumber: string,
@@ -1453,17 +1452,10 @@ export function verifyAadhaarOtp(
     return { success: false, error: "OTP must be exactly 6 numeric digits" };
   }
   return {
-    success: true,
-    result: {
-      isVerified: true,
-      maskedAadhaar: maskAadhaar(cleanAadhaar),
-      verifiedAt: new Date().toISOString(),
-      transactionId: `UIDAI-OK-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`,
-    },
+    success: false,
+    error: "Live UIDAI Aadhaar e-KYC gateway is not configured in this environment.",
   };
 }
-
-export const verifySimulatedAadhaarOtp = verifyAadhaarOtp;
 
 // =========================================================================
 // STATION 2: RESTAURANT IDENTITY & OPERATIONAL GEOFENCING

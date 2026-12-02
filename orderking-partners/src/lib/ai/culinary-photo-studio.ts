@@ -402,7 +402,7 @@ export const CULINARY_PHOTO_DATABASE: CulinaryVisualPreset[] = [
   },
   {
     id: "burger",
-    dishName: "Crispy Veg Supreme Burger",
+    dishName: "Crispy Veg Classic Burger",
     keywords: ["burger", "crispy burger", "veg burger", "chicken burger", "cheeseburger"],
     category: "Continental & Fast Food",
     diet: "VEG",

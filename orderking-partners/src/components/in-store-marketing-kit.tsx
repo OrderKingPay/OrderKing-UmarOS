@@ -3,7 +3,7 @@ import { QrCode, Printer, Sparkles, Copy, Check, Gift, Layers, Utensils, IndianR
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import { useCommissionTokens } from "@orderking/ui";
+import { generateQrSvgPath } from "@/lib/qr-svg";
 import { toast } from "sonner";
 
 interface InStoreMarketingKitProps {
@@ -15,9 +15,6 @@ export function InStoreMarketingKit({
   restaurantId = "",
   restaurantName = "Your Restaurant Kitchen",
 }: InStoreMarketingKitProps) {
-  const commissionTokens = useCommissionTokens();
-  const dineInCommissionDisplay =
-    commissionTokens.dineInBps === 0 ? "0%" : `${(commissionTokens.dineInBps / 100).toFixed(0)}%`;
   const [selectedFormat, setSelectedFormat] = useState<"table_tent" | "counter_standee" | "bill_insert">("table_tent");
   const [isBatchMode, setIsBatchMode] = useState<boolean>(false);
   const [batchCount, setBatchCount] = useState<number>(10);
@@ -29,9 +26,15 @@ export function InStoreMarketingKit({
 
   const printAreaRef = useRef<HTMLDivElement>(null);
 
-  const customerOrderUrl = restaurantId
-    ? `https://orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(String(tableNumber ?? ""))}&promo=DINEIN${discountPercent}`
-    : "";
+  const buildTableUrl = (tableLabel: string) => {
+    if (!restaurantId) return "";
+    const base = `https://orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(String(tableLabel ?? ""))}`;
+    return cashbackOffer === "Table Discount" && discountPercent
+      ? `${base}&promo=DINEIN${discountPercent}`
+      : base;
+  };
+
+  const customerOrderUrl = buildTableUrl(tableNumber || "T-01");
 
   const handleCopyLink = () => {
     if (!customerOrderUrl) {
@@ -127,7 +130,7 @@ export function InStoreMarketingKit({
             {[
               { id: "table_tent", label: "Branded Table Tent Card (A5 Folding)", desc: "Dual-sided folding card for dining tables with fold guidelines" },
               { id: "counter_standee", label: "Counter Standee (A4 Acrylic Stand)", desc: "Display at billing counter and pickup windows with UPI support" },
-              { id: "bill_insert", label: "Bill Folder Slip (3x4 Inch)", desc: "Slip inside leather bill folders for next-order cashback" },
+              { id: "bill_insert", label: "Bill Folder Slip (3x4 Inch)", desc: "Compact slip for leather bill folders and takeaway bags" },
             ].map((fmt) => (
               <button
                 key={fmt.id}
@@ -210,8 +213,8 @@ export function InStoreMarketingKit({
               <div className="grid grid-cols-1 gap-1.5 mt-1">
                 {[
                   "Direct Digital Ordering",
-                  "Complimentary Welcome Drink",
-                  "Chef's Special Tasting Portion",
+                  "Contactless Table Menu & UPI",
+                  "No-Wait Table Service",
                   "Table Discount",
                 ].map((c) => (
                   <button
@@ -219,7 +222,11 @@ export function InStoreMarketingKit({
                     type="button"
                     onClick={() => {
                       setCashbackOffer(c);
-                      setCustomHeadline(`Scan to Order from Table • ${c}`);
+                      setCustomHeadline(
+                        c === "Table Discount"
+                          ? `Scan to Order from Table & Get ${discountPercent}% OFF`
+                          : `Scan to Order from Table • ${c}`
+                      );
                     }}
                     className={`rounded-lg p-2 text-left text-xs font-medium border transition cursor-pointer ${
                       cashbackOffer === c
@@ -235,7 +242,7 @@ export function InStoreMarketingKit({
 
             {/* Discount Selector */}
             <div>
-              <Label className="text-xs text-gray-700">Diner Promotion Discount (%)</Label>
+              <Label className="text-xs text-gray-700">Optional Table Discount (%)</Label>
               <div className="flex gap-2 mt-1">
                 {["10", "15", "20", "25"].map((d) => (
                   <button
@@ -243,7 +250,8 @@ export function InStoreMarketingKit({
                     type="button"
                     onClick={() => {
                       setDiscountPercent(d);
-                      setCustomHeadline(`Scan to Order from Table & Get ${d}% OFF + ${cashbackOffer}`);
+                      setCashbackOffer("Table Discount");
+                      setCustomHeadline(`Scan to Order from Table & Get ${d}% OFF`);
                     }}
                     className={`flex-1 rounded-lg py-1.5 text-xs font-semibold border ${
                       discountPercent === d
@@ -300,7 +308,10 @@ export function InStoreMarketingKit({
               ref={printAreaRef}
               className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-6 max-h-[680px] overflow-y-auto"
             >
-              {tableList.map((tableName, index) => (
+              {tableList.map((tableName, index) => {
+                const tableUrl = buildTableUrl(tableName);
+                const qr = tableUrl ? generateQrSvgPath(tableUrl, 2) : null;
+                return (
                 <div
                   key={index}
                   className="mx-auto w-full max-w-md rounded-2xl border-4 border-gray-900 bg-white p-6 text-gray-900 shadow-2xl text-center space-y-4 print:w-full print:border-none print:shadow-none print:page-break-after-always"
@@ -325,17 +336,29 @@ export function InStoreMarketingKit({
                     </div>
                   </div>
 
-                  {/* Direct Table Order Card Link */}
+                  {/* Direct Table Order Scannable QR Code */}
                   <div className="mx-auto w-full max-w-[240px] rounded-2xl border-2 border-gray-900 p-3 bg-white flex flex-col items-center justify-center shadow-inner gap-1.5">
-                    <QrCode className="size-20 text-gray-900" />
+                    {qr ? (
+                      <svg
+                        viewBox={`0 0 ${qr.size} ${qr.size}`}
+                        className="size-36"
+                        role="img"
+                        aria-label={`Scannable QR code for ${tableName}`}
+                      >
+                        <rect width={qr.size} height={qr.size} fill="#ffffff" />
+                        <path d={qr.path} fill="#111827" />
+                      </svg>
+                    ) : (
+                      <QrCode className="size-20 text-gray-400" />
+                    )}
                     <span className="text-[10px] font-mono font-bold text-slate-700 break-all">
-                      {restaurantId
-                        ? `orderkingpay.com/r/${restaurantId}?table=${encodeURIComponent(tableName)}`
+                      {tableUrl
+                        ? tableUrl.replace(/^https:\/\//, "")
                         : "Select outlet to generate table ordering link"}
                     </span>
                   </div>
 
-                  {/* Promo & Cashback Callout */}
+                  {/* Promo Callout */}
                   <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 space-y-1.5">
                     <div className="font-extrabold text-sm text-emerald-950">
                       {customHeadline}
@@ -357,7 +380,8 @@ export function InStoreMarketingKit({
                     <span>Self-Serve Table Ordering</span>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-gray-500">

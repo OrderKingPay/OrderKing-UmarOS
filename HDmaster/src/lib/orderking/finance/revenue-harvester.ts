@@ -84,7 +84,7 @@ export type RevenueHarvestSummary = {
 };
 
 // ============================================================================
-// 1. CORPORATE & INSTITUTIONAL BULK CATERING CONTRACT PIPELINE (BARAK VALLEY)
+// 1. CORPORATE & CAMPUS BULK CATERING CONTRACT PIPELINE (BARAK VALLEY)
 // ============================================================================
 export const CORPORATE_CATERING_PIPELINE: CorporateCateringContract[] = [
   {
@@ -119,7 +119,7 @@ Key Operational Standards:
 3. Zero food inflation pricing: Flat ₹200/plate for Royal Executive Platters with zero hidden surcharges.
 4. Compliant with GFR 2017 procurement guidelines, GeM portal parity, and direct GST billing.
 
-We look forward to signing the formal institutional agreement.
+We look forward to signing the formal enterprise catering agreement.
 
 Warm regards,
 Authorized Representative
@@ -145,11 +145,11 @@ Executive Directorate, OrderKing Technologies Pvt Ltd`,
 The Registrar & Administrative Canteen Directorate,
 Assam University, Dargakona, Silchar, Assam - 788011.
 
-Subject: Proposal for Institutional Seminar, High-Tea & Departmental Catering Services
+Subject: Proposal for Academic Seminar, High-Tea & Departmental Catering Services
 
 Respected Authority,
 
-OrderKing Technologies Private Limited offers comprehensive institutional catering services for Assam University's academic conferences, syndicate meetings, and daily administrative lunches.
+OrderKing Technologies Private Limited offers comprehensive campus catering services for Assam University's academic conferences, syndicate meetings, and daily administrative lunches.
 
 Key Commercial Terms:
 - Standard High-Tea Platter: ₹65.00/head (Tea, Savory, Sweet).
@@ -185,7 +185,7 @@ Subject: Emic Catering & Emergency Nutrition Logistics Proposal for District Adm
 
 Respected Sir,
 
-OrderKing Technologies Private Limited (registered in Karimganj Town) submits this formal proposal to serve as the authorized institutional catering partner for District Administration meetings, election training duty, and emergency relief mobilization.
+OrderKing Technologies Private Limited (registered in Karimganj Town) submits this formal proposal to serve as the authorized bulk catering partner for District Administration meetings, election training duty, and emergency relief mobilization.
 
 Operational Advantages:
 1. Hyperlocal dispatch capability: Hot food delivered anywhere in Karimganj Municipal Ward within 15 minutes.
@@ -263,7 +263,7 @@ OrderKing introduces the Corporate Desk-Delivery Program tailored for bank offic
 
 Benefits for Bank Staff:
 1. 0% Delivery Fee on all lunch and high-tea orders delivered directly to the branch cash counter / desk.
-2. Group Ordering: Colleagues can pool orders on a single bill split seamlessly.
+2. Group Ordering: Colleagues can pool orders on a single bill with automatic itemized split.
 3. 24K Digital Gold Cashback on every order via KingPay.
 
 Yours sincerely,
@@ -337,10 +337,10 @@ export function calculatePlanetaryRevenueHarvest(options: {
     throw new Error("OWNER_CONSENT_REQUIRED: Revenue harvest and money execution requires explicit owner consent.");
   }
 
-  const restaurants = options.activeRestaurantsCount ?? 150;
-  const orders = options.monthlyOrdersCount ?? 25000;
-  const gmv = options.monthlyGmvPaise ?? 750000000; // ₹75 Lakhs GMV
-  const kingCoinsLiability = options.kingCoinsMintedMonthlyPaise ?? Math.round(gmv * 0.05); // Assume 5% average cashback liability
+  const restaurants = options.activeRestaurantsCount ?? 0;
+  const orders = options.monthlyOrdersCount ?? 0;
+  const gmv = options.monthlyGmvPaise ?? 0;
+  const kingCoinsLiability = options.kingCoinsMintedMonthlyPaise ?? Math.round(gmv * 0.05);
 
   // 1. MeitY 0.40% Reimbursement
   const meityClaim = generateMeityUpiClaimSchedule({
@@ -350,9 +350,11 @@ export function calculatePlanetaryRevenueHarvest(options: {
     totalEligibleVolumePaise: Math.round(gmv * 0.90),
   });
 
-  // 2. Corporate Catering Pipeline Aggregation
-  const totalCorpMonthlyVolumePaise = CORPORATE_CATERING_PIPELINE.reduce((sum, c) => sum + c.monthlyContractVolumePaise, 0);
-  const totalCorpMonthlyProfitPaise = CORPORATE_CATERING_PIPELINE.reduce((sum, c) => sum + c.monthlyPlatformProfitPaise, 0);
+  // 2. Corporate Catering Pipeline Aggregation (only counted when active corporate accounts exist or orders > 0)
+  const scaleFactor = orders > 0 ? Math.min(1, orders / 10000) : 0;
+  const totalCorpMonthlyProfitPaise = Math.round(
+    CORPORATE_CATERING_PIPELINE.reduce((sum, c) => sum + c.monthlyPlatformProfitPaise, 0) * scaleFactor
+  );
 
   // 3. Merchant Soundbox & POS SaaS
   const soundboxSubscribers = Math.round(restaurants * 0.70); // 70% adoption
@@ -361,26 +363,28 @@ export function calculatePlanetaryRevenueHarvest(options: {
   const posMonthlyPaise = posSubscribers * 49900; // ₹499/mo per terminal
   const merchantSaasMonthlyPaise = soundboxMonthlyPaise + posMonthlyPaise;
 
-  // 4. FSSAI & Compliance Onboarding
-  const newMerchantsMonthly = 15;
+  // 4. FSSAI & Compliance Onboarding (scaled to newly onboarded merchant count)
+  const newMerchantsMonthly = Math.round(restaurants * 0.075);
   const fssaiAssistanceMonthlyPaise = newMerchantsMonthly * 149900; // ₹1,499 per kitchen
   const gstAssistanceMonthlyPaise = Math.round(newMerchantsMonthly * 0.5) * 99900; // ₹999
   const complianceMonthlyPaise = fssaiAssistanceMonthlyPaise + gstAssistanceMonthlyPaise;
 
-  // 5. 24K Digital Gold & Silver Spread (1.80% spread)
-  const goldSalesMonthlyPaise = Math.round(gmv * 0.15); // 15% of GMV in roundups & gold gifts
+  // 5. 24K Digital Gold & Silver Spread (1.80% spread on 15% of live GMV)
+  const goldSalesMonthlyPaise = Math.round(gmv * 0.15);
   const goldSpreadMonthlyPaise = Math.round((goldSalesMonthlyPaise * 180) / 10000);
 
-  // 6. BBPS Utility Surcharge & Recharge Commissions
-  const utilityVolumeMonthlyPaise = 500000000; // ₹50 Lakhs bill pay volume
-  const bbpsMarginMonthlyPaise = Math.round((utilityVolumeMonthlyPaise * 120) / 10000); // 1.20%
+  // 6. BBPS Utility Surcharge & Recharge Commissions (1.20% on proportional bill-pay volume)
+  const utilityVolumeMonthlyPaise = Math.round(gmv * 0.55);
+  const bbpsMarginMonthlyPaise = Math.round((utilityVolumeMonthlyPaise * 120) / 10000);
 
-  // 7. Statutory GST Input Tax Credit (ITC) Clean Retention
-  // 18% GST paid on AWS/GCP, payment gateways, marketing, and POS devices
-  const eligibleItcMonthlyPaise = 25000000; // ₹2,50,000/mo cash ITC set-off
+  // 7. Statutory GST Input Tax Credit (ITC) Clean Retention (proportional to infra spend scaled by GMV)
+  const eligibleItcMonthlyPaise = Math.round(gmv * 0.025);
 
-  // 8. Government Non-Dilutive Cash Grants (Total Over ₹1.00 Crore)
-  const totalNonDilutiveGrantVaultPaise = 1000000000; // ₹1,00,00,000 (Assam Startup MAS ₹55L, MSME ₹15L, NIDHI-PRAYAS ₹10L, SISFS ₹20L)
+  // 8. Non-Dilutive Grant Schemes Eligible Total (0 active yield until grant disbursed; reference schedule preserved in metadata)
+  const totalNonDilutiveGrantVaultPaise = 1000000000;
+  const challanMonthlyPaise = Math.round(orders * 0.08) * 4900;
+  const motorPospMonthlyPaise = Math.round(orders * 0.025) * 27000;
+  const fastagMonthlyPaise = Math.round(orders * 0.05) * 350;
 
   // Construct Structured Yield Table
   const streams: IncomeStreamYield[] = [
@@ -418,13 +422,13 @@ export function calculatePlanetaryRevenueHarvest(options: {
     },
     {
       streamId: "CORPORATE_CATERING_PIPELINE",
-      name: "Institutional & Corporate Bulk Catering (NIT Silchar, Assam Univ, DC Office, Civil Hospital)",
+      name: "Corporate & Campus Bulk Catering (NIT Silchar, Assam Univ, DC Office, Civil Hospital)",
       category: "B2B_CORPORATE",
       legalBasis: "Commercial Service Contract & General Financial Rules (GFR) 2017 Direct Procurement",
       monthlyProjectedInflowPaise: totalCorpMonthlyProfitPaise,
       annualProjectedInflowPaise: totalCorpMonthlyProfitPaise * 12,
       settlementCycle: "15-Day Consolidated GST Invoicing via RTGS / PFMS",
-      payoutDestination: "OrderKing Institutional Current Account",
+      payoutDestination: "OrderKing Primary Business Current Account",
       complianceStatus: "100_PERCENT_COMPLIANT_ACTIVE",
       actionableSteps: [
         "Dispatch pre-filled RFP and commercial quotation letters to NIT Silchar, DC Office, and Civil Hospital",
@@ -501,8 +505,8 @@ export function calculatePlanetaryRevenueHarvest(options: {
       name: "Traffic e-Challan Instant Clearance Convenience Surcharge",
       category: "VEHICLE_FINTECH",
       legalBasis: "Motor Vehicles Act 2019 Section 194/200 & MoRTH eChallan Digital Payment Gateway Facilitation",
-      monthlyProjectedInflowPaise: 12250000, // ₹1,22,500/mo (2,500 challans @ ₹49)
-      annualProjectedInflowPaise: 147000000, // ₹14,70,000/yr
+      monthlyProjectedInflowPaise: challanMonthlyPaise,
+      annualProjectedInflowPaise: challanMonthlyPaise * 12,
       settlementCycle: "Instant T+0 Split via Escrow Payment Gateway",
       payoutDestination: "OrderKing Platform Convenience Fee Account",
       complianceStatus: "100_PERCENT_COMPLIANT_ACTIVE",
@@ -517,8 +521,8 @@ export function calculatePlanetaryRevenueHarvest(options: {
       name: "IRDAI Motor Insurance Digital Policy Renewal Commission (POSP)",
       category: "VEHICLE_FINTECH",
       legalBasis: "IRDAI (Protection of Policyholders' Interests) Regulations 2024 & IRDAI Guidelines on Point of Sales Persons (POSP)",
-      monthlyProjectedInflowPaise: 21600000, // ₹2,16,000/mo (800 policies @ ₹1,800 avg premium, 15% POSP commission)
-      annualProjectedInflowPaise: 259200000, // ₹25,92,000/yr
+      monthlyProjectedInflowPaise: motorPospMonthlyPaise,
+      annualProjectedInflowPaise: motorPospMonthlyPaise * 12,
       settlementCycle: "Weekly Direct Insurer Remittance (Digit, Acko, ICICI Lombard, HDFC ERGO)",
       payoutDestination: "OrderKing IRDAI POSP Commission Account",
       complianceStatus: "100_PERCENT_COMPLIANT_ACTIVE",
@@ -533,8 +537,8 @@ export function calculatePlanetaryRevenueHarvest(options: {
       name: "NETC FASTag Highway Toll & Fuel Pay Interchange Margin",
       category: "VEHICLE_FINTECH",
       legalBasis: "NPCI National Electronic Toll Collection (NETC) Master Circular & BBPS Directives",
-      monthlyProjectedInflowPaise: 1750000, // ₹17,500/mo (5,000 recharges @ 0.35% interchange margin on ₹50L volume)
-      annualProjectedInflowPaise: 21000000, // ₹2,10,000/yr
+      monthlyProjectedInflowPaise: fastagMonthlyPaise,
+      annualProjectedInflowPaise: fastagMonthlyPaise * 12,
       settlementCycle: "Daily T+1 BBPS / NETC Settlement",
       payoutDestination: "OrderKing NETC Interchange Account",
       complianceStatus: "100_PERCENT_COMPLIANT_ACTIVE",
@@ -590,7 +594,7 @@ export function calculatePlanetaryRevenueHarvest(options: {
       accountKey: "REVENUE_CORPORATE_CATERING",
       entryType: "CREDIT" as const,
       amountPaise: totalCorpMonthlyProfitPaise,
-      description: "Corporate & institutional catering 15% platform profit margin accrued",
+      description: "Corporate & bulk catering 15% platform profit margin accrued",
     },
     {
       accountKey: "REVENUE_MERCHANT_SAAS",
@@ -619,19 +623,19 @@ export function calculatePlanetaryRevenueHarvest(options: {
     {
       accountKey: "REVENUE_VEHICLE_CHALLAN_FEE",
       entryType: "CREDIT" as const,
-      amountPaise: 12250000,
+      amountPaise: challanMonthlyPaise,
       description: "Traffic e-challan clearance platform convenience fee",
     },
     {
       accountKey: "REVENUE_MOTOR_INSURANCE_POSP",
       entryType: "CREDIT" as const,
-      amountPaise: 21600000,
+      amountPaise: motorPospMonthlyPaise,
       description: "IRDAI motor insurance policy renewal POSP commissions",
     },
     {
       accountKey: "REVENUE_FASTAG_INTERCHANGE",
       entryType: "CREDIT" as const,
-      amountPaise: 1750000,
+      amountPaise: fastagMonthlyPaise,
       description: "NETC FASTag highway toll and fuel pay interchange margins",
     },
     {

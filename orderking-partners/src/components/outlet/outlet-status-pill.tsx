@@ -6,9 +6,11 @@ import {
   useOutletStatusStore,
   type OutletOperationalStatus,
 } from "@/lib/outlet/operational-status";
-import { quickThrottleKitchen } from "@/lib/server/api-orders";
+import { getDashboard, quickThrottleKitchen } from "@/lib/server/api-orders";
+import { can } from "@/lib/rbac";
+import { useVendor } from "@/components/use-vendor";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 export interface OutletStatusPillProps {
   restaurantId?: string;
@@ -17,6 +19,7 @@ export interface OutletStatusPillProps {
 
 export function OutletStatusPill({ restaurantId, restaurantName: _restaurantName }: OutletStatusPillProps) {
   const qc = useQueryClient();
+  const vendor = useVendor();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -25,6 +28,24 @@ export function OutletStatusPill({ restaurantId, restaurantName: _restaurantName
   const pausedUntil = useOutletStatusStore((s) => s.pausedUntil);
   const setStatus = useOutletStatusStore((s) => s.setStatus);
   const checkAutoResume = useOutletStatusStore((s) => s.checkAutoResume);
+
+  const dashSyncQ = useQuery({
+    queryKey: ["dashboard", restaurantId],
+    queryFn: () => getDashboard({ data: { restaurantId } }),
+    enabled: Boolean(restaurantId && (!vendor.role || can(vendor.role, "dashboard.view"))),
+    refetchInterval: 30000,
+  });
+
+  useEffect(() => {
+    const d = dashSyncQ.data;
+    if (!d || !restaurantId) return;
+    const dbPaused = Boolean(d.emergencyClosed || d.vacationMode);
+    if (dbPaused && status === "ONLINE") {
+      setStatus("OFFLINE", { restaurantId });
+    } else if (!dbPaused && status !== "ONLINE") {
+      setStatus("ONLINE", { restaurantId });
+    }
+  }, [dashSyncQ.data, restaurantId, status, setStatus]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -43,6 +64,7 @@ export function OutletStatusPill({ restaurantId, restaurantName: _restaurantName
         toast.success("Kitchen pause expired: Outlet automatically restored to ONLINE.");
         if (restaurantId) {
           void quickThrottleKitchen({ data: { restaurantId, mode: "RESUME" } });
+          void qc.invalidateQueries({ queryKey: ["operatingSnapshot"] });
           void qc.invalidateQueries({ queryKey: ["hours"] });
           void qc.invalidateQueries({ queryKey: ["dashboard"] });
         }
@@ -67,6 +89,7 @@ export function OutletStatusPill({ restaurantId, restaurantName: _restaurantName
         await quickThrottleKitchen({
           data: { restaurantId, mode: serverMode },
         });
+        void qc.invalidateQueries({ queryKey: ["operatingSnapshot"] });
         void qc.invalidateQueries({ queryKey: ["hours"] });
         void qc.invalidateQueries({ queryKey: ["dashboard"] });
       }

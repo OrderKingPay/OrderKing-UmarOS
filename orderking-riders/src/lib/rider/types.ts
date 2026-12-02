@@ -273,6 +273,10 @@ export type RiderProfile = {
   ratingAvg?: number | null;
   lifetimeDeliveries?: number | null;
   joinedAt?: string | null;
+  pan?: string | null;
+  bankAccount?: string | null;
+  bankIfsc?: string | null;
+  bankHolder?: string | null;
 };
 
 export type RestaurantSlice = {
@@ -315,6 +319,9 @@ export type DispatchOffer = {
   status: OfferStatus;
   createdAt: string;
   dataMode: DataMode;
+  orderId?: string;
+  pickupCode?: string;
+  deliveryOtp?: string;
   isBatched?: boolean;
   batchGroupId?: string | null;
   detourDistanceKm?: number;

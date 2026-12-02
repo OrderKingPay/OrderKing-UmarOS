@@ -1,6 +1,6 @@
 /**
  * Isomorphic, Browser-Safe Cryptographic Utilities
- * Zero dependencies on node:crypto, executes seamlessly in Browser, Vite SSR, Node, and Edge.
+ * Zero dependencies on node:crypto, runs directly in Browser, Vite SSR, Node, and Edge.
  */
 
 export function sha256Hex(ascii: string): string {
@@ -61,16 +61,12 @@ export function sha256Hex(ascii: string): string {
 }
 
 export function safeRandomBytesHex(length: number): string {
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-    const bytes = new Uint8Array(length);
-    crypto.getRandomValues(bytes);
-    return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+  if (typeof crypto === "undefined" || !crypto.getRandomValues) {
+    throw new Error("Secure Web Crypto CSPRNG is required for random salt generation");
   }
-  let res = "";
-  for (let i = 0; i < length; i++) {
-    res += Math.floor(Math.random() * 256).toString(16).padStart(2, "0");
-  }
-  return res;
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 export function safeTimingSafeEqual(a: string, b: string): boolean {

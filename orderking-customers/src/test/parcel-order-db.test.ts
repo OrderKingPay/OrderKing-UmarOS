@@ -27,6 +27,8 @@ vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => null,
 }));
 
+vi.mock("@/lib/auth/middleware", () => ({ authMiddleware: {} }));
+
 import { getSql } from "../lib/db";
 import {
   prepareParcelRazorpayOrderHandler,
@@ -82,7 +84,10 @@ describe("Parcel Order Database Storage & Server RPC Integration", () => {
         idempotencyKey: testKey,
       };
 
-      const result = await submitParcelOrderHandler({ data: submission });
+      const result = await submitParcelOrderHandler({
+        context: { userId: "usr_parcel_test_01" },
+        data: submission,
+      });
 
       expect(result.success).toBe(true);
       expect(result.orderId).toMatch(/^ord_/);
@@ -133,6 +138,9 @@ describe("Parcel Order Database Storage & Server RPC Integration", () => {
       expect(snapshot.drop.contactPhone).toBe("9876543210");
 
       // Cleanup test record
+      await sql`DELETE FROM order_events WHERE order_id = ${result.orderId}`;
+      await sql`DELETE FROM order_items WHERE order_id = ${result.orderId}`;
+      await sql`DELETE FROM order_price_lines WHERE order_id = ${result.orderId}`;
       await sql`DELETE FROM orders WHERE id = ${result.orderId}`;
     },
     120000

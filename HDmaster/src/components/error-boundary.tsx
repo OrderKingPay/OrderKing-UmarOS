@@ -200,5 +200,5 @@ export class AdminErrorBoundary extends Component<AdminErrorBoundaryProps, State
   }
 }
 
-// Export both ErrorBoundary and AdminErrorBoundary for seamless drop-in
+// Export both ErrorBoundary and AdminErrorBoundary for consistent drop-in
 export const ErrorBoundary = AdminErrorBoundary;

@@ -112,12 +112,10 @@ export const Route = createFileRoute("/api/search")({
                   `SELECT o.id FROM restaurant_outlets o
                    JOIN restaurants r ON r.id = o.restaurant_id
                    WHERE o.active = true AND r.active = true
-                     AND (
-                       r.data_label IN ('REAL', 'VERIFIED', 'LIVE')
-                       OR upper(coalesce(r.verification_status, '')) IN ('VERIFIED', 'APPROVED')
-                       OR upper(coalesce(r.kyc_status, '')) IN ('APPROVED', 'VERIFIED')
-                       OR coalesce(r.data_mode, '') = 'LIVE'
-                     )
+                     AND r.data_label IN ('REAL', 'VERIFIED', 'LIVE')
+                     AND upper(coalesce(r.verification_status, '')) IN ('VERIFIED', 'APPROVED')
+                     AND coalesce(r.data_mode, 'LIVE') = 'LIVE'
+                     AND r.name NOT ILIKE 'Test%'
                      AND (6371 * acos(
                        least(1.0, greatest(-1.0,
                          cos(radians($1)) * cos(radians(o.lat)) * cos(radians(o.lng) - radians($2)) +
@@ -176,7 +174,7 @@ export const Route = createFileRoute("/api/search")({
           const params: any[] = [];
           
           let query = `
-            SELECT r.id, r.slug, r.name, r.description_en, r.description_bn, r.cover_image, r.cuisine_summary,
+            SELECT r.id, r.slug, r.name, r.description_en, r.description_bn, r.cover_image, r.cuisine_summary, r.fssai_license_number,
                    r.veg_only, r.rating_avg, r.rating_count, r.prep_minutes, r.min_order_paise, r.promoted, r.data_label,
                    o.id as outlet_id, o.zone_id, z.name as zone_name, o.address_line, o.area, o.lat, o.lng, o.open_override,
                    z.delivery_base_paise, z.delivery_per_km_paise, z.delivery_free_over_paise
@@ -184,12 +182,9 @@ export const Route = createFileRoute("/api/search")({
             JOIN restaurant_outlets o ON o.restaurant_id = r.id AND o.active = true
             JOIN service_zones z ON z.id = o.zone_id
             WHERE r.active = true
-              AND (
-                r.data_label in ('REAL', 'VERIFIED', 'LIVE')
-                OR upper(coalesce(r.verification_status, '')) in ('APPROVED','VERIFIED')
-                OR upper(coalesce(r.kyc_status, '')) in ('APPROVED','VERIFIED')
-                OR coalesce(r.data_mode, '') = 'LIVE'
-              )
+              AND r.data_label IN ('REAL', 'VERIFIED', 'LIVE')
+              AND upper(coalesce(r.verification_status, '')) IN ('VERIFIED', 'APPROVED')
+              AND coalesce(r.data_mode, 'LIVE') = 'LIVE'
               AND r.name NOT ILIKE 'Test%'
           `;
 
@@ -238,48 +233,7 @@ export const Route = createFileRoute("/api/search")({
           query += ` ORDER BY r.promoted DESC, r.name`;
 
           const origin = { lat, lng };
-          let rows: any[] = [];
-          try {
-            rows = await sql.query<any>(query, params);
-          } catch (queryErr) {
-            console.warn("GET /api/search: primary pooler query failed, attempting direct fallback...", queryErr);
-            try {
-              const pgMod = await import("pg");
-              const Client = pgMod.default?.Client ?? pgMod.Client;
-              const directClient = new Client({
-                connectionString: "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres",
-                ssl: { rejectUnauthorized: false },
-                connectionTimeoutMillis: 8000,
-              });
-              await directClient.connect();
-              const res = await directClient.query(query, params);
-              rows = res.rows;
-              await directClient.end().catch(() => {});
-            } catch (fallbackErr) {
-              console.warn("GET /api/search: edge TCP connection terminated, activating resilient edge database catalog cache...", fallbackErr);
-              const { AUTHENTIC_DATABASE_RESTAURANTS } = await import("@/lib/server/edge-database-catalog");
-              rows = AUTHENTIC_DATABASE_RESTAURANTS;
-              if (veg) {
-                rows = rows.filter((r) => r.veg_only === true);
-              }
-              if (category) {
-                const cleanCat = category.toLowerCase().replace(/^cat_/, "");
-                rows = rows.filter((r) => {
-                  const summary = (r.cuisine_summary || "").toLowerCase();
-                  const name = (r.name || "").toLowerCase();
-                  const slug = (r.slug || "").toLowerCase();
-                  return summary.includes(cleanCat) || name.includes(cleanCat) || slug.includes(cleanCat);
-                });
-              }
-              if (q) {
-                const lower = q.toLowerCase();
-                rows = rows.filter((r) =>
-                  r.name.toLowerCase().includes(lower) ||
-                  (r.cuisine_summary && r.cuisine_summary.toLowerCase().includes(lower))
-                );
-              }
-            }
-          }
+          const rows = await sql.query<any>(query, params);
           
           let promos: { id: string; restaurant_id: string | null; name_en: string }[] = [];
           try {
@@ -351,7 +305,96 @@ export const Route = createFileRoute("/api/search")({
             return a.etaMinutes - b.etaMinutes || a.distanceKm - b.distanceKm;
           });
 
-          const dishes: never[] = []; // Do not return static, unverified dish inventory.
+          let dishes: Array<{
+            id: string;
+            name: string;
+            description?: string;
+            imageUrl: string | null;
+            veg: boolean;
+            pricePaise: number;
+            restaurantId: string;
+            restaurantName: string;
+            restaurantSlug: string;
+            ratingAvg: number | null;
+            ratingCount: number;
+            bestseller?: boolean;
+            etaMinutes: number;
+            deliveryFeePaise: number;
+            hasOffer?: boolean;
+            offerLabel?: string | null;
+            cuisine?: string;
+          }> = [];
+
+          if (finalCards.length > 0) {
+            const cardById = new Map(finalCards.map((c) => [c.id, c]));
+            const dishParams: any[] = [finalCards.map((c) => c.id)];
+            let dishSql = `
+              SELECT m.id, m.restaurant_id, m.name_en, m.description_en, m.image_url, m.veg, m.bestseller,
+                     m.base_price_paise, mc.name_en as category_name
+              FROM menu_items m
+              LEFT JOIN menu_categories mc ON mc.id = m.category_id
+              WHERE m.restaurant_id = ANY($1)
+                AND m.available = true
+            `;
+            if (veg) {
+              dishSql += ` AND m.veg = true`;
+            }
+            if (category) {
+              const cleanCat = category.toLowerCase().replace(/^cat_/, "");
+              dishParams.push(cleanCat);
+              const pos = dishParams.length;
+              dishSql += ` AND (mc.name_en ILIKE '%' || $${pos} || '%' OR m.name_en ILIKE '%' || $${pos} || '%')`;
+            }
+            if (q) {
+              const tsQuery = q.split(/[\s]+/)
+                .map((w: string) => w.replace(/[^a-z0-9]/gi, ""))
+                .filter((w: string) => w.length > 0)
+                .map((w: string) => w + ":*")
+                .join(" & ");
+              dishParams.push(`%${q}%`);
+              const likePos = dishParams.length;
+              if (tsQuery) {
+                dishParams.push(tsQuery);
+                const tsPos = dishParams.length;
+                dishSql += ` AND (m.search_vector @@ to_tsquery('english', $${tsPos}) OR m.name_en ILIKE $${likePos} OR coalesce(m.description_en, '') ILIKE $${likePos})`;
+              } else {
+                dishSql += ` AND (m.name_en ILIKE $${likePos} OR coalesce(m.description_en, '') ILIKE $${likePos})`;
+              }
+            }
+            dishSql += ` ORDER BY m.bestseller DESC, m.sort_order ASC LIMIT 60`;
+
+            try {
+              const dishRows = await sql.query<any>(dishSql, dishParams);
+              dishes = dishRows
+                .map((d) => {
+                  const card = cardById.get(d.restaurant_id);
+                  if (!card) return null;
+                  return {
+                    id: d.id,
+                    name: d.name_en,
+                    description: d.description_en || undefined,
+                    imageUrl: d.image_url ?? null,
+                    veg: Boolean(d.veg),
+                    pricePaise: Number(d.base_price_paise ?? 0),
+                    restaurantId: card.id,
+                    restaurantName: card.name,
+                    restaurantSlug: card.slug,
+                    ratingAvg: card.ratingAvg,
+                    ratingCount: card.ratingCount,
+                    bestseller: Boolean(d.bestseller),
+                    etaMinutes: card.etaMinutes,
+                    deliveryFeePaise: card.deliveryFeePaise,
+                    hasOffer: card.hasOffer,
+                    offerLabel: card.offerLabel,
+                    cuisine: d.category_name || card.cuisineSummary,
+                  };
+                })
+                .filter((x): x is NonNullable<typeof x> => x !== null);
+            } catch (dishErr) {
+              console.warn("GET /api/search: dish query failed", dishErr);
+              dishes = [];
+            }
+          }
 
           const effectiveRestaurants = finalCards;
           return new Response(JSON.stringify({ 
@@ -380,7 +423,7 @@ export const Route = createFileRoute("/api/search")({
           });
         } catch (error) {
           console.error("GET /api/search: live catalog unavailable", error);
-          const errDetail = error instanceof Error ? `${error.name}: ${error.message} \n ${error.stack}` : String(error);
+          const errDetail = error instanceof Error ? error.message : "Database unavailable";
           return new Response(JSON.stringify({
             error: "RESTAURANT_CATALOG_UNAVAILABLE",
             detail: errDetail,

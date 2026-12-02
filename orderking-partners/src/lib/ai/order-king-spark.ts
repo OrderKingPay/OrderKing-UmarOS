@@ -174,91 +174,24 @@ export class OrderKingSpark {
   private activeDisputes: SparkDisputeCase[] = [];
 
   constructor() {
-    this.seedDefaultMenu();
-    this.detectAnomalies();
+    this.menuItems = new Map();
+    this.activeAnomalies = [];
     this.activeDisputes = [];
   }
 
-  private seedDefaultMenu() {
-    const defaults: SparkMenuItem[] = [
-      {
-        id: "item-biryani-01",
-        name: "Special Mutton Dum Biryani",
-        category: "Biryani & Rice",
-        pricePaise: 38000,
-        isAvailable: true,
-        preparationMinutes: 18,
-        totalOrdersToday: 48,
-        diet: "NON_VEG",
-        allergens: ["Dairy / Ghee", "Tree Nuts (Cashew)"],
-      },
-      {
-        id: "item-chicken-02",
-        name: "Murgh Tikka Butter Masala",
-        category: "Curries",
-        pricePaise: 29000,
-        isAvailable: true,
-        preparationMinutes: 14,
-        totalOrdersToday: 32,
-        diet: "NON_VEG",
-        allergens: ["Dairy / Butter", "Mustard Seeds"],
-      },
-      {
-        id: "item-roti-03",
-        name: "Garlic Butter Naan",
-        category: "Breads",
-        pricePaise: 6000,
-        isAvailable: true,
-        preparationMinutes: 6,
-        totalOrdersToday: 74,
-        diet: "VEG",
-        allergens: ["Wheat / Gluten", "Dairy / Milk"],
-      },
-      {
-        id: "item-dessert-04",
-        name: "Shahi Firni (Clay Pot)",
-        category: "Desserts",
-        pricePaise: 12000,
-        isAvailable: false,
-        preparationMinutes: 2,
-        totalOrdersToday: 18,
-        diet: "VEG",
-        allergens: ["Dairy / Milk", "Tree Nuts (Almond / Pistachio)"],
-      },
-    ];
-
-    for (const item of defaults) {
-      this.menuItems.set(item.id, item);
+  public setMenuItems(items: SparkMenuItem[]): void {
+    this.menuItems.clear();
+    for (const item of items) {
+      this.menuItems.set(item.id, { ...item });
     }
   }
 
-  private detectAnomalies() {
-    this.activeAnomalies = [
-      {
-        anomalyId: "anom-prep-01",
-        type: "PREP_DELAY",
-        severity: "MEDIUM",
-        headline: "Preparation Time Exceeded SLA on 3 Biryani Orders",
-        rootCauseHypothesis: "Kitchen bottleneck around 8:30 PM peak with rice pot refills.",
-        recommendedAction: "Pre-portion 12 biryani handis 15 minutes before peak evening rush.",
-        authorizedActionLabel: "Acknowledge & Adjust Prep Buffer (+3 mins)",
-        detectedAt: "Today, 8:42 PM",
-      },
-      {
-        anomalyId: "anom-stock-02",
-        type: "REJECTION_SPIKE",
-        severity: "LOW",
-        headline: "Low Stock Buffer: Shahi Firni marked 86 at 9:00 PM",
-        rootCauseHypothesis: "Dinner rush exhausted clay pot dessert inventory before kitchen shift close.",
-        recommendedAction: "Pre-stock 25 units for tomorrow's dinner service to prevent lost dessert sales.",
-        authorizedActionLabel: "Acknowledge Inventory Alert",
-        detectedAt: "Today, 9:00 PM",
-      },
-    ];
+  public setActiveAnomalies(anomalies: SparkKitchenAnomaly[]): void {
+    this.activeAnomalies = [...anomalies];
   }
 
-  private seedDefaultDisputes() {
-    this.activeDisputes = [];
+  public setActiveDisputes(disputes: SparkDisputeCase[]): void {
+    this.activeDisputes = [...disputes];
   }
 
   public getMenuItems(): SparkMenuItem[] {
@@ -304,24 +237,32 @@ export class OrderKingSpark {
     return [...this.activeDisputes];
   }
 
-  public getSettlementSummary(): SparkSettlementSummary {
-    const grossSalesPaise = 18500000; // ₹1,85,000.00
-    // Standard 22% platform commission tier
-    const commissionPaidPaise = Math.round(grossSalesPaise * 0.22); // ₹40,700.00
-    const servicesGstPaise = Math.round(commissionPaidPaise * 0.18); // 18% GST on services = ₹7,326.00
-    const paymentGatewayFeePaise = Math.round(grossSalesPaise * 0.0184 * 1.18); // 1.84% + 18% GST = ₹4,017.00
-    const tcsDeductionPaise = Math.round(grossSalesPaise * 0.01); // 1% Sec 52 = ₹1,850.00
-    const tdsDeductionPaise = Math.round(grossSalesPaise * 0.001); // 0.1% Sec 194-O = ₹185.00
-    const netSettlementPaise =
+  public getSettlementSummary(input?: {
+    period?: string;
+    grossSalesPaise?: number;
+    commissionBps?: number;
+    status?: SparkSettlementSummary["status"];
+    settlementAccount?: string;
+  }): SparkSettlementSummary {
+    const grossSalesPaise = Math.max(0, Math.round(input?.grossSalesPaise ?? 0));
+    const commissionBps = input?.commissionBps ?? 2200;
+    const commissionPaidPaise = Math.round((grossSalesPaise * commissionBps) / 10000);
+    const servicesGstPaise = Math.round(commissionPaidPaise * 0.18);
+    const paymentGatewayFeePaise = Math.round(grossSalesPaise * 0.0184 * 1.18);
+    const tcsDeductionPaise = Math.round(grossSalesPaise * 0.01);
+    const tdsDeductionPaise = Math.round(grossSalesPaise * 0.001);
+    const netSettlementPaise = Math.max(
+      0,
       grossSalesPaise -
-      commissionPaidPaise -
-      servicesGstPaise -
-      paymentGatewayFeePaise -
-      tcsDeductionPaise -
-      tdsDeductionPaise;
+        commissionPaidPaise -
+        servicesGstPaise -
+        paymentGatewayFeePaise -
+        tcsDeductionPaise -
+        tdsDeductionPaise
+    );
 
     return {
-      period: "Trailing 7 Days",
+      period: input?.period ?? "Current Period",
       grossSalesPaise,
       commissionPaidPaise,
       servicesGstPaise,
@@ -329,8 +270,8 @@ export class OrderKingSpark {
       tcsDeductionPaise,
       tdsDeductionPaise,
       netSettlementPaise,
-      status: "SETTLED",
-      settlementAccount: "Verified Settlement Bank Account (HDFC Bank ••••4012)",
+      status: input?.status ?? (grossSalesPaise > 0 ? "PROCESSING" : "PENDING_BANK"),
+      settlementAccount: input?.settlementAccount ?? "Settlement Bank Account on file",
     };
   }
 
@@ -393,7 +334,7 @@ export class OrderKingSpark {
         refundApprovedPaise: 0,
         status: "DECIDED",
         legalSenseRationale:
-          "Subjective taste preferences without quality defect or contamination do not constitute kitchen negligence. Platform customer satisfaction pool issues token loyalty coins. Merchant payout is 100% protected with zero deductions.",
+          "Subjective taste preferences without quality defect or contamination do not constitute kitchen negligence. Platform customer satisfaction pool handles goodwill tokens. Merchant payout is protected with zero fault deductions.",
         suggestedMerchantAction: "Merchant payout is protected. You may optionally send a friendly reply in Reviews.",
         gstReversalPaise: 0,
       };
@@ -441,7 +382,7 @@ export class OrderKingSpark {
   public suggestMenuIntelligence(
     dishName: string,
     category = "Mains",
-    currentPricePaise = 25000
+    currentPricePaise = 0
   ): SparkMenuIntelligenceSuggestion {
     const lower = dishName.toLowerCase();
 
@@ -450,20 +391,20 @@ export class OrderKingSpark {
         dishName,
         category: "Biryani & Rice",
         currentPricePaise,
-        recommendedPricePaise: Math.max(currentPricePaise, 32000),
-        projectedMarginPercent: 71,
+        recommendedPricePaise: currentPricePaise > 0 ? currentPricePaise : 32000,
+        projectedMarginPercent: 0,
         highConvertingDescription:
-          "Slow-simmered in handi with fragrant aged Basmati rice, saffron, caramelised brown onions, and ground whole spices. Served with creamy cooling cucumber burani raita and mirchi ka salan.",
+          "Slow-simmered in handi with fragrant aged Basmati rice, saffron, caramelised brown onions, and ground whole spices. Served with cooling cucumber burani raita and mirchi ka salan.",
         dietaryClassification: lower.includes("veg") || lower.includes("paneer") ? "VEG" : "NON_VEG",
-        dietaryBadges: ["Slow Dum Cooked", "Clay Pot Infused", "Halal"],
+        dietaryBadges: ["Slow Dum Cooked", "Clay Pot Infused"],
         allergens: ["Dairy / Pure Ghee", "Tree Nuts (Cashew / Kewra)"],
         portionStrategy: {
-          portionName: "Solo Handi (350g) + Family Feast (800g)",
+          portionName: "Solo Handi (350g) & Family Pack (800g)",
           weightGrams: 350,
-          suggestedPricePaise: 26900,
-          marginTargetPercent: 68,
+          suggestedPricePaise: currentPricePaise > 0 ? currentPricePaise : 26900,
+          marginTargetPercent: 0,
           commercialRationale:
-            "Introduce a Solo 350g portion at ₹269 with 68% gross margin to capture high-frequency lunch office orders, while protecting your 800g Family Handi at ₹589 for dinner family peak.",
+            "Listing both single-serve (350g) and sharing (800g) portion weights helps solo office diners and family groups choose the right size.",
         },
       };
     }
@@ -474,20 +415,20 @@ export class OrderKingSpark {
         dishName,
         category: "Curries & Gravies",
         currentPricePaise,
-        recommendedPricePaise: Math.max(currentPricePaise, 28000),
-        projectedMarginPercent: 69,
+        recommendedPricePaise: currentPricePaise > 0 ? currentPricePaise : 28000,
+        projectedMarginPercent: 0,
         highConvertingDescription:
-          "Succulent bites charcoal-smoked in our clay tandoor, simmered in a velvety makhani gravy enriched with slow-churned butter, vine-ripened tomatoes, and hand-rubbed kasuri methi.",
+          "Prepared with roasted spices and house-simmered gravy finished with butter, vine-ripened tomatoes, and hand-rubbed kasuri methi.",
         dietaryClassification: isVeg ? "VEG" : "NON_VEG",
-        dietaryBadges: ["Charcoal Smoked", "Gluten-Free Gravy", isVeg ? "Pure Veg" : "Halal"],
+        dietaryBadges: ["Freshly Prepared", isVeg ? "Pure Veg" : "Non-Veg"],
         allergens: ["Dairy / Butter / Cream", "Cashew Nuts", "Mustard Seeds"],
         portionStrategy: {
           portionName: "Regular (300ml) & Sharing Handi (500ml)",
           weightGrams: 300,
-          suggestedPricePaise: 27900,
-          marginTargetPercent: 70,
+          suggestedPricePaise: currentPricePaise > 0 ? currentPricePaise : 27900,
+          marginTargetPercent: 0,
           commercialRationale:
-            "Bundle with 2 Butter Naans as a 1-tap combo at ₹349 to increase Average Order Value by 22% with zero extra prep overhead.",
+            "Clear container volume (300ml/500ml) and optional bread add-ons reduce missing-portion customer complaints.",
         },
       };
     }
@@ -497,20 +438,20 @@ export class OrderKingSpark {
       dishName,
       category,
       currentPricePaise,
-      recommendedPricePaise: Math.max(currentPricePaise, 22000),
-      projectedMarginPercent: 67,
+      recommendedPricePaise: currentPricePaise > 0 ? currentPricePaise : 22000,
+      projectedMarginPercent: 0,
       highConvertingDescription:
-        "Freshly prepared using artisanal house spices, farm-fresh ingredients, and traditional slow cooking techniques to preserve deep aromas and rich natural textures.",
+        "Freshly prepared using house spices, fresh ingredients, and slow cooking techniques for balanced flavor and texture.",
       dietaryClassification: "NON_VEG",
       dietaryBadges: ["Freshly Cooked", "No Artificial Colors"],
       allergens: ["Dairy / Ghee", "Wheat / Gluten"],
       portionStrategy: {
         portionName: "Standard Serving (Serves 1-2)",
         weightGrams: 350,
-        suggestedPricePaise: currentPricePaise ? Math.round(currentPricePaise * 1.1) : 24900,
-        marginTargetPercent: 67,
+        suggestedPricePaise: currentPricePaise > 0 ? currentPricePaise : 24900,
+        marginTargetPercent: 0,
         commercialRationale:
-          "Adding precise serving size and FSSAI allergen tags lifts menu-to-cart conversion by 18% based on verified Order King network benchmarks.",
+          "Adding precise serving size and FSSAI allergen tags gives diners clear dietary and portion information before ordering.",
       },
     };
   }
@@ -518,55 +459,73 @@ export class OrderKingSpark {
   // -------------------------------------------------------------------------
   // 3. Daily Shift & Financial Recon Reports
   // -------------------------------------------------------------------------
-  public generateDailyShiftRecon(shiftDate = "Today"): SparkShiftFinancialReconReport {
-    const deliveredOrders = 42;
-    const cancelledOrders = 1;
-    const grossFoodSalesPaise = 2480000; // ₹24,800.00
-    const packagingChargesPaise = 92000; // ₹920.00
-    const grossCustomerSpendPaise = grossFoodSalesPaise + packagingChargesPaise; // ₹25,720.00
-    const merchantFundedDiscountsPaise = 180000; // ₹1,800.00
-    const platformSponsoredDiscountCreditPaise = 65000; // ₹650.00 reimbursed by OrderKing
-    
-    // Standard agreed platform commission tier (22% on net food sales)
-    const netFoodSalesPaise = grossFoodSalesPaise - merchantFundedDiscountsPaise;
-    const orderKingPlatformCommissionPaise = Math.round(netFoodSalesPaise * 0.22); // ₹5,060.00
-    const servicesGstPaise = Math.round(orderKingPlatformCommissionPaise * 0.18); // 18% GST = ₹910.80 -> ₹911
-    const paymentGatewayFeePaise = Math.round(grossCustomerSpendPaise * 0.0184 * 1.18); // 1.84% + 18% GST = ₹558.00
+  public generateDailyShiftRecon(
+    shiftDate = "Today",
+    input?: {
+      deliveredOrders?: number;
+      cancelledOrders?: number;
+      grossFoodSalesPaise?: number;
+      packagingChargesPaise?: number;
+      merchantFundedDiscountsPaise?: number;
+      platformSponsoredDiscountCreditPaise?: number;
+      commissionBps?: number;
+      customerDisputeDeductionsPaise?: number;
+      disputeNote?: string;
+      bankSettlementAccount?: string;
+      settlementStatus?: SparkShiftFinancialReconReport["settlementStatus"];
+    }
+  ): SparkShiftFinancialReconReport {
+    const deliveredOrders = Math.max(0, input?.deliveredOrders ?? 0);
+    const cancelledOrders = Math.max(0, input?.cancelledOrders ?? 0);
+    const grossFoodSalesPaise = Math.max(0, input?.grossFoodSalesPaise ?? 0);
+    const packagingChargesPaise = Math.max(0, input?.packagingChargesPaise ?? 0);
+    const grossCustomerSpendPaise = grossFoodSalesPaise + packagingChargesPaise;
+    const merchantFundedDiscountsPaise = Math.max(0, input?.merchantFundedDiscountsPaise ?? 0);
+    const platformSponsoredDiscountCreditPaise = Math.max(0, input?.platformSponsoredDiscountCreditPaise ?? 0);
+
+    const commissionBps = input?.commissionBps ?? 2200;
+    const netFoodSalesPaise = Math.max(0, grossFoodSalesPaise - merchantFundedDiscountsPaise);
+    const orderKingPlatformCommissionPaise = Math.round((netFoodSalesPaise * commissionBps) / 10000);
+    const servicesGstPaise = Math.round(orderKingPlatformCommissionPaise * 0.18);
+    const paymentGatewayFeePaise = Math.round(grossCustomerSpendPaise * 0.0184 * 1.18);
 
     // Statutory Taxes
-    const taxableBasePaise = grossCustomerSpendPaise - merchantFundedDiscountsPaise; // ₹23,920.00
-    const gst95RemittedByPlatformPaise = Math.round(taxableBasePaise * 0.05); // 5% CGST Sec 9(5) = ₹1,196.00
-    const tcsSection52Paise = Math.round(taxableBasePaise * 0.01); // 1.0% TCS = ₹239.20 -> ₹239
-    const tdsSection194OPaise = Math.round(taxableBasePaise * 0.001); // 0.1% TDS = ₹23.92 -> ₹24
+    const taxableBasePaise = Math.max(0, grossCustomerSpendPaise - merchantFundedDiscountsPaise);
+    const gst95RemittedByPlatformPaise = Math.round(taxableBasePaise * 0.05);
+    const tcsSection52Paise = Math.round(taxableBasePaise * 0.01);
+    const tdsSection194OPaise = Math.round(taxableBasePaise * 0.001);
 
-    // Customer dispute deductions
-    const customerDisputeDeductionsPaise = 6000; // ₹60.00 missing garlic naan
+    const customerDisputeDeductionsPaise = Math.max(0, input?.customerDisputeDeductionsPaise ?? 0);
+    const disputeNote = input?.disputeNote ?? (customerDisputeDeductionsPaise > 0 ? "Order adjustment" : "None");
+    const commissionPctLabel = Math.round(commissionBps / 100);
 
-    // Net Payout calculation
-    const netPayoutAccruedPaise =
+    const netPayoutAccruedPaise = Math.max(
+      0,
       grossCustomerSpendPaise -
-      merchantFundedDiscountsPaise +
-      platformSponsoredDiscountCreditPaise -
-      orderKingPlatformCommissionPaise -
-      servicesGstPaise -
-      paymentGatewayFeePaise -
-      tcsSection52Paise -
-      tdsSection194OPaise -
-      customerDisputeDeductionsPaise;
+        merchantFundedDiscountsPaise +
+        platformSponsoredDiscountCreditPaise -
+        orderKingPlatformCommissionPaise -
+        servicesGstPaise -
+        paymentGatewayFeePaise -
+        tcsSection52Paise -
+        tdsSection194OPaise -
+        customerDisputeDeductionsPaise
+    );
 
+    const bankSettlementAccount = input?.bankSettlementAccount ?? "Settlement Bank Account on file";
     const summary = `Daily Shift & Statutory Tax Recon Report (${shiftDate}):
-- **Delivered Orders**: **${deliveredOrders} orders** successfully completed (${cancelledOrders} cancelled).
+- **Delivered Orders**: **${deliveredOrders} orders** completed (${cancelledOrders} cancelled).
 - **Gross Sales & Packaging**: **₹${(grossCustomerSpendPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (Food: ₹${(grossFoodSalesPaise / 100).toLocaleString("en-IN")} · Packaging: ₹${(packagingChargesPaise / 100).toLocaleString("en-IN")}).
-- **Platform Commission (22%)**: **₹${(orderKingPlatformCommissionPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (+ 18% GST on services: ₹${(servicesGstPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}).
+- **Platform Commission (${commissionPctLabel}%)**: **₹${(orderKingPlatformCommissionPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (+ 18% GST on services: ₹${(servicesGstPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}).
 - **Payment Gateway Fee (1.84% + GST)**: **₹${(paymentGatewayFeePaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}**.
-- **Statutory GST Sec 9(5) Remitted**: **₹${(gst95RemittedByPlatformPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (5% food GST remitted directly to the government under Section 9(5) CGST).
+- **Statutory GST Sec 9(5) Remitted**: **₹${(gst95RemittedByPlatformPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (5% food GST remitted directly under Section 9(5) CGST).
 - **Withholding Statutory Deductions**: TCS Sec 52 (1.0%): **₹${(tcsSection52Paise / 100).toFixed(2)}** · TDS Sec 194-O (0.1%): **₹${(tdsSection194OPaise / 100).toFixed(2)}**.
-- **Customer Dispute Adjustments**: **-₹${(customerDisputeDeductionsPaise / 100).toFixed(2)}** (Missing Naan #ORD-8845).
-- **Net Bank Payout Accrued**: **₹${(netPayoutAccruedPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}**, scheduled for automatic batch transfer to Verified Settlement Bank Account.`;
+- **Customer Dispute Adjustments**: **-₹${(customerDisputeDeductionsPaise / 100).toFixed(2)}** (${disputeNote}).
+- **Net Bank Payout Accrued**: **₹${(netPayoutAccruedPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** scheduled for transfer to ${bankSettlementAccount}.`;
 
     return {
       shiftDate,
-      shiftPeriod: "Full Day (Lunch & Dinner Rush)",
+      shiftPeriod: "Full Day",
       totalDeliveredOrders: deliveredOrders,
       cancelledOrders,
       grossFoodSalesPaise,
@@ -582,8 +541,8 @@ export class OrderKingSpark {
       tdsSection194OPaise,
       customerDisputeDeductionsPaise,
       netPayoutAccruedPaise,
-      bankSettlementAccount: "Verified Settlement Bank Account (HDFC Bank ••••4012)",
-      settlementStatus: "PENDING_MIDNIGHT_BATCH",
+      bankSettlementAccount,
+      settlementStatus: input?.settlementStatus ?? "PENDING_MIDNIGHT_BATCH",
       conversationalSummary: summary,
     };
   }
@@ -683,7 +642,7 @@ ${mod.arbitrationProtection}
           text: `### Automated Customer Dispute & Refund Arbitrator
 **Active Queue**: 0 active customer disputes.
 - All live orders prepared and handed over within SLA.
-- Your restaurant payout remains 100% protected with zero deductions.`,
+- No active payout dispute deductions pending.`,
           timestamp,
           actionCard: {
             type: "dispute_arbitration",
@@ -706,7 +665,7 @@ ${mod.arbitrationProtection}
 - **Liability Decision**: **${decision.liability} LIABLE**
 - **Merchant Liability**: **₹${(decision.merchantLiabilityPaise / 100).toFixed(2)}** (${
           decision.merchantLiabilityPaise === 0
-            ? "Your restaurant payout is 100% protected!"
+            ? "No merchant deduction on this case"
             : "Deducted for missing item value only"
         })
 - **Logistics Fleet Liability**: **₹${(decision.logisticsLiabilityPaise / 100).toFixed(2)}**
@@ -734,20 +693,24 @@ ${mod.arbitrationProtection}
       q.includes("improve dish") ||
       q.includes("suggest description")
     ) {
-      const suggestion = this.suggestMenuIntelligence("Special Mutton Dum Biryani", "Biryani & Rice", 38000);
+      const sampleItem = this.getMenuItems()[0];
+      const suggestion = this.suggestMenuIntelligence(
+        sampleItem?.name ?? "Signature Dish",
+        sampleItem?.category ?? "Main Course",
+        sampleItem?.pricePaise ?? 0
+      );
       return {
         id,
         sender: "spark",
         text: `### Menu Description & Pricing Intelligence
 **Dish Analysis: ${suggestion.dishName}** (${suggestion.category})
-- **High-Converting Sensory Description**:
+- **Dish Description**:
   > *"${suggestion.highConvertingDescription}"*
 - **Dietary & Allergen Classification**: ${suggestion.dietaryClassification} · ${suggestion.dietaryBadges.join(" · ")}
 - **FSSAI Allergen Tags**: ${suggestion.allergens.join(", ")}
-- **Portion & Margin Engineering**:
+- **Portion Guidance**:
   • ${suggestion.portionStrategy.portionName}
-  • Target Price: **₹${(suggestion.portionStrategy.suggestedPricePaise / 100).toFixed(2)}** (${suggestion.portionStrategy.marginTargetPercent}% gross margin)
-  • **Commercial Rationale**: ${suggestion.portionStrategy.commercialRationale}`,
+  • **Note**: ${suggestion.portionStrategy.commercialRationale}`,
         timestamp,
         actionCard: {
           type: "menu_intelligence",
@@ -996,7 +959,7 @@ How can I assist your kitchen operations today?
       // Biryani benchmark: ₹320 - ₹380
       benchmarkPricePaise = Math.max(currentPricePaise, 34900);
       elasticityTier = "HIGH_DEMAND_INELASTIC";
-      rationale = "Biryani commands highest repeat basket loyalty with low price elasticity. Recommended price maintains 94%+ reorder retention.";
+      rationale = "Biryani is a high-repeat staple category with lower sensitivity to minor price adjustments.";
     } else if (lower.includes("paneer")) {
       benchmarkPricePaise = Math.max(currentPricePaise, 28900);
       elasticityTier = "BALANCED_PREMIUM";
@@ -1023,8 +986,8 @@ How can I assist your kitchen operations today?
     const priceDeltaPaise = Math.max(0, benchmarkPricePaise - currentPricePaise);
     const projectedGmvLiftPercent = currentPricePaise > 0 ? Math.round((priceDeltaPaise / currentPricePaise) * 100) : 0;
     
-    // Estimated weekly volume: defaults to 35 orders/week or scaled from ordersCount
-    const estimatedWeeklyVolume = Math.max(25, (item.ordersCount ?? 5) * 7);
+    // Weekly volume comes strictly from actual order counts passed in; zero fabricated traffic estimates.
+    const estimatedWeeklyVolume = Math.max(0, (item.ordersCount ?? 0) * 7);
     const estimatedWeeklyGmvIncreasePaise = priceDeltaPaise * estimatedWeeklyVolume;
     const founderCommissionRateBps = 2800; // 28% standard delivery tier
     const estimatedWeeklyFounderCommissionIncreasePaise = Math.round(
@@ -1066,9 +1029,8 @@ How can I assist your kitchen operations today?
   }
 
   /**
-   * King AI High-Margin Combo & Meal Bundle Recommender:
-   * Generates high-converting meal bundles that expand Average Order Value (AOV)
-   * by +20% to +45% and protects merchant food margin at 68-74%.
+   * Combo & Meal Bundle Recommender:
+   * Pairs existing menu items from the outlet catalog into bundled meal options.
    */
   public generateComboRecommendations(
     items: Array<{
@@ -1080,14 +1042,13 @@ How can I assist your kitchen operations today?
       prep_minutes?: number | null;
     }>
   ): SparkComboRecommendation[] {
-    if (!items.length) return [];
+    if (!items || items.length < 2) return [];
 
     const normDiet = (d?: string): "VEG" | "NONVEG" | "EGG" => {
       const u = (d || "").toUpperCase();
       return u === "VEG" || u === "VEGAN" ? "VEG" : u === "EGG" ? "EGG" : "NONVEG";
     };
 
-    // Classify dishes into mains, accompaniments, breads/rice
     const mains = items.filter((i) => {
       const c = (i.category || "").toLowerCase();
       const n = i.name.toLowerCase();
@@ -1117,68 +1078,88 @@ How can I assist your kitchen operations today?
       );
     });
 
+    const beverages = items.filter((i) => {
+      const c = (i.category || "").toLowerCase();
+      const n = i.name.toLowerCase();
+      return (
+        c.includes("beverage") ||
+        c.includes("drink") ||
+        n.includes("lassi") ||
+        n.includes("cola") ||
+        n.includes("chai") ||
+        n.includes("soda") ||
+        n.includes("juice")
+      );
+    });
+
     const primaryMain = mains[0] || items[0];
-    const secondaryMain = mains[1] || items[1] || primaryMain;
-    const primaryBread = breadsRice[0] || items[2] || {
-      id: "opt-bread",
-      name: "Butter Naan (2 pcs)",
-      pricePaise: 9900,
-      diet: "VEG",
-    };
+    const sideItem =
+      breadsRice.find((b) => b.id !== primaryMain.id) ||
+      items.find((i) => i.id !== primaryMain.id);
+    const secondaryMain =
+      mains.find((m) => m.id !== primaryMain.id && m.id !== sideItem?.id) ||
+      items.find((i) => i.id !== primaryMain.id && i.id !== sideItem?.id);
+    const beverage = beverages.find((b) => b.id !== primaryMain.id && b.id !== sideItem?.id);
 
     const recommendations: SparkComboRecommendation[] = [];
 
-    // 1. Executive Solo Feast Combo (Main + Bread/Rice + Beverage/Dessert)
-    if (primaryMain) {
-      const sum = primaryMain.pricePaise + primaryBread.pricePaise + 6000;
+    // 1. Solo Meal Combo built strictly from existing catalog items
+    if (primaryMain && sideItem) {
+      const includedItems = beverage ? [primaryMain, sideItem, beverage] : [primaryMain, sideItem];
+      const sum = includedItems.reduce((acc, it) => acc + it.pricePaise, 0);
       const bundle = Math.round((sum * 0.88) / 100) * 100; // 12% customer bundle discount
-      const customerSavings = sum - bundle;
+      const customerSavings = Math.max(0, sum - bundle);
+      const savingsPct = sum > 0 ? Math.round((customerSavings / sum) * 100) : 0;
       const founderCommission = Math.round((bundle * 28) / 100);
+      const isVeg = includedItems.every((it) => normDiet(it.diet) === "VEG");
 
       recommendations.push({
         id: `spark-combo-solo-${primaryMain.id}`,
         name: `Executive Solo Feast: ${primaryMain.name} Combo`,
         category: "Recommended & Combos",
-        description: `Complete meal box with ${primaryMain.name}, accompanied by fresh ${primaryBread.name} and chilled beverage. Packed in tamper-proof spill-resistant container.`,
-        diet: normDiet(primaryMain.diet),
-        includedItemNames: [primaryMain.name, primaryBread.name, "Chilled Beverage (300ml)"],
+        description: `Complete meal box with ${includedItems.map((it) => it.name).join(" + ")}.`,
+        diet: isVeg ? "VEG" : "NONVEG",
+        includedItemNames: includedItems.map((it) => it.name),
         standaloneSumPaise: sum,
         bundlePricePaise: bundle,
         customerSavingsPaise: customerSavings,
-        customerSavingsPercent: Math.round((customerSavings / sum) * 100),
-        merchantGrossMarginPercent: 68,
-        projectedAovLiftPercent: 24,
+        customerSavingsPercent: savingsPct,
+        merchantGrossMarginPercent: 0,
+        projectedAovLiftPercent: 0,
         founderCommissionPaise: founderCommission,
-        prepMinutes: (primaryMain.prep_minutes ?? 20) + 2,
-        commercialRationale: `Increases lunch and solo diner Average Order Value by 24% with high-repeat meal pairing.`,
+        prepMinutes: Math.max(...includedItems.map((it) => it.prep_minutes ?? 20)) + 2,
+        commercialRationale: `Pairs existing menu items into one meal option at ${savingsPct}% below individual item prices.`,
       });
     }
 
-    // 2. Royal Twin Sharing Feast (2 Mains + 2 Accompaniments)
-    if (primaryMain && secondaryMain) {
-      const sum = primaryMain.pricePaise + secondaryMain.pricePaise + primaryBread.pricePaise * 2;
+    // 2. Twin Sharing Combo built strictly from existing catalog items
+    if (primaryMain && secondaryMain && sideItem && secondaryMain.id !== primaryMain.id) {
+      const sum = primaryMain.pricePaise + secondaryMain.pricePaise + sideItem.pricePaise * 2;
       const bundle = Math.round((sum * 0.86) / 100) * 100; // 14% customer bundle discount
-      const customerSavings = sum - bundle;
+      const customerSavings = Math.max(0, sum - bundle);
+      const savingsPct = sum > 0 ? Math.round((customerSavings / sum) * 100) : 0;
       const founderCommission = Math.round((bundle * 28) / 100);
-
-      const isVeg = normDiet(primaryMain.diet) === "VEG" && normDiet(secondaryMain.diet) === "VEG";
+      const isVeg =
+        normDiet(primaryMain.diet) === "VEG" &&
+        normDiet(secondaryMain.diet) === "VEG" &&
+        normDiet(sideItem.diet) === "VEG";
 
       recommendations.push({
         id: `spark-combo-twin-${primaryMain.id}`,
         name: `Royal Twin Feast for 2: ${primaryMain.name} & ${secondaryMain.name}`,
         category: "Recommended & Combos",
-        description: `Generous sharing banquet for two: ${primaryMain.name} paired with ${secondaryMain.name}, served with 2 portions of ${primaryBread.name} and artisan dip.`,
+        description: `Sharing meal for two: ${primaryMain.name} & ${secondaryMain.name}, served with 2× ${sideItem.name}.`,
         diet: isVeg ? "VEG" : "NONVEG",
-        includedItemNames: [primaryMain.name, secondaryMain.name, `2× ${primaryBread.name}`],
+        includedItemNames: [primaryMain.name, secondaryMain.name, `2× ${sideItem.name}`],
         standaloneSumPaise: sum,
         bundlePricePaise: bundle,
         customerSavingsPaise: customerSavings,
-        customerSavingsPercent: Math.round((customerSavings / sum) * 100),
-        merchantGrossMarginPercent: 71,
-        projectedAovLiftPercent: 38,
+        customerSavingsPercent: savingsPct,
+        merchantGrossMarginPercent: 0,
+        projectedAovLiftPercent: 0,
         founderCommissionPaise: founderCommission,
         prepMinutes: Math.max(primaryMain.prep_minutes ?? 20, secondaryMain.prep_minutes ?? 20) + 4,
-        commercialRationale: `Captures dinner couples with +38% basket lift while maintaining healthy 71% gross margin.`,
+        commercialRationale: `Combines two mains with ${sideItem.name} for sharing orders at ${savingsPct}% bundle savings.`,
       });
     }
 

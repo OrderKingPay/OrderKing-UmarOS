@@ -765,7 +765,7 @@ export async function releaseDailyTPlus1Payouts(
   const sql = await getSql();
   const manifest = await loadDailyTPlus1PayoutBatch(ws.ctx);
 
-  const batchRef = `PAYOUT-T1-${manifest.cycle.payoutDate.replace(/-/g, "")}-RZPX-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  const batchRef = `PAYOUT-T1-${manifest.cycle.payoutDate.replace(/-/g, "")}-RZPX-${globalThis.crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 
   // Execute live banking disbursements for all merchants with net payable balance
   for (const m of manifest.merchants) {

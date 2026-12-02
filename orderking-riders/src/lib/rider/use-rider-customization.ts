@@ -103,7 +103,7 @@ export interface RiderCustomizationTokens {
     description: string;
   };
 
-  // --- 3. COD Cash-in-Hand Floating Limit Alert Tokens (₹1,500 hard lock, ₹1,200 soft warning) ---
+  // --- 3. COD Cash-in-Hand Floating Limit Alert Tokens (₹2,000 hard lock, configurable warning threshold) ---
   cod: {
     floatingCashLimitPaise: number;
     floatingCashLimitInr: number;

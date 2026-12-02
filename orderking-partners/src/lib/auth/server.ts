@@ -188,6 +188,13 @@ const grokUserInfoUrl = `${issuerBase}/api/auth/oauth2/userinfo`;
 // SAME DB as app data, including email/password users. Both use the Better Auth
 // schema from `migrations/auth/0001_auth.sql`, copied into `migrations/` when
 // the app turns sign-in on.
+type DialectConnection = DatabaseConnection & {
+  _begin: () => Promise<void>;
+  _commit: () => Promise<void>;
+  _rollback: () => Promise<void>;
+  _hasActiveTx: () => boolean;
+};
+
 class KyselySqlDialect {
   createAdapter() {
     return new PostgresAdapter();
@@ -195,28 +202,82 @@ class KyselySqlDialect {
   createDriver() {
     return {
       async init() {},
-      async acquireConnection(): Promise<DatabaseConnection> {
+      async acquireConnection(): Promise<DialectConnection> {
         const sql = await getSql();
+        let activeTx: typeof sql | null = null;
+        let finishTx: ((err?: Error) => void) | null = null;
+        let txDonePromise: Promise<void> | null = null;
+
         return {
           async executeQuery<R>(compiledQuery: CompiledQuery): Promise<QueryResult<R>> {
-            const rows = await sql.query<R>(compiledQuery.sql, compiledQuery.parameters as unknown[]);
+            const runner = activeTx ?? sql;
+            const rows = await runner.query<R>(compiledQuery.sql, compiledQuery.parameters as unknown[]);
             return { rows };
           },
           async *streamQuery<R>(_compiledQuery: CompiledQuery, _chunkSize?: number): AsyncIterableIterator<QueryResult<R>> {
             throw new Error("Streaming not supported in Better Auth SQL driver");
           },
+          _hasActiveTx() {
+            return txDonePromise !== null;
+          },
+          async _begin() {
+            await new Promise<void>((resolveReady, rejectReady) => {
+              txDonePromise = sql.transaction(
+                (tx) =>
+                  new Promise<void>((resolveTx, rejectTx) => {
+                    activeTx = tx;
+                    finishTx = (err?: Error) => {
+                      if (err) rejectTx(err);
+                      else resolveTx();
+                    };
+                    resolveReady();
+                  }),
+              );
+              txDonePromise.catch((err) => {
+                if (!finishTx) rejectReady(err);
+              });
+            });
+          },
+          async _commit() {
+            const done = txDonePromise;
+            const end = finishTx;
+            activeTx = null;
+            finishTx = null;
+            txDonePromise = null;
+            if (!done || !end) return;
+            end();
+            await done;
+          },
+          async _rollback() {
+            const done = txDonePromise;
+            const end = finishTx;
+            activeTx = null;
+            finishTx = null;
+            txDonePromise = null;
+            if (!done || !end) return;
+            end(new Error("__KYSELY_ROLLBACK__"));
+            await done.catch((err) => {
+              if (!(err instanceof Error) || err.message !== "__KYSELY_ROLLBACK__") {
+                throw err;
+              }
+            });
+          },
         };
       },
-      async releaseConnection(_connection: DatabaseConnection): Promise<void> {},
+      async releaseConnection(connection: DialectConnection): Promise<void> {
+        if (connection._hasActiveTx()) {
+          await connection._rollback().catch(() => {});
+        }
+      },
       async destroy(): Promise<void> {},
-      async beginTransaction(connection: DatabaseConnection): Promise<void> {
-        await connection.executeQuery(CompiledQuery.raw("BEGIN"));
+      async beginTransaction(connection: DialectConnection): Promise<void> {
+        await connection._begin();
       },
-      async commitTransaction(connection: DatabaseConnection): Promise<void> {
-        await connection.executeQuery(CompiledQuery.raw("COMMIT"));
+      async commitTransaction(connection: DialectConnection): Promise<void> {
+        await connection._commit();
       },
-      async rollbackTransaction(connection: DatabaseConnection): Promise<void> {
-        await connection.executeQuery(CompiledQuery.raw("ROLLBACK"));
+      async rollbackTransaction(connection: DialectConnection): Promise<void> {
+        await connection._rollback();
       },
     };
   }

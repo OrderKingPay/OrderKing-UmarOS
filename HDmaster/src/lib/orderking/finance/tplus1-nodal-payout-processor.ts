@@ -323,7 +323,7 @@ export class TPlus1NodalPayoutProcessor {
             r.bank_account,
             r.bank_ifsc,
             r.payout_vpa,
-            r.pan_number,
+            r.pan as pan_number,
             COALESCE(r.commission_bps, 1200) as commission_bps,
             COUNT(o.id) as total_orders,
             ARRAY_AGG(o.id) as order_ids,
@@ -342,7 +342,7 @@ export class TPlus1NodalPayoutProcessor {
                 AND sb.period_end >= o.placed_at
                 AND sb.status IN ('PAID', 'PROCESSING')
             )
-          GROUP BY r.id, r.name, r.payout_status, r.bank_account, r.bank_ifsc, r.payout_vpa, r.pan_number, r.commission_bps
+          GROUP BY r.id, r.name, r.payout_status, r.bank_account, r.bank_ifsc, r.payout_vpa, r.pan, r.commission_bps
         `, [periodStart, periodEnd]);
 
         for (const row of rows) {

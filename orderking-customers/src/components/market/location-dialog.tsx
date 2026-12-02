@@ -1,5 +1,3 @@
-import { OsmInteractiveMap } from "../osm-interactive-map";
-import { searchRealPlaces, reverseGeocodeReal, type GeoSearchResult } from "@/lib/osm-geocoder";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
@@ -15,13 +13,11 @@ import {
   Briefcase,
   X,
   ChevronRight,
-  Calendar,
-  Package,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/components/providers";
 import { listZones } from "@/lib/server/catalog";
-import { useLocationStore, type SelectedLocation, type SavedAddress } from "@/lib/stores/location";
+import { useLocationStore, type SelectedLocation } from "@/lib/stores/location";
 import { distanceKm } from "@/lib/geo";
 import { trackAnalytics } from "@/lib/server/quote";
 import { cn } from "@/lib/utils";
@@ -42,8 +38,20 @@ export interface MetroHub {
 
 export const POPULAR_METRO_HUBS: MetroHub[] = [
   {
+    city: "Delhi NCR",
+    cityId: "del",
+    badge: "Delhi NCR",
+    gradient: "from-orange-500 to-orange-500",
+    areas: [
+      { name: "Connaught Place", zoneId: "del-cp", tag: "Mughlai, North & South Indian", lat: 28.6315, lng: 77.2167 },
+      { name: "Janpath & India Gate", zoneId: "del-cp", tag: "Central Delhi Core", lat: 28.6180, lng: 77.2245 },
+      { name: "Karol Bagh", zoneId: "del-cp", tag: "Heritage Kitchens & Sweets", lat: 28.6519, lng: 77.1909 },
+      { name: "Hauz Khas", zoneId: "del-cp", tag: "Cafes & Bistro", lat: 28.5494, lng: 77.2001 },
+    ],
+  },
+  {
     city: "Guwahati",
-    cityId: "guwahati",
+    cityId: "city_guwahati",
     badge: "Assam",
     gradient: "from-[#B85D19] via-[#E85D04] to-[#C2410C]",
     areas: [
@@ -54,85 +62,25 @@ export const POPULAR_METRO_HUBS: MetroHub[] = [
     ],
   },
   {
-    city: "Delhi NCR",
-    cityId: "del",
-    badge: "Delhi NCR",
-    gradient: "from-orange-500 to-orange-500",
-    areas: [
-      { name: "Connaught Place", zoneId: "del-cp", tag: "Mughlai & Chaat", lat: 28.6315, lng: 77.2167 },
-      { name: "Hauz Khas", zoneId: "del-hk", tag: "Cafes & Bistro", lat: 28.5494, lng: 77.2001 },
-      { name: "CyberHub Gurugram", zoneId: "del-ggn", tag: "Grills & Asian", lat: 28.4952, lng: 77.0895 },
-      { name: "Sector 18 Noida", zoneId: "del-noida", tag: "Fast Food & Bakery", lat: 28.5708, lng: 77.3261 },
-    ],
-  },
-  {
-    city: "Mumbai",
-    cityId: "mum",
-    badge: "Maharashtra",
-    gradient: "from-blue-500 to-indigo-600",
-    areas: [
-      { name: "Bandra West", zoneId: "mum-bandra", tag: "Coastal, Seafood & Cafes", lat: 19.0600, lng: 72.8336 },
-      { name: "Juhu", zoneId: "mum-juhu", tag: "Street Food & Dining", lat: 19.1075, lng: 72.8263 },
-      { name: "Colaba", zoneId: "mum-colaba", tag: "Cafes & Deli", lat: 18.9067, lng: 72.8147 },
-      { name: "Powai", zoneId: "mum-powai", tag: "Cloud Kitchens", lat: 19.1176, lng: 72.9060 },
-    ],
-  },
-  {
-    city: "Bengaluru",
-    cityId: "blr",
-    badge: "Karnataka",
+    city: "Karimganj / Sribhumi",
+    cityId: "city_karimganj",
+    badge: "Assam",
     gradient: "from-emerald-500 to-teal-600",
     areas: [
-      { name: "Koramangala", zoneId: "blr-kor", tag: "Burgers & Cafes", lat: 12.9352, lng: 77.6245 },
-      { name: "Indiranagar", zoneId: "blr-ind", tag: "Bakeries & Pan-Asian", lat: 12.9784, lng: 77.6408 },
-      { name: "HSR Layout", zoneId: "blr-hsr", tag: "Bowls & South Indian", lat: 12.9121, lng: 77.6446 },
-      { name: "Whitefield", zoneId: "blr-wf", tag: "Continental & Pizza", lat: 12.9698, lng: 77.7500 },
+      { name: "Karimganj Town / Station Road", zoneId: "karimganj_core", tag: "Flagship Sribhumi Core", lat: 24.8688, lng: 92.3511 },
+      { name: "Silchar Road Bazar", zoneId: "karimganj_core", tag: "Biryani, Thalis & Sweets", lat: 24.8650, lng: 92.3580 },
+      { name: "Nilambazar", zoneId: "karimganj_core", tag: "Extended Karimganj Corridor", lat: 24.7560, lng: 92.3490 },
     ],
   },
   {
-    city: "Kolkata",
-    cityId: "kolkata",
-    badge: "West Bengal",
-    gradient: "from-rose-500 to-pink-600",
+    city: "Silchar",
+    cityId: "city_silchar",
+    badge: "Assam",
+    gradient: "from-sky-500 to-indigo-600",
     areas: [
-      { name: "Park Street", zoneId: "kol-park", tag: "Awadhi Biryani & Kathi Rolls", lat: 22.5510, lng: 88.3533 },
-      { name: "Salt Lake Sector V", zoneId: "kol-saltlake", tag: "Cloud Kitchens & Quick Meals", lat: 22.5804, lng: 88.4378 },
-      { name: "New Town", zoneId: "kol-newtown", tag: "Thalis & North Indian", lat: 22.5867, lng: 88.4754 },
-      { name: "Ballygunge", zoneId: "kol-bally", tag: "Bengali Cuisine", lat: 22.5280, lng: 88.3650 },
-    ],
-  },
-  {
-    city: "Hyderabad",
-    cityId: "hyd",
-    badge: "Telangana",
-    gradient: "from-orange-600 to-orange-600",
-    areas: [
-      { name: "Jubilee Hills", zoneId: "hyd-jubilee", tag: "Dum Biryani & Kebabs", lat: 17.4319, lng: 78.4073 },
-      { name: "Banjara Hills", zoneId: "hyd-banjara", tag: "Dining & Chai", lat: 17.4156, lng: 78.4350 },
-      { name: "Hitec City", zoneId: "hyd-hitec", tag: "Quick Service & Asian", lat: 17.4474, lng: 78.3762 },
-      { name: "Gachibowli", zoneId: "hyd-gachi", tag: "Late Night & Rolls", lat: 17.4401, lng: 78.3489 },
-    ],
-  },
-  {
-    city: "Pune",
-    cityId: "pun",
-    badge: "Maharashtra",
-    gradient: "from-purple-500 to-indigo-500",
-    areas: [
-      { name: "Koregaon Park", zoneId: "pun-kp", tag: "Bistros & Desserts", lat: 18.5362, lng: 73.8940 },
-      { name: "Baner", zoneId: "pun-baner", tag: "Maharashtrian Thalis & Burgers", lat: 18.5590, lng: 73.7868 },
-      { name: "Viman Nagar", zoneId: "pun-vn", tag: "Fast Food & Street Food", lat: 18.5679, lng: 73.9143 },
-    ],
-  },
-  {
-    city: "Chennai",
-    cityId: "chn",
-    badge: "Tamil Nadu",
-    gradient: "from-teal-500 to-emerald-600",
-    areas: [
-      { name: "Nungambakkam", zoneId: "chn-nungam", tag: "Chettinad & Seafood", lat: 13.0604, lng: 80.2405 },
-      { name: "Anna Nagar", zoneId: "chn-anna", tag: "Grills & South Indian", lat: 13.0850, lng: 80.2101 },
-      { name: "T. Nagar", zoneId: "chn-tnagar", tag: "Pure Veg Tiffin & Sweets", lat: 13.0418, lng: 80.2341 },
+      { name: "Silchar Central / Goldighi", zoneId: "silchar_core", tag: "Barak Valley Central Hub", lat: 24.8333, lng: 92.7789 },
+      { name: "Tarapur", zoneId: "silchar_core", tag: "Station & Local Kitchens", lat: 24.8240, lng: 92.7680 },
+      { name: "Rangirkhari", zoneId: "silchar_core", tag: "South Silchar Zone", lat: 24.8120, lng: 92.7960 },
     ],
   },
 ];
@@ -156,16 +104,66 @@ export function LocationDialog({
     staleTime: 1000 * 60 * 10,
   });
 
+  // Merge live DB service_zones with curated sub-areas so any new DB zone appears automatically
+  const liveHubs = useMemo<MetroHub[]>(() => {
+    const dbZones = (zonesData?.zones ?? []).filter((z) => z.lat !== 0 || z.lng !== 0);
+    if (dbZones.length === 0) return POPULAR_METRO_HUBS;
+
+    const dbZoneIds = new Set(dbZones.map((z) => z.id));
+    const hubs: MetroHub[] = POPULAR_METRO_HUBS.map((hub) => {
+      const validAreas = hub.areas.filter((a) => dbZoneIds.has(a.zoneId));
+      return validAreas.length > 0 ? { ...hub, areas: validAreas } : null;
+    }).filter((h): h is MetroHub => h !== null);
+
+    const knownZoneIds = new Set(hubs.flatMap((h) => h.areas.map((a) => a.zoneId)));
+    for (const z of dbZones) {
+      if (!knownZoneIds.has(z.id)) {
+        const existingHub = hubs.find(
+          (h) => h.cityId === z.cityId || h.city.toLowerCase() === z.cityName.toLowerCase(),
+        );
+        const areaEntry = {
+          name: z.name,
+          zoneId: z.id,
+          tag: `${z.cityName} Active Delivery Zone`,
+          lat: z.lat,
+          lng: z.lng,
+        };
+        if (existingHub) {
+          existingHub.areas.push(areaEntry);
+        } else {
+          hubs.push({
+            city: z.cityName || z.name,
+            cityId: z.cityId,
+            badge: "Live Zone",
+            gradient: "from-orange-500 to-orange-600",
+            areas: [areaEntry],
+          });
+        }
+      }
+    }
+    return hubs.length > 0 ? hubs : POPULAR_METRO_HUBS;
+  }, [zonesData?.zones]);
+
   const [locating, setLocating] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedMetroCity, setSelectedMetroCity] = useState<string>("Delhi NCR");
+  const [selectedMetroCity, setSelectedMetroCity] = useState<string>(() => {
+    const zId = currentLocation?.zoneId;
+    const match = POPULAR_METRO_HUBS.find((h) => h.areas.some((a) => a.zoneId === zId));
+    return match?.city || "Delhi NCR";
+  });
 
-  const pickLocation = (loc: SelectedLocation) => {
+  const pickLocation = (loc: SelectedLocation, isOutsideActiveZones = false) => {
     setLocation(loc);
     void trackAnalytics({
       data: { name: "location_selected", payload: { zoneId: loc.zoneId, cityId: loc.cityId } },
     });
-    toast.success(`Delivery address set to ${loc.label || loc.cityName}`);
+    if (isOutsideActiveZones) {
+      toast.warning(
+        `GPS set to ${loc.label || loc.cityName}, which is outside active food delivery zones. Switch to an active city hub to order food.`,
+      );
+    } else {
+      toast.success(`Delivery address set to ${loc.label || loc.cityName}`);
+    }
     onOpenChange(false);
   };
 
@@ -178,11 +176,24 @@ export function LocationDialog({
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const zones = (zonesData?.zones ?? []).filter((z) => z.lat !== 0 || z.lng !== 0);
+        const nearestZone =
+          zones.length > 0
+            ? [...zones].sort(
+                (a, b) =>
+                  distanceKm(here, { lat: a.lat, lng: a.lng }) -
+                  distanceKm(here, { lat: b.lat, lng: b.lng }),
+              )[0]!
+            : null;
+        const nearestDistKm = nearestZone
+          ? distanceKm(here, { lat: nearestZone.lat, lng: nearestZone.lng })
+          : Infinity;
+        const matchedActiveZone = nearestZone && nearestDistKm <= 45 ? nearestZone : null;
 
         // 1. Live reverse geocode to real locality and city via BigDataCloud client API
         try {
           const res = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${here.lat}&longitude=${here.lng}&localityLanguage=en`
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${here.lat}&longitude=${here.lng}&localityLanguage=en`,
           );
           if (res.ok) {
             const geo = await res.json();
@@ -194,83 +205,75 @@ export function LocationDialog({
             const lineParts = [locality, city, state, country].filter(Boolean);
             const line1 = lineParts.filter((v, i, a) => a.indexOf(v) === i).join(", ");
 
-            const zones = zonesData?.zones ?? [];
-            const nearbyZone = zones.find((z) => distanceKm(here, { lat: z.lat, lng: z.lng }) <= 25);
-
             setLocating(false);
-            pickLocation({
-              cityId: nearbyZone ? nearbyZone.cityId : (geo.city || "in").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8),
-              cityName: city,
-              zoneId: nearbyZone ? nearbyZone.id : `geo-${locality.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-              zoneName: locality,
-              label: label,
-              line1: line1,
-              lat: here.lat,
-              lng: here.lng,
-            });
+            pickLocation(
+              {
+                cityId: matchedActiveZone
+                  ? matchedActiveZone.cityId
+                  : (geo.city || "in").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8),
+                cityName: matchedActiveZone ? matchedActiveZone.cityName : city,
+                zoneId: matchedActiveZone
+                  ? matchedActiveZone.id
+                  : `geo-${locality.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+                zoneName: locality,
+                label,
+                line1,
+                lat: here.lat,
+                lng: here.lng,
+              },
+              !matchedActiveZone && zones.length > 0,
+            );
             return;
           }
         } catch {
           // Network issue or offline: fallback to catalog zones or regional centroids
         }
 
-        // 2. Check catalog zones if nearby (within 50 km)
-        const zones = zonesData?.zones ?? [];
-        if (zones.length > 0) {
-          const nearest = [...zones].sort(
-            (a, b) => distanceKm(here, { lat: a.lat, lng: a.lng }) - distanceKm(here, { lat: b.lat, lng: b.lng }),
-          )[0]!;
-          if (distanceKm(here, { lat: nearest.lat, lng: nearest.lng }) <= 50) {
-            setLocating(false);
-            pickLocation({
-              cityId: nearest.cityId,
-              cityName: nearest.cityName,
-              zoneId: nearest.id,
-              zoneName: nearest.name,
-              label: nearest.name,
-              line1: nearest.name,
-              lat: here.lat,
-              lng: here.lng,
-            });
-            return;
-          }
+        // 2. Active catalog zone within 45 km
+        if (matchedActiveZone) {
+          setLocating(false);
+          pickLocation({
+            cityId: matchedActiveZone.cityId,
+            cityName: matchedActiveZone.cityName,
+            zoneId: matchedActiveZone.id,
+            zoneName: matchedActiveZone.name,
+            label: `${matchedActiveZone.name}, ${matchedActiveZone.cityName}`,
+            line1: `${matchedActiveZone.name}, ${matchedActiveZone.cityName}`,
+            lat: here.lat,
+            lng: here.lng,
+          });
+          return;
         }
 
-        // 3. Intelligent regional geographic resolution
+        // 3. Regional geographic resolution (flagged if outside active delivery zones)
         let resolvedCity = "Local Area";
         let resolvedZone = "Current Location";
         if (here.lat >= 24.0 && here.lat <= 26.5 && here.lng >= 91.5 && here.lng <= 94.0) {
           resolvedCity = "Assam";
-          resolvedZone = "Barak Valley / Karimganj";
+          resolvedZone = "Barak Valley / Assam";
         } else if (here.lat >= 28.3 && here.lat <= 28.9 && here.lng >= 76.8 && here.lng <= 77.5) {
           resolvedCity = "Delhi NCR";
           resolvedZone = "Central Delhi";
-        } else if (here.lat >= 18.8 && here.lat <= 19.3 && here.lng >= 72.7 && here.lng <= 73.1) {
-          resolvedCity = "Mumbai";
-          resolvedZone = "Mumbai Suburban";
-        } else if (here.lat >= 12.8 && here.lat <= 13.2 && here.lng >= 77.4 && here.lng <= 77.8) {
-          resolvedCity = "Bengaluru";
-          resolvedZone = "Bengaluru Urban";
-        } else if (here.lat >= 22.4 && here.lat <= 22.8 && here.lng >= 88.2 && here.lng <= 88.6) {
-          resolvedCity = "Kolkata";
-          resolvedZone = "Greater Kolkata";
         }
 
         setLocating(false);
-        pickLocation({
-          cityId: resolvedCity.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8),
-          cityName: resolvedCity,
-          zoneId: `geo-${resolvedZone.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-          zoneName: resolvedZone,
-          label: `${resolvedZone}, ${resolvedCity}`,
-          line1: `${resolvedZone}, ${resolvedCity}, India`,
-          lat: here.lat,
-          lng: here.lng,
-        });
+        pickLocation(
+          {
+            cityId: resolvedCity.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8),
+            cityName: resolvedCity,
+            zoneId: `geo-${resolvedZone.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+            zoneName: resolvedZone,
+            label: `${resolvedZone}, ${resolvedCity}`,
+            line1: `${resolvedZone}, ${resolvedCity}, India`,
+            lat: here.lat,
+            lng: here.lng,
+          },
+          true,
+        );
       },
       () => {
         setLocating(false);
-        toast.info("Using Connaught Place, New Delhi as default culinary zone.");
+        toast.info("Using Connaught Place, New Delhi as default delivery zone.");
         pickLocation({
           cityId: "del",
           cityName: "New Delhi",
@@ -286,13 +289,21 @@ export function LocationDialog({
     );
   };
 
-  // Filter metro hubs or areas based on search query
+  // Filter active hubs or areas based on search query
   const filteredAreas = useMemo(() => {
     if (!searchQuery.trim()) return null;
     const q = searchQuery.toLowerCase().trim();
-    const matches: { area: string; city: string; tag: string; cityId: string; zoneId: string; lat: number; lng: number }[] = [];
+    const matches: {
+      area: string;
+      city: string;
+      tag: string;
+      cityId: string;
+      zoneId: string;
+      lat: number;
+      lng: number;
+    }[] = [];
 
-    for (const hub of POPULAR_METRO_HUBS) {
+    for (const hub of liveHubs) {
       for (const a of hub.areas) {
         if (
           a.name.toLowerCase().includes(q) ||
@@ -312,10 +323,10 @@ export function LocationDialog({
       }
     }
     return matches;
-  }, [searchQuery]);
+  }, [searchQuery, liveHubs]);
 
   const activeHub =
-    POPULAR_METRO_HUBS.find((h) => h.city === selectedMetroCity) || POPULAR_METRO_HUBS[0]!;
+    liveHubs.find((h) => h.city === selectedMetroCity) || liveHubs[0]!;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -379,7 +390,7 @@ export function LocationDialog({
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search area (e.g. Connaught Place, Bandra, Koramangala)..."
+              placeholder="Search active area (e.g. Connaught Place, Guwahati, Karimganj, Silchar)..."
               className="h-11 rounded-2xl border-orange-300/70 bg-white/90 pl-10 pr-3.5 text-xs font-semibold text-stone-900 shadow-2xs focus:border-orange-500 focus:ring-2 focus:ring-orange-400/50"
             />
             {searchQuery && (
@@ -400,7 +411,6 @@ export function LocationDialog({
                 Matching Locations ({filteredAreas.length})
               </span>
               {filteredAreas.length === 0 ? (
-                /* Zero Dead-Ends Location Fallback */
                 <div className="rounded-2xl border border-orange-300/80 bg-gradient-to-br from-orange-50/90 via-orange-50/50 to-white p-4 shadow-sm space-y-3.5 animate-in fade-in duration-200">
                   <div className="flex items-start gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-orange-950 border border-orange-300/60 font-bold">
@@ -412,19 +422,18 @@ export function LocationDialog({
                       </h4>
                       <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
                         Delivery is not available in{" "}
-                        <span className="font-bold text-stone-900 font-mono">"{searchQuery}"</span>.
-                        yet. Here are nearby available delivery zones:
+                        <span className="font-bold text-stone-900 font-mono">"{searchQuery}"</span>{" "}
+                        yet. Here are active delivery zones:
                       </p>
                     </div>
                   </div>
 
-                  {/* 3 Nearest Active Culinary Hubs with KM distance */}
+                  {/* Nearest Active Culinary Hubs with KM distance */}
                   <div className="space-y-2">
                     <span className="text-[10px] font-black uppercase tracking-wider text-orange-950/80 block">
-                      Nearby Available Zones
+                      Active Delivery Zones
                     </span>
                     {(() => {
-                      // Estimate reference coordinates
                       const pincodeDigits = searchQuery.replace(/\D/g, "");
                       let refLat = currentLocation?.lat ?? 28.6315;
                       let refLng = currentLocation?.lng ?? 77.2167;
@@ -432,36 +441,28 @@ export function LocationDialog({
                       if (pincodeDigits.length >= 2) {
                         const prefix = pincodeDigits.slice(0, 2);
                         if (prefix === "11") { refLat = 28.6139; refLng = 77.2090; }
-                        else if (prefix === "12" || prefix === "13") { refLat = 28.4595; refLng = 77.0266; }
-                        else if (prefix === "20") { refLat = 28.5355; refLng = 77.3910; }
-                        else if (prefix === "40") { refLat = 19.0760; refLng = 72.8777; }
-                        else if (prefix === "41") { refLat = 18.5204; refLng = 73.8567; }
-                        else if (prefix === "50") { refLat = 17.3850; refLng = 78.4867; }
-                        else if (prefix === "56") { refLat = 12.9716; refLng = 77.5946; }
-                        else if (prefix === "60") { refLat = 13.0827; refLng = 80.2707; }
-                        else if (prefix === "70") { refLat = 22.5726; refLng = 88.3639; }
                         else if (prefix === "78") { refLat = 26.1445; refLng = 91.7362; }
                       }
 
-                      // Flatten all areas with computed distances
-                      const allAreas = POPULAR_METRO_HUBS.flatMap((hub) =>
-                        hub.areas.map((a) => {
-                          const dist = distanceKm({ lat: refLat, lng: refLng }, { lat: a.lat, lng: a.lng });
-                          return {
-                            ...a,
-                            city: hub.city,
-                            cityId: hub.cityId,
-                            distanceKm: dist,
-                          };
-                        })
+                      const allAreas = liveHubs.flatMap((hub) =>
+                        hub.areas.map((a) => ({
+                          ...a,
+                          city: hub.city,
+                          cityId: hub.cityId,
+                          distanceKm: distanceKm({ lat: refLat, lng: refLng }, { lat: a.lat, lng: a.lng }),
+                        })),
                       );
 
-                      // Sort and pick top 3 nearest
-                      const nearestThree = allAreas.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 3);
+                      // Deduplicate by zoneId keeping closest sub-area
+                      const byZone = new Map<string, (typeof allAreas)[number]>();
+                      for (const item of allAreas.sort((a, b) => a.distanceKm - b.distanceKm)) {
+                        if (!byZone.has(item.zoneId)) byZone.set(item.zoneId, item);
+                      }
+                      const nearestThree = [...byZone.values()].slice(0, 4);
 
                       return nearestThree.map((hub) => (
                         <button
-                          key={`${hub.cityId}-${hub.zoneId}`}
+                          key={`${hub.cityId}-${hub.zoneId}-${hub.name}`}
                           type="button"
                           onClick={() =>
                             pickLocation({
@@ -470,7 +471,7 @@ export function LocationDialog({
                               zoneId: hub.zoneId,
                               zoneName: hub.name,
                               label: `${hub.name}, ${hub.city}`,
-                              line1: `${hub.name}, ${hub.city} (${hub.distanceKm.toFixed(1)} km from ${searchQuery})`,
+                              line1: `${hub.name}, ${hub.city}`,
                               lat: hub.lat,
                               lng: hub.lng,
                             })
@@ -483,7 +484,7 @@ export function LocationDialog({
                               <p className="text-xs font-black text-gray-950 flex items-center gap-1.5">
                                 <span>{hub.name}</span>
                                 <span className="text-[10px] font-bold text-orange-900 bg-orange-100/80 px-1.5 py-0.2 rounded-full border border-orange-200">
-                                  {hub.distanceKm < 1 ? "<1 km" : `${hub.distanceKm.toFixed(1)} km`}
+                                  {hub.distanceKm < 1 ? "<1 km" : `${hub.distanceKm.toFixed(0)} km`}
                                 </span>
                               </p>
                               <p className="text-[10px] text-stone-500">{hub.city} · {hub.tag}</p>
@@ -501,7 +502,7 @@ export function LocationDialog({
                 <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                   {filteredAreas.map((m) => (
                     <button
-                      key={`${m.cityId}-${m.zoneId}`}
+                      key={`${m.cityId}-${m.zoneId}-${m.area}`}
                       type="button"
                       onClick={() =>
                         pickLocation({
@@ -570,18 +571,18 @@ export function LocationDialog({
                 </div>
               )}
 
-              {/* Metro Cities Carousel Strip */}
+              {/* Active Service Cities Carousel Strip */}
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10.5px] font-black uppercase tracking-wider text-orange-950/80 flex items-center gap-1">
-                    <Sparkles className="size-3 text-orange-600" /> Popular Cities
+                    <Sparkles className="size-3 text-orange-600" /> Active Delivery Cities
                   </span>
-                  <span className="text-[10px] font-bold text-stone-500">Service Cities</span>
+                  <span className="text-[10px] font-bold text-stone-500">Verified Zones</span>
                 </div>
 
                 <div className="flex gap-2 overflow-x-auto pb-1.5 scrollbar-none">
-                  {POPULAR_METRO_HUBS.map((hub) => {
-                    const isSelected = selectedMetroCity === hub.city;
+                  {liveHubs.map((hub) => {
+                    const isSelected = activeHub.city === hub.city;
                     return (
                       <button
                         key={hub.city}
@@ -591,7 +592,7 @@ export function LocationDialog({
                           "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap transition-all shadow-2xs shrink-0 select-none cursor-pointer active:scale-95",
                           isSelected
                             ? "bg-gradient-to-r from-orange-600 to-orange-700 text-white border border-orange-500 shadow-[0_2px_8px_rgba(245,158,11,0.35)]"
-                            : "bg-white hover:bg-orange-50 text-stone-800 border border-orange-200/80"
+                            : "bg-white hover:bg-orange-50 text-stone-800 border border-orange-200/80",
                         )}
                       >
                         <span>{hub.city}</span>
@@ -602,7 +603,7 @@ export function LocationDialog({
                 </div>
               </div>
 
-              {/* Areas inside selected Metro Hub */}
+              {/* Areas inside selected Hub */}
               <div className="mt-3 rounded-2xl border border-orange-200/80 bg-white/95 p-3.5 shadow-2xs space-y-2">
                 <div className="flex items-center justify-between pb-1 border-b border-stone-100">
                   <span className="text-xs font-black text-stone-900 flex items-center gap-1.5">
@@ -617,12 +618,12 @@ export function LocationDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   {activeHub.areas.map((area) => {
                     const isCurrent =
-                      currentLocation?.cityName?.toLowerCase().includes(activeHub.city.toLowerCase()) &&
+                      currentLocation?.zoneId === area.zoneId &&
                       currentLocation?.label?.toLowerCase().includes(area.name.toLowerCase());
 
                     return (
                       <button
-                        key={area.zoneId}
+                        key={`${area.zoneId}-${area.name}`}
                         type="button"
                         onClick={() =>
                           pickLocation({
@@ -640,7 +641,7 @@ export function LocationDialog({
                           "flex flex-col items-start p-2.5 rounded-xl border text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs",
                           isCurrent
                             ? "border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500"
-                            : "border-stone-200/80 bg-[#FFFDF9] hover:border-orange-400 hover:bg-orange-50/60"
+                            : "border-stone-200/80 bg-[#FFFDF9] hover:border-orange-400 hover:bg-orange-50/60",
                         )}
                       >
                         <div className="flex items-center justify-between w-full">

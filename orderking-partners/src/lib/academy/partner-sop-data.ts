@@ -230,17 +230,17 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
     category: "DISPUTES",
     title: "Customer Dispute Arbitration Protocol",
     subtitle: "Spill liability allocation, missing item deductions & taste complaint defense",
-    badge: "100% Payout Protection",
+    badge: "Tamper-Seal Dispute Policy",
     summary:
-      "Understand OrderKing's algorithmic dispute arbitration. Learn which complaints are covered by platform/logistics liability and how to defend merchant earnings.",
-    slaTarget: "Zero Unfair Deductions",
-    keyMetric: "100% Payout Preservation",
+      "Understand Order King's structured dispute arbitration. Learn which complaints are covered by logistics liability and how to document merchant earnings.",
+    slaTarget: "Evidence-Based Dispute Review",
+    keyMetric: "Itemized Dispute Protection",
     steps: [
       {
         stepNumber: 1,
         title: "Food Spill Disputes: Logistics Liability Protection",
         instruction:
-          "When a customer uploads a spill photo, OrderKing King AI inspects packaging compliance and tamper-evident packaging seals. If the bag was sealed with tamper tape, liability is assigned 100% to Logistics, protecting your payout.",
+          "When a customer uploads a spill photo, dispute review inspects packaging compliance and tamper-evident seals. When the bag is properly sealed with tamper tape, transit spill liability is assigned to Logistics rather than deducting your payout.",
         criticalInvariant:
           "Always seal bags. Unsealed bags with reported spills result in shared 50/50 liability.",
       },
@@ -248,14 +248,14 @@ export const PARTNER_ACADEMY_MODULES: SopModule[] = [
         stepNumber: 2,
         title: "Missing Item Disputes: Itemized Deductions & 5% GST Adjustment",
         instruction:
-          "If a customer claims a missing dish (e.g. raita or dessert missing from a meal), deduction is strictly limited to that specific item's menu value plus 5% GST Section 9(5) reversal. The rest of your payout remains 100% protected.",
+          "If a customer reports a missing dish (e.g. raita or dessert missing from a meal), deduction is limited to that specific item's menu value plus 5% GST Section 9(5) reversal.",
         proTip: "Use the KDS station tick-off feature to record item packing verification.",
       },
       {
         stepNumber: 3,
-        title: "Subjective Taste Complaints: 100% Protected",
+        title: "Subjective Taste Complaints: Merchant Payout Protected",
         instruction:
-          "Claims such as 'biryani was not spicy enough' or 'gravy was too sour' are classified as subjective taste preferences. OrderKing never deducts money from merchant payouts for subjective taste preferences.",
+          "Claims such as 'biryani was not spicy enough' or 'gravy was too sour' are classified as subjective taste preferences and do not incur merchant payout deductions.",
       },
       {
         stepNumber: 4,

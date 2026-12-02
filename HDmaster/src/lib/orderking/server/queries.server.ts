@@ -289,23 +289,31 @@ export async function getOrder(ctx: AccessContext, id: string) {
   requirePermission(ctx, "view_orders");
   const sql = await getSql();
   const orders = await sql.query<Record<string, unknown>>(
-    `select o.*, r.name as restaurant_name, c.display_ref as customer_ref, rd.name as rider_name, z.name as zone_name
+    `select o.*, r.name as restaurant_name, c.display_ref as customer_ref, rd.full_name as rider_name, z.name as zone_name
      from orders o
      join restaurants r on r.id = o.restaurant_id
      join customers c on c.id = o.customer_id
      left join riders rd on rd.id = o.rider_id
-     join zones z on z.id = o.zone_id
+     left join zones z on z.id = o.zone_id
      where o.id = $1 and o.org_id = $2 ${ctx.cityId ? "and o.city_id = $3" : ""}`,
     ctx.cityId ? [id, ctx.orgId, ctx.cityId] : [id, ctx.orgId],
   );
   const o = orders[0];
   if (!o) throw new ForbiddenError("Order not found");
   const items = await sql.query<{ name: string; qty: number; unit_paise: number }>(
-    `select name, qty, unit_paise from order_items where order_id=$1`,
+    `select coalesce(name_snapshot, name, item_name) as name,
+            coalesce(quantity, qty, 1) as qty,
+            coalesce(unit_price_paise, unit_paise, 0) as unit_paise
+     from order_items where order_id=$1`,
     [id],
   );
   const events = await sql.query<{ action: string; from_status: string | null; to_status: string | null; note: string | null; created_at: string }>(
-    `select action, from_status, to_status, note, created_at from order_events where order_id=$1 order by created_at`,
+    `select action,
+            coalesce(from_status, previous_state) as from_status,
+            coalesce(to_status, new_state) as to_status,
+            coalesce(note, reason) as note,
+            coalesce(created_at, at) as created_at
+     from order_events where order_id=$1 order by coalesce(created_at, at)`,
     [id],
   );
   const financeOk =
@@ -837,7 +845,7 @@ export async function evaluateAndVerifyPartnerOnboarding(
   }
 
   // 2. FSSAI 14-digit format check
-  const fssaiRaw = String(r.fssai_number || "").trim();
+  const fssaiRaw = String(r.fssai_number || r.fssai_license_number || "").trim();
   const fssaiValid = ((): boolean => {
     if (!/^[123]\d{13}$/.test(fssaiRaw)) return false;
     const stateCode = fssaiRaw.slice(1, 3);
@@ -1151,31 +1159,35 @@ export async function listRiders(ctx: AccessContext, q?: string) {
   }
   if (q) {
     params.push(`%${q}%`);
-    where += ` and name ilike $${params.length}`;
+    where += ` and full_name ilike $${params.length}`;
   }
   const rows = await sql.query<Record<string, unknown>>(
-    `select * from riders where ${where} order by online desc, name`,
+    `select * from riders where ${where} order by online desc, full_name`,
     params,
   );
   const finance = ctx.permissions.includes("view_finance") || ctx.actingRoleKey === "SUPER_ADMIN";
-  return rows.map((r) => ({
-    id: String(r.id),
-    name: String(r.name ?? r.full_name ?? "Delivery Partner"),
-    status: String(r.status ?? "OFFLINE"),
-    online: n(r.online) === 1 || r.status === "ONLINE",
-    vehicle: String(r.vehicle ?? r.vehicle_type ?? "MOTORCYCLE"),
-    kycStatus: String(r.kyc_status ?? "DRAFT"),
-    cityId: String(r.city_id ?? ""),
-    zoneId: String(r.zone_id ?? ""),
-    activeOrderId: r.active_order_id ? String(r.active_order_id) : null,
-    lat: r.lat == null ? null : n(r.lat),
-    lng: r.lng == null ? null : n(r.lng),
-    rating: n(r.rating_x10) / 10,
-    cashCollectedPaise: finance ? n(r.cash_collected_paise) : null,
-    cashReconciledPaise: finance ? n(r.cash_reconciled_paise) : null,
-    phoneMasked: String(r.phone_masked),
-    dataMode: String(r.data_mode),
-  }));
+  return rows.map((r) => {
+    const rawPhone = String(r.phone ?? "");
+    const maskedPhone = rawPhone ? rawPhone.replace(/.(?=.{4})/g, "X") : "";
+    return {
+      id: String(r.id),
+      name: String(r.full_name ?? "Delivery Partner"),
+      status: String(r.status ?? "OFFLINE"),
+      online: n(r.online) === 1 || r.is_online === true || r.status === "ONLINE",
+      vehicle: String(r.vehicle_type ?? "MOTORCYCLE"),
+      kycStatus: String(r.kyc_status ?? "DRAFT"),
+      cityId: String(r.city_id ?? ""),
+      zoneId: String(r.zone_id ?? ""),
+      activeOrderId: r.active_order_id ? String(r.active_order_id) : null,
+      lat: r.lat == null ? null : n(r.lat),
+      lng: r.lng == null ? null : n(r.lng),
+      rating: n(r.rating_x10) / 10,
+      cashCollectedPaise: finance ? n(r.cash_collected_paise) : null,
+      cashReconciledPaise: finance ? n(r.cash_reconciled_paise) : null,
+      phoneMasked: maskedPhone,
+      dataMode: String(r.data_mode ?? "PRODUCTION"),
+    };
+  });
 }
 
 export async function getRider(ctx: AccessContext, id: string) {
@@ -1589,13 +1601,13 @@ export async function settlementRows(ctx: AccessContext, party: "RESTAURANT" | "
     payout: number;
     cash: number;
   }>(
-    `select o.rider_id, rd.name,
+    `select o.rider_id, rd.full_name as name,
             count(*)::int as orders,
             coalesce(sum(o.rider_payout_paise),0)::int as payout,
             coalesce(sum(case when o.payment_method='COD' then o.total_paise else 0 end),0)::int as cash
      from orders o join riders rd on rd.id=o.rider_id
      where o.org_id=$1 and o.rider_id is not null and o.status='DELIVERED' ${ctx.cityId ? "and o.city_id=$2" : ""}
-     group by o.rider_id, rd.name
+     group by o.rider_id, rd.full_name
      order by payout desc`,
     ctx.cityId ? [ctx.orgId, ctx.cityId] : [ctx.orgId],
   );
@@ -2443,7 +2455,16 @@ export async function listKyc(ctx: AccessContext) {
      order by k.updated_at desc`,
     ctx.cityId ? [ctx.orgId, ctx.cityId] : [ctx.orgId],
   );
-  return rows.map((k) => ({
+  const riderKycRows = await sql.query<Record<string, unknown>>(
+    `select rk.*, rd.city_id, rd.org_id
+     from rider_kyc rk
+     left join riders rd on rd.id = rk.rider_id
+     where ($1::text is null or rd.city_id = $1)
+     order by rk.updated_at desc`,
+    [ctx.cityId ?? null],
+  );
+
+  const mappedCases = rows.map((k) => ({
     id: String(k.id),
     subjectType: String(k.subject_type),
     subjectId: String(k.subject_id),
@@ -2452,19 +2473,87 @@ export async function listKyc(ctx: AccessContext) {
     documentRefs: JSON.parse(String(k.document_refs_json || "[]")) as { label: string; ref: string }[],
     cityId: k.city_id ? String(k.city_id) : null,
   }));
+
+  const seenIds = new Set(mappedCases.map((c) => c.id));
+  for (const rk of riderKycRows) {
+    const id = String(rk.id);
+    if (seenIds.has(id)) continue;
+    const docs: { label: string; ref: string }[] = [];
+    if (rk.dl_number) docs.push({ label: "DL Number", ref: String(rk.dl_number) });
+    if (rk.vehicle_number) docs.push({ label: "Vehicle RC", ref: String(rk.vehicle_number) });
+    if (rk.pan) docs.push({ label: "PAN", ref: String(rk.pan) });
+    if (rk.aadhaar_last4) docs.push({ label: "Aadhaar Last4", ref: String(rk.aadhaar_last4) });
+    mappedCases.push({
+      id,
+      subjectType: "rider",
+      subjectId: String(rk.rider_id || rk.user_id || id),
+      status: String(rk.status || "PENDING"),
+      notes: rk.rejection_reason
+        ? String(rk.rejection_reason)
+        : [rk.full_name, rk.phone, rk.vehicle_type].filter(Boolean).join(" · "),
+      documentRefs: docs,
+      cityId: rk.city_id ? String(rk.city_id) : null,
+    });
+  }
+  return mappedCases;
 }
 
 export async function reviewKyc(ws: Workspace, id: string, status: string, notes: string) {
   requireHighRisk(ws.ctx, "review_kyc", notes);
   const sql = await getSql();
-  const prev = await sql.query<{ status: string }>(`select status from kyc_cases where id=$1 and org_id=$2`, [
-    id,
-    ws.ctx.orgId,
-  ]);
-  await sql.query(
-    `update kyc_cases set status=$3, notes=$4, reviewer_employee_id=$5, updated_at=now() where id=$1 and org_id=$2`,
-    [id, ws.ctx.orgId, status, notes, ws.ctx.employeeId],
+  const normalizedStatus = status.toUpperCase() === "APPROVED" ? "VERIFIED" : status.toUpperCase();
+  const prevCase = await sql.query<{ status: string; subject_type: string; subject_id: string }>(
+    `select status, subject_type, subject_id from kyc_cases where id=$1 and org_id=$2`,
+    [id, ws.ctx.orgId],
   );
+  if (prevCase[0]) {
+    await sql.query(
+      `update kyc_cases set status=$3, notes=$4, reviewer_employee_id=$5, updated_at=now() where id=$1 and org_id=$2`,
+      [id, ws.ctx.orgId, status, notes, ws.ctx.employeeId],
+    );
+    if (prevCase[0].subject_type === "rider") {
+      await sql.query(
+        `update riders
+         set kyc_status=$2,
+             kyc_reject_reason=case when $2='REJECTED' then $3 else kyc_reject_reason end,
+             status=case when $2='VERIFIED' and upper(coalesce(status,'')) in ('PENDING','UNDER_REVIEW') then 'ONLINE' else status end,
+             updated_at=now()
+         where id=$1`,
+        [prevCase[0].subject_id, normalizedStatus, notes],
+      );
+    } else if (prevCase[0].subject_type === "restaurant") {
+      await sql.query(
+        `update restaurants set kyc_status=$2, verification_note=$3, updated_at=now() where id=$1`,
+        [prevCase[0].subject_id, normalizedStatus, notes],
+      );
+    }
+  } else {
+    const prevRiderKyc = await sql.query<{ status: string; rider_id: string | null; user_id: string | null }>(
+      `select status, rider_id, user_id from rider_kyc where id=$1`,
+      [id],
+    );
+    if (!prevRiderKyc[0]) throw new ForbiddenError("KYC case not found");
+    await sql.query(
+      `update rider_kyc
+       set status=$2,
+           rejection_reason=case when $2='REJECTED' then $3 else null end,
+           verified_at=case when $2='VERIFIED' then now() else verified_at end,
+           updated_at=now()
+       where id=$1`,
+      [id, normalizedStatus, notes],
+    );
+    if (prevRiderKyc[0].rider_id) {
+      await sql.query(
+        `update riders
+         set kyc_status=$2,
+             kyc_reject_reason=case when $2='REJECTED' then $3 else null end,
+             status=case when $2='VERIFIED' and upper(coalesce(status,'')) in ('PENDING','UNDER_REVIEW') then 'ONLINE' else status end,
+             updated_at=now()
+         where id=$1`,
+        [prevRiderKyc[0].rider_id, normalizedStatus, notes],
+      );
+    }
+  }
   await appendAudit({
     orgId: ws.ctx.orgId,
     employeeId: ws.ctx.employeeId,
@@ -2473,7 +2562,7 @@ export async function reviewKyc(ws: Workspace, id: string, status: string, notes
     action: "kyc.review",
     targetType: "kyc",
     targetId: id,
-    previous: prev[0],
+    previous: prevCase[0] ?? null,
     next: { status, notes },
     reason: notes,
   });
@@ -3013,7 +3102,7 @@ export async function approveSettlement(
       bank_account: string | null;
       bank_ifsc: string | null;
       name: string;
-    }>(`select payout_upi, bank_account, bank_ifsc, name from riders where id=$1`, [prev[0].party_id]);
+    }>(`select payout_upi, bank_account, bank_ifsc, full_name as name from riders where id=$1`, [prev[0].party_id]);
     if (rider[0]?.payout_upi?.trim()) {
       beneficiary = { vpa: rider[0].payout_upi.trim(), name: rider[0].name };
     } else if (rider[0]?.bank_account?.trim() && rider[0]?.bank_ifsc?.trim()) {
@@ -3100,9 +3189,15 @@ export async function queueNotification(
   const sql = await getSql();
   const id = nid("nt");
   await sql.query(
-    `insert into notifications (id, org_id, channel, template_key, audience, status, provider, provider_confirmed)
-     values ($1,$2,$3,$4,$5,'queued','ADAPTER',0)`,
-    [id, ws.ctx.orgId, input.channel, input.templateKey, input.audience],
+    `insert into notifications (id, title, body, kind, entity_id, type, is_read, created_at)
+     values ($1,$2,$3,$4,$5,'ADMIN_NOTIFICATION',false,now())`,
+    [
+      id,
+      input.templateKey,
+      `Channel: ${input.channel} | Audience: ${input.audience} | Org: ${ws.ctx.orgId}`,
+      input.channel,
+      input.audience,
+    ],
   );
   await appendAudit({
     orgId: ws.ctx.orgId,
@@ -3331,13 +3426,13 @@ export async function executeBankPayout(ws: Workspace, restaurantId: string, per
 
   await sql.query(
     `insert into settlement_batches (
-       id, batch_id, org_id, party_type, entity_type, party_id, entity_id, party_name,
+       id, batch_id, org_id, party_type, entity_type, party_id, entity_id, restaurant_id, party_name,
        status, state, net_paise, net_payout_paise, payable_paise, gross_paise, fee_paise,
-       external_reference, provider_reference, paid_at, created_by, payout_date, updated_at
+       external_reference, provider_reference, paid_at, scheduled_for, notes, updated_at
      )
-     values ($1, $1, $2, 'RESTAURANT', 'RESTAURANT', $3, $3, $4,
+     values ($1, $1, $2, 'RESTAURANT', 'RESTAURANT', $3, $3, $3, $4,
              $5, $5, $6, $6, $6, $7, $8,
-             $9, $10, CASE WHEN $5='PAID' THEN now() ELSE null END, $11, now(), now())`,
+             $9, $10, CASE WHEN $5='PAID' THEN now() ELSE null END, CURRENT_DATE, $11, now())`,
     [
       batchId,
       ws.ctx.orgId,
@@ -3349,15 +3444,17 @@ export async function executeBankPayout(ws: Workspace, restaurantId: string, per
       payout.totalCommissionPaise,
       payoutRes.payoutId || batchId,
       payoutRes.utr || null,
-      ws.ctx.employeeId || "SYSTEM_AI",
+      `Disbursed by ${ws.ctx.employeeId || "SYSTEM_AI"}`,
     ],
   );
 
   // Associate settled orders into settlement_items so they are not double-settled
   try {
     await sql.query(
-      `insert into settlement_items (id, org_id, batch_id, order_id, created_at)
-       select 'si_' || substr(md5(random()::text), 1, 12), $1, $2, o.id, now()
+      `insert into settlement_items (id, batch_id, order_id, amount_paise, created_at)
+       select 'si_' || substr(md5(random()::text), 1, 12), $2, o.id,
+              coalesce(o.restaurant_payable_paise, o.food_paise - coalesce(o.restaurant_discount_paise, 0) - coalesce(o.commission_paise, 0), 0),
+              now()
        from orders o
        where o.restaurant_id = $3 and o.org_id = $1 and o.status = 'DELIVERED' and o.payment_status = 'PAID'
          and not exists (select 1 from settlement_items si where si.order_id = o.id)`,
@@ -3469,29 +3566,57 @@ export async function listPartnerOrders(ctx: AccessContext, restaurantId: string
   const scopeCondition = scope === "live" ? "and status not in ('DELIVERED','CANCELLED','REFUNDED','PAYMENT_FAILED','RESTAURANT_REJECTED')" :
                          scope === "history" ? "and status in ('DELIVERED','CANCELLED','REFUNDED','PAYMENT_FAILED','RESTAURANT_REJECTED')" : "";
   const rows = await sql.query<any>(`
-    select o.id, o.id as order_number, o.restaurant_id, '' as outlet_id, o.status as state, o.placed_at,
-           null as customer_area, o.payment_method, (o.payment_method = 'COD') as is_cod, null as special_instructions,
-           20 as prep_minutes, o.food_paise as food_value_paise, 0 as packing_paise, o.restaurant_discount_paise,
-           o.platform_discount_paise as platform_funded_discount_paise, o.tax_paise, o.service_fee_paise as platform_fee_paise,
-           0 as commission_bps, o.commission_paise, 0 as other_deductions_paise, null as other_deductions_code,
-           o.refund_paise as refund_adjustment_paise, (o.food_paise - o.restaurant_discount_paise - o.commission_paise) as restaurant_payable_paise,
-           o.total_paise as customer_total_paise, o.data_mode as data_label, o.cancel_reason as reject_reason
+    select o.id,
+           coalesce(o.order_number, o.public_id, o.id) as order_number,
+           o.restaurant_id,
+           coalesce(o.outlet_id, '') as outlet_id,
+           coalesce(o.state, o.status) as state,
+           coalesce(o.placed_at, o.created_at) as placed_at,
+           o.customer_area,
+           o.payment_method,
+           coalesce(o.is_cod, o.payment_method = 'COD') as is_cod,
+           o.special_instructions,
+           coalesce(o.prep_minutes, 20) as prep_minutes,
+           coalesce(o.food_value_paise, o.food_subtotal_paise, o.food_paise, 0) as food_value_paise,
+           coalesce(o.packing_paise, o.packaging_paise, 0) as packing_paise,
+           coalesce(o.restaurant_discount_paise, 0) as restaurant_discount_paise,
+           coalesce(o.platform_funded_discount_paise, o.platform_discount_paise, 0) as platform_funded_discount_paise,
+           coalesce(o.tax_paise, 0) as tax_paise,
+           coalesce(o.platform_fee_paise, o.service_fee_paise, 0) as platform_fee_paise,
+           coalesce(o.commission_bps, 0) as commission_bps,
+           coalesce(o.commission_paise, 0) as commission_paise,
+           coalesce(o.other_deductions_paise, 0) as other_deductions_paise,
+           o.other_deductions_code,
+           coalesce(o.refund_adjustment_paise, o.refund_paise, 0) as refund_adjustment_paise,
+           coalesce(o.restaurant_payable_paise, o.food_paise - coalesce(o.restaurant_discount_paise, 0) - coalesce(o.commission_paise, 0)) as restaurant_payable_paise,
+           coalesce(o.customer_total_paise, o.total_paise, 0) as customer_total_paise,
+           coalesce(o.data_label, o.data_mode) as data_label,
+           coalesce(o.reject_reason, o.cancel_reason) as reject_reason
     from orders o
     where o.restaurant_id = $1 and o.org_id = $2 ${scopeCondition}
-    order by o.placed_at desc limit 80
+    order by coalesce(o.placed_at, o.created_at) desc limit 80
   `, [restaurantId, ctx.orgId]);
 
   const ids = rows.map((r) => r.id);
   const lines = ids.length === 0 ? [] : await sql.query<any>(
-    `select id, order_id, name as item_name, null as variant_name, qty as quantity, unit_paise as unit_price_paise,
-            (qty * unit_paise) as line_total_paise, null as special_instructions
+    `select id, order_id,
+            coalesce(item_name, name_snapshot, name) as item_name,
+            variant_name,
+            coalesce(quantity, qty, 1) as quantity,
+            coalesce(unit_price_paise, unit_paise, 0) as unit_price_paise,
+            coalesce(line_total_paise, coalesce(quantity, qty, 1) * coalesce(unit_price_paise, unit_paise, 0)) as line_total_paise,
+            coalesce(special_instructions, instructions) as special_instructions
      from order_items where order_id = ANY($1)`,
      [ids]
   );
   const events = ids.length === 0 ? [] : await sql.query<any>(
-    `select id, order_id, from_status as previous_state, to_status as new_state, actor_employee_id as actor,
-            note as reason, created_at as at
-     from order_events where order_id = ANY($1) order by created_at asc`,
+    `select id, order_id,
+            coalesce(previous_state, from_status) as previous_state,
+            coalesce(new_state, to_status) as new_state,
+            coalesce(actor, actor_employee_id) as actor,
+            coalesce(reason, note) as reason,
+            coalesce(at, created_at) as at
+     from order_events where order_id = ANY($1) order by coalesce(at, created_at) asc`,
      [ids]
   );
   return { rows, lines, events };

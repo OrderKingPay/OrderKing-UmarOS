@@ -23,7 +23,7 @@ function mapDeliveryAction(state: DeliveryState, action: string, reason?: string
   if (action === "DELIVER") return { from: "ARRIVING", to: "DELIVERED" };
   if (action === "UNAVAILABLE") return { from: "ARRIVING", to: "CUSTOMER_UNAVAILABLE", reason };
   if (action === "CANCEL") {
-    if (state === "ON_THE_WAY") return { from: "ON_THE_WAY", to: "RIDER_CANCELLED", reason };
+    if (state === "ON_THE_WAY" || state === "OUT_FOR_DELIVERY") return { from: "ON_THE_WAY", to: "RIDER_CANCELLED", reason };
     if (state === "PICKED_UP") return { from: "PICKED_UP", to: "RIDER_CANCELLED", reason };
     if (state === "ARRIVED_AT_CUSTOMER") return { from: "ARRIVING", to: "RIDER_CANCELLED", reason };
     return { from: "RIDER_ASSIGNED", to: "RIDER_CANCELLED", reason };
@@ -52,6 +52,7 @@ export async function transitionLiveOrder(input: {
   const correlationId = `rider:${input.riderId}:${input.orderId}:${input.action}`;
   const response = await fetch(`${url}/v1/admin/orders/${encodeURIComponent(String(input.orderId ?? ""))}/rider-transition`, {
     method: "POST",
+    signal: AbortSignal.timeout(3000),
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${token}`,
@@ -84,6 +85,7 @@ export async function ensureLiveRiderAssigned(input: {
   const correlationId = `rider:${input.riderId}:${input.orderId}:assign`;
   const response = await fetch(`${url}/v1/admin/orders/${encodeURIComponent(String(input.orderId ?? ""))}/rider-transition`, {
     method: "POST",
+    signal: AbortSignal.timeout(3000),
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${token}`,
@@ -102,6 +104,7 @@ export async function fetchLiveOffers(riderUserId: string) {
   const { url, token } = config();
   const response = await fetch(`${url}/v1/admin/rider-offers`, {
     method: "GET",
+    signal: AbortSignal.timeout(3000),
     headers: {
       authorization: `Bearer ${token}`,
       "X-Order-King-Rider-User-Id": riderUserId,
@@ -122,6 +125,7 @@ export async function respondLiveOffer(input: {
   const { url, token } = config();
   const response = await fetch(`${url}/v1/admin/rider-offers`, {
     method: "POST",
+    signal: AbortSignal.timeout(3000),
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${token}`,

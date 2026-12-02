@@ -143,7 +143,7 @@ export const SELLABLE_ORDERKING_SERVICES: SellableOrderKingService[] = [
     monthlyRetainerUsd: 119,
     estimatedDirectDeliveryCostInr: 7500,
     timelineDays: 10,
-    summary: "Automated vendor purchase orders, daily closing reconciliations, and staff shift checklists.",
+    summary: "Automated vendor purchase orders, daily closing reconciliations, and partner kitchen shift checklists.",
     deliverables: [
       "Automated Supplier Reorder Triggers",
       "End-of-Day Payout & Settlement Reconciliation",
@@ -197,7 +197,7 @@ export const SELLABLE_ORDERKING_SERVICES: SellableOrderKingService[] = [
     monthlyRetainerUsd: 79,
     estimatedDirectDeliveryCostInr: 4000,
     timelineDays: 6,
-    summary: "Institutional unit-economics P&L statements, GST INV-1 tax summaries, and outlet-level EBITDA ledgers.",
+    summary: "Structured unit-economics P&L statements, GST INV-1 tax summaries, and outlet-level EBITDA ledgers.",
     deliverables: [
       "Store-Wise Daily & Monthly P&L Ledger",
       "GST INV-1, Sec 9(5) & Sec 194-O Tax Export",

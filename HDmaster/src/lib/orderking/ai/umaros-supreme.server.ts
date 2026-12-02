@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "../../auth/middleware.ts";
 import { getSql } from "../../db.ts";
@@ -19,9 +20,9 @@ import {
 } from "./autonomous-ops.ts";
 import {
   getTechRegistrySummary,
-  getAllTechnologies,
   executeFounderAction,
-  verifyTechRegistryIntegrity
+  verifyTechRegistryIntegrity,
+  getLiveTechDiagnostics
 } from "../tech-registry/catalog.ts";
 
 export interface UmarOsEngineSettings {
@@ -37,8 +38,7 @@ export interface UmarOsEngineSettings {
   stalledReassignmentSec: number;
 }
 
-// Default in-memory engine state with fallback defaults
-let engineSettings: UmarOsEngineSettings = {
+const DEFAULT_ENGINE_SETTINGS: UmarOsEngineSettings = {
   aiAutomatedRefunds: true,
   aiRiderDispatch: true,
   aiCustomerSupport: true,
@@ -50,6 +50,23 @@ let engineSettings: UmarOsEngineSettings = {
   dispatchBatchSize: 2,
   stalledReassignmentSec: 180
 };
+
+let engineSettings: UmarOsEngineSettings = { ...DEFAULT_ENGINE_SETTINGS };
+
+async function loadPersistedEngineSettings(): Promise<UmarOsEngineSettings> {
+  try {
+    const sql = await getSql();
+    const rows = await sql<{ value_json: Partial<UmarOsEngineSettings> }>`
+      SELECT value_json FROM app_configurations WHERE key = 'umaros.engine_settings' LIMIT 1
+    `;
+    if (rows[0]?.value_json && typeof rows[0].value_json === "object") {
+      engineSettings = { ...DEFAULT_ENGINE_SETTINGS, ...rows[0].value_json };
+    }
+  } catch {
+    // Fallback to in-memory settings when DB is unreachable
+  }
+  return engineSettings;
+}
 
 export interface UmarOsTelemetryData {
   orders: {
@@ -95,10 +112,10 @@ export interface UmarOsTelemetryData {
  */
 export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
   const securityShield = fraudShield.getAuditReport();
+  const activeSettings = await loadPersistedEngineSettings();
 
   try {
     const sql = await getSql();
-    // Orders metrics
     const orderStats = await sql<{
       total: string;
       active: string;
@@ -109,15 +126,14 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
     }>`
       SELECT
         count(*)::text as total,
-        count(*) filter (where status in ('PLACED', 'CONFIRMED', 'PREPARING', 'READY', 'RIDER_ASSIGNED', 'OUT_FOR_DELIVERY', 'placed', 'confirmed', 'preparing', 'ready_for_pickup', 'dispatched'))::text as active,
-        count(*) filter (where status in ('PREPARING', 'READY', 'placed', 'confirmed') and rider_id is null)::text as unassigned,
-        count(*) filter (where status in ('DELIVERED', 'delivered'))::text as delivered,
-        count(*) filter (where status in ('CANCELLED', 'cancelled'))::text as cancelled,
+        count(*) filter (where upper(coalesce(status, state, '')) in ('PLACED', 'CONFIRMED', 'ACCEPTED', 'PREPARING', 'READY', 'RIDER_ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'))::text as active,
+        count(*) filter (where upper(coalesce(status, state, '')) in ('PREPARING', 'READY', 'PLACED', 'CONFIRMED') and rider_id is null)::text as unassigned,
+        count(*) filter (where upper(coalesce(status, state, '')) = 'DELIVERED')::text as delivered,
+        count(*) filter (where upper(coalesce(status, state, '')) = 'CANCELLED')::text as cancelled,
         coalesce(sum(total_paise), 0)::text as gmv_paise
       FROM orders
     `;
 
-    // Riders metrics
     const riderStats = await sql<{
       total: string;
       online: string;
@@ -125,12 +141,11 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
     }>`
       SELECT
         count(*)::text as total,
-        count(*) filter (where online = 1 or status = 'AVAILABLE')::text as online,
-        count(*) filter (where status in ('ACTIVE', 'BUSY', 'IN_TRANSIT'))::text as active
+        count(*) filter (where online = 1 or is_online = true or upper(coalesce(status, '')) in ('AVAILABLE', 'ONLINE'))::text as online,
+        count(*) filter (where active_order_id is not null or upper(coalesce(status, '')) in ('BUSY', 'IN_TRANSIT'))::text as active
       FROM riders
     `;
 
-    // Refunds metrics
     const refundStats = await sql<{
       count: string;
       total_paise: string;
@@ -141,22 +156,21 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
       FROM refunds
     `;
 
-    // Support tickets metrics
     const ticketStats = await sql<{
       open_count: string;
       resolved_count: string;
     }>`
       SELECT
-        count(*) filter (where status not in ('RESOLVED', 'CLOSED', 'resolved', 'closed'))::text as open_count,
-        count(*) filter (where status in ('RESOLVED', 'CLOSED', 'resolved', 'closed'))::text as resolved_count
+        count(*) filter (where upper(coalesce(status, '')) not in ('RESOLVED', 'CLOSED'))::text as open_count,
+        count(*) filter (where upper(coalesce(status, '')) in ('RESOLVED', 'CLOSED'))::text as resolved_count
       FROM tickets
     `;
 
-    // Service Zones
     const zoneStats = await sql<{ count: string }>`SELECT count(*)::text as count FROM zones`;
-
-    // Double-entry ledger audit
-    const financeAudit = await auditFinancialIntegrity(sql);
+    const [financeAudit, zoneMetrics] = await Promise.all([
+      auditFinancialIntegrity(sql),
+      auditZoneSupplyDemand(sql).catch(() => []),
+    ]);
 
     const totalOrders = parseInt(orderStats[0]?.total || "0", 10);
     const activeOrders = parseInt(orderStats[0]?.active || "0", 10);
@@ -175,9 +189,10 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
     const openTickets = parseInt(ticketStats[0]?.open_count || "0", 10);
     const resolvedTickets = parseInt(ticketStats[0]?.resolved_count || "0", 10);
     const totalTickets = openTickets + resolvedTickets;
-    const autoResolvedRate = totalTickets > 0 ? Math.round((resolvedTickets / totalTickets) * 100) : 100;
+    const autoResolvedRate = totalTickets > 0 ? Math.round((resolvedTickets / totalTickets) * 100) : 0;
 
     const totalZones = parseInt(zoneStats[0]?.count || "0", 10);
+    const strainedZones = zoneMetrics.filter((z) => z.status !== "normal").length;
 
     return {
       orders: {
@@ -197,7 +212,7 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
         totalCount: refundCount,
         totalRefundedInr: refundPaise / 100,
         todayLossInr: refundPaise / 100,
-        dailyCapInr: engineSettings.dailyLossLimitInr
+        dailyCapInr: activeSettings.dailyLossLimitInr
       },
       support: {
         openTickets,
@@ -206,7 +221,7 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
       },
       zones: {
         totalZones,
-        strainedZones: 0
+        strainedZones
       },
       finance: {
         ledgerBalanced: financeAudit.isHealthy,
@@ -214,7 +229,7 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
         discrepancies: financeAudit.discrepancyCount
       },
       securityShield,
-      settings: engineSettings,
+      settings: activeSettings,
       timestamp: new Date().toISOString()
     };
   } catch (err: any) {
@@ -222,12 +237,12 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
     return {
       orders: { total: 0, active: 0, unassigned: 0, delivered: 0, cancelled: 0, totalGmvInr: 0 },
       riders: { total: 0, online: 0, active: 0 },
-      refunds: { totalCount: 0, totalRefundedInr: 0, todayLossInr: 0, dailyCapInr: engineSettings.dailyLossLimitInr },
-      support: { openTickets: 0, resolvedTickets: 0, autoResolvedRate: 100 },
+      refunds: { totalCount: 0, totalRefundedInr: 0, todayLossInr: 0, dailyCapInr: activeSettings.dailyLossLimitInr },
+      support: { openTickets: 0, resolvedTickets: 0, autoResolvedRate: 0 },
       zones: { totalZones: 0, strainedZones: 0 },
       finance: { ledgerBalanced: true, auditedOrders: 0, discrepancies: 0 },
       securityShield,
-      settings: engineSettings,
+      settings: activeSettings,
       timestamp: new Date().toISOString()
     };
   }
@@ -243,14 +258,21 @@ export const getUmarOsTelemetry = createServerFn({ method: "GET" })
  * Core implementation: update engine settings
  */
 export async function applyUmarOsSettings(data: Partial<UmarOsEngineSettings>): Promise<{ ok: boolean; settings: UmarOsEngineSettings }> {
-  engineSettings = { ...engineSettings, ...data };
+  const current = await loadPersistedEngineSettings();
+  engineSettings = { ...current, ...data };
   if (typeof data.dailyLossLimitInr === "number") {
     fraudShield.setDailyLossCeilingInr(data.dailyLossLimitInr);
   }
-  if (typeof data.maxRefundLimitInr === "number") {
-    try {
-      const sql = await getSql();
-      const rows = await sql`SELECT settings_json FROM platform_settings LIMIT 1`;
+  try {
+    const sql = await getSql();
+    await sql.query(
+      `INSERT INTO app_configurations (key, value_json, category, description, updated_at, updated_by)
+       VALUES ('umaros.engine_settings', $1::jsonb, 'umaros', 'UmarOS Engine Settings', NOW(), 'FOUNDER_ADMIN')
+       ON CONFLICT (key) DO UPDATE SET value_json = EXCLUDED.value_json, updated_at = NOW(), updated_by = EXCLUDED.updated_by`,
+      [JSON.stringify(engineSettings)]
+    );
+    if (typeof data.maxRefundLimitInr === "number") {
+      const rows = await sql`SELECT settings_json FROM platform_settings WHERE org_id = 'org_orderking' LIMIT 1`;
       if (rows.length > 0 && rows[0].settings_json) {
         const bag = JSON.parse(rows[0].settings_json as string);
         bag.refundLimitPaise = Math.round(data.maxRefundLimitInr * 100);
@@ -259,9 +281,9 @@ export async function applyUmarOsSettings(data: Partial<UmarOsEngineSettings>): 
         bag.kingpay.auto_refund_ai_threshold_inr = data.maxRefundLimitInr;
         await sql`UPDATE platform_settings SET settings_json = ${JSON.stringify(bag)}, updated_at = NOW() WHERE org_id = 'org_orderking'`;
       }
-    } catch (e) {
-      console.warn("Failed to sync maxRefundLimitInr to platform_settings:", e);
     }
+  } catch (e) {
+    console.warn("Failed to persist UmarOS engine settings:", e);
   }
   return { ok: true, settings: engineSettings };
 }
@@ -364,7 +386,7 @@ export async function executeAutonomousRefundCore(params: {
   // If approved and SQL available, persist to database
   if (sql) {
     try {
-      const refundId = `ref_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const refundId = `ref_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       await sql`
         INSERT INTO refunds (id, order_id, amount_paise, reason, status, created_at)
         VALUES (${refundId}, ${claim.orderId}, ${claim.claimedAmountPaise}, ${claim.reason}, 'COMPLETED', NOW())
@@ -489,13 +511,24 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     if (sql) {
       try {
         const orders = await sql<{ count: string; gmv: string }>`
-          SELECT count(*)::text as count, coalesce(sum(total_paise), 0)::text as gmv FROM orders
+          SELECT count(*)::text as count, coalesce(sum(total_paise), 0)::text as gmv
+          FROM orders
+          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
         `;
         const riders = await sql<{ online: string }>`
-          SELECT count(*) filter (where online = 1 or status = 'AVAILABLE')::text as online FROM riders
+          SELECT count(*) filter (where online = 1 or is_online = true or upper(coalesce(status, '')) in ('AVAILABLE', 'ONLINE'))::text as online
+          FROM riders
+          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
         `;
         const unassigned = await sql<{ count: string }>`
-          SELECT count(*)::text as count FROM orders WHERE status in ('PREPARING', 'READY', 'placed') and rider_id is null
+          SELECT count(*)::text as count
+          FROM orders
+          WHERE upper(coalesce(status, state, '')) in ('PLACED', 'CONFIRMED', 'ACCEPTED', 'PREPARING', 'READY')
+            AND rider_id is null
+            AND UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
         `;
         orderCount = orders[0]?.count || "0";
         gmvStr = orders[0]?.gmv || "0";
@@ -510,7 +543,7 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     return {
       status: "SUCCESS",
       title: "Platform Operations Pulse (Database)",
-      response: `Platform State: ₹${gmvInr.toLocaleString("en-IN", { minimumFractionDigits: 2 })} total GMV across ${orderCount} orders. ${onlineStr} active riders available. ${unassignedStr} orders awaiting dispatch. Zero human bottlenecks detected.`,
+      response: `Platform State: ₹${gmvInr.toLocaleString("en-IN", { minimumFractionDigits: 2 })} total GMV across ${orderCount} orders. ${onlineStr} riders online. ${unassignedStr} orders awaiting dispatch.`,
       toolExecuted: "get_operations_summary",
       executionMs,
       data: {
@@ -702,22 +735,22 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     };
   }
 
-  // 9. World Technology Registry Inventory Command
+  // 9. World Technology Registry Inventory & Live Env Diagnostics Command
   if (normalized === "/tech" || normalized === "/registry" || normalized === "/catalog" || normalized.includes("tech registry") || normalized.includes("integrated technologies")) {
     const summary = getTechRegistrySummary();
     const integrity = verifyTechRegistryIntegrity();
-    const allTech = getAllTechnologies();
+    const liveDiagnostics = await getLiveTechDiagnostics();
     const executionMs = Date.now() - startTime;
     return {
-      status: "SUCCESS",
-      title: "UMAR OS World Technology Registry",
-      response: `World Technology Registry: ${summary.totalTechnologies} technologies across ${summary.totalCategories} categories. Cloud Infrastructure (3), Payments & Banking (5), Communication (3), Maps & Logistics (4), AI & Foundation Models (5). Average network latency: ${summary.averageLatencyMs}ms. Integrity status: ${integrity.isValid ? "HEALTHY" : "DEGRADED"}.`,
+      status: liveDiagnostics.dbConnected ? "SUCCESS" : "ERROR",
+      title: "OrderKing Live Technology Diagnostics",
+      response: `Catalog: ${summary.totalTechnologies} components across ${summary.totalCategories} categories (Catalog integrity: ${integrity.isValid ? "VALID" : "ISSUES"}). Live runtime probe: PostgreSQL ${liveDiagnostics.dbConnected ? `CONNECTED (${liveDiagnostics.dbLatencyMs}ms)` : "DISCONNECTED"}, ${liveDiagnostics.configuredCount}/${liveDiagnostics.services.length} services configured in env (${liveDiagnostics.services.filter((s) => !s.configured).map((s) => s.id).join(", ") || "none"} missing keys).`,
       toolExecuted: "query_world_tech_registry",
       executionMs,
       data: {
         summary,
         integrity,
-        technologies: allTech
+        liveDiagnostics,
       }
     };
   }
@@ -730,8 +763,8 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     });
     const executionMs = Date.now() - startTime;
     return {
-      status: "SUCCESS",
-      title: "Emergency Freeze Engaged",
+      status: result.success ? "SUCCESS" : "ERROR",
+      title: result.success ? "Emergency Freeze Engaged" : "Emergency Freeze Failed Closed",
       response: result.summary,
       toolExecuted: "founder_action_emergency_freeze",
       executionMs,
@@ -747,8 +780,8 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     });
     const executionMs = Date.now() - startTime;
     return {
-      status: "SUCCESS",
-      title: "Double-Entry Ledger Rebalance Complete",
+      status: result.success ? "SUCCESS" : "ERROR",
+      title: result.success ? "Double-Entry Ledger Scan Complete" : "Double-Entry Ledger Scan Failed",
       response: result.summary,
       toolExecuted: "founder_action_double_entry_rebalance",
       executionMs,
@@ -764,8 +797,8 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     });
     const executionMs = Date.now() - startTime;
     return {
-      status: "SUCCESS",
-      title: "Real-Time Fleet Telemetry Beacon",
+      status: result.success ? "SUCCESS" : "ERROR",
+      title: result.success ? "Real-Time Fleet Telemetry" : "Fleet Telemetry Failed",
       response: result.summary,
       toolExecuted: "founder_action_realtime_fleet_ping",
       executionMs,
@@ -781,8 +814,8 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     });
     const executionMs = Date.now() - startTime;
     return {
-      status: "SUCCESS",
-      title: "Statutory GST & FSSAI Compliance Audit",
+      status: result.success ? "SUCCESS" : "ERROR",
+      title: result.success ? "Statutory GST & FSSAI Compliance Audit" : "Statutory Audit Failed",
       response: result.summary,
       toolExecuted: "founder_action_statutory_gst_fssai_audit",
       executionMs,
@@ -790,18 +823,43 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     };
   }
 
-  // 14. Natural Language Prompt Handling
+  // 14. Live PostgreSQL Query Resolution (Deterministic DB Snapshot / Entity Lookup)
+  const telemetry = await fetchUmarOsTelemetry();
   const executionMs = Date.now() - startTime;
+  const orderIdMatch = cmd.match(/\b(ord_[a-zA-Z0-9_-]+|ORD-\d+[a-zA-Z0-9_-]*)\b/i);
+  if (orderIdMatch && sql) {
+    try {
+      const targetOrder = orderIdMatch[1]!;
+      const rows = await sql<Record<string, unknown>>`
+        SELECT id, public_id, status, state, total_paise, payment_method, payment_status, restaurant_id, rider_id, placed_at
+        FROM orders WHERE id = ${targetOrder} OR public_id = ${targetOrder} LIMIT 1
+      `;
+      if (rows[0]) {
+        const o = rows[0];
+        return {
+          status: "SUCCESS",
+          title: `Order Lookup: ${String(o.public_id || o.id)}`,
+          response: `Order ${String(o.public_id || o.id)}: Status=${String(o.status || o.state)}, Payment=${String(o.payment_method)}/${String(o.payment_status)}, Total=₹${(Number(o.total_paise || 0) / 100).toFixed(2)}, Rider=${String(o.rider_id || "unassigned")}.`,
+          toolExecuted: "lookup_order_postgres",
+          executionMs: Date.now() - startTime,
+          data: o,
+        };
+      }
+    } catch {
+      // Fall through to live telemetry summary
+    }
+  }
+
   return {
-    status: "SUCCESS",
-    title: "UmarOS Premium Cognitive Kernel Response",
-    response: `Command "${cmd}" analyzed against Order King's canonical operations state. All subsystems (Refunds, Haversine Dispatch, Customer Support, Ledger Audit) are operating autonomously under sovereign control. Zero human intervention required.`,
-    toolExecuted: "autonomous_operations_kernel",
+    status: "INFO",
+    title: "Live Operations State & Command Reference",
+    response: `Directive "${cmd}" did not match an entity ID or slash command. Live DB state: ${telemetry.orders.total} orders (${telemetry.orders.active} active, ${telemetry.orders.unassigned} unassigned), ${telemetry.riders.online}/${telemetry.riders.total} riders online, ₹${telemetry.orders.totalGmvInr.toLocaleString("en-IN")} total GMV, ${telemetry.support.openTickets} open tickets. Supported commands: /summary, /dispatch, /audit, /kitchens, /refunds, /shield, /vision, /charts, /video, /tech, /freeze, /rebalance, /fleet-ping, /gst-audit.`,
+    toolExecuted: "live_telemetry_summary",
     executionMs,
     data: {
       command: cmd,
-      appliedModel: payload.model || "Gemini 2.5 Pro",
-      engineToggles: engineSettings
+      telemetry,
+      engineToggles: telemetry.settings,
     }
   };
 }

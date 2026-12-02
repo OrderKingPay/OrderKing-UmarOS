@@ -38,6 +38,7 @@ export function RiderOnboardingPage() {
   // Step 1: Mobile & Basic Profile
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [selectedHubId, setSelectedHubId] = useState<string>("hub-guwahati-central");
   const [selectedPocketId, setSelectedPocketId] = useState<string>("gwy-gsroad");
   const [cityZone, setCityZone] = useState<string>("Guwahati - GS Road Pocket");
@@ -76,10 +77,12 @@ export function RiderOnboardingPage() {
           setRider(r);
           setFullName((prev) => prev || r.fullName || "");
           setPhone((prev) => prev || r.phone || "");
+          setDateOfBirth((prev) => prev || r.dateOfBirth || "");
           setServiceAddress((prev) => prev || r.address || "");
           setDlNumber((prev) => prev || r.licenceNumber || "");
           setRcNumber((prev) => prev || r.vehicleRegistration || "");
           setUpiId((prev) => prev || r.payoutUpi || "");
+          setPanNumber((prev) => prev || r.pan || "");
         }
       })
       .catch(() => { });
@@ -95,6 +98,19 @@ export function RiderOnboardingPage() {
     const cleanPhone = phone.replace(/\D/g, "").slice(-10);
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       setError("Enter valid 10-digit mobile");
+      return false;
+    }
+    if (!dateOfBirth) {
+      setError("Enter Date of Birth (minimum 18 years required under Child Labour Act)");
+      return false;
+    }
+    const dob = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age -= 1;
+    if (Number.isNaN(dob.getTime()) || age < 18) {
+      setError("Delivery partner must be at least 18 years old");
       return false;
     }
     if (!serviceAddress.trim() || pincode.replace(/\D/g, "").length !== 6) {
@@ -191,23 +207,38 @@ export function RiderOnboardingPage() {
     const formattedAddress = `${serviceAddress.trim()}, ${cityZone.trim()} - ${pincode.trim()}`;
 
     try {
+      const mappedVehicleType =
+        vehicleCategory === "SCOOTER"
+          ? "SCOOTER"
+          : vehicleCategory === "BIKE"
+            ? "MOTORCYCLE"
+            : "BICYCLE";
+      const effectiveDl = isExemptVehicle ? "EXEMPT_CMVR_RULE_2U" : dlNumber.trim().toUpperCase();
+      const effectiveRc = isExemptVehicle ? "EXEMPT_CMVR_RULE_2U" : rcNumber.trim().toUpperCase();
+
       await saveProfileFn({
         data: {
           fullName: fullName.trim(),
           phone: cleanPhone,
+          dateOfBirth,
+          photoUrl: selfiePhoto,
           address: formattedAddress,
           payoutUpi: upiId.trim(),
           payoutBankLast4: bankLast4,
           preferredZones: [cityZone.trim() || (ZONES?.[0] ?? "Guwahati")],
           availabilityNotes: `Vehicle: ${vehicleCategory} | KitSize: ${tshirtSize}`,
+          vehicleType: mappedVehicleType,
+          vehicleCategory,
           cityZone: cityZone.trim(),
           serviceAddress: formattedAddress,
-          dlNumber: isExemptVehicle ? "EXEMPT_CMVR_RULE_2U" : dlNumber.trim().toUpperCase(),
-          rcNumber: isExemptVehicle ? "EXEMPT_CMVR_RULE_2U" : rcNumber.trim().toUpperCase(),
-          vehicleNumber: isExemptVehicle ? "EXEMPT_CMVR_RULE_2U" : rcNumber.trim().toUpperCase(),
+          licenceNumber: effectiveDl,
+          vehicleRegistration: effectiveRc,
+          dlNumber: effectiveDl,
+          rcNumber: effectiveRc,
+          vehicleNumber: effectiveRc,
           aadhaarLast4: aadhaarNumber.replace(/\D/g, "").slice(-4),
           governmentIdLast4: aadhaarNumber.replace(/\D/g, "").slice(-4),
-          governmentIdType: `PAN:${panNumber.trim().toUpperCase()}`,
+          governmentIdType: `AADHAAR_PAN:${panNumber.trim().toUpperCase()}`,
           pan: panNumber.trim().toUpperCase(),
           bankAccountHolder: (bankAccountHolder || fullName).trim(),
           bankHolder: (bankAccountHolder || fullName).trim(),
@@ -216,15 +247,23 @@ export function RiderOnboardingPage() {
           ifsc: cleanIfsc,
           bankIfsc: cleanIfsc,
           upiId: upiId.trim(),
+          emergencyName: (emergencyName || fullName).trim(),
+          emergencyPhone: (emergencyMobile || cleanPhone).trim(),
           emergencyContactName: (emergencyName || fullName).trim(),
           emergencyContactPhone: (emergencyMobile || cleanPhone).trim(),
           safetyRulesAccepted: true,
         } as any,
       });
 
-      await submitKycFn();
-      toast.success("Account verified! Redirecting to orders...");
-      window.location.assign("/");
+      const submitted = await submitKycFn();
+      if (submitted?.kycStatus === "VERIFIED") {
+        toast.success("Statutory KYC verified! Redirecting to active shift...");
+        window.location.assign("/");
+      } else {
+        throw new Error(
+          submitted?.kycRejectReason || "KYC verification did not pass automated checks. Please review your documents.",
+        );
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to save rider onboarding. Please check your details and try again.";
       setError(msg);
@@ -328,6 +367,16 @@ export function RiderOnboardingPage() {
                       className="bg-background border-border text-foreground h-11 pl-12 font-mono"
                     />
                   </div>
+                </div>
+                <div>
+                  <Label className="text-xs text-foreground">Date of Birth (18+ Mandatory)</Label>
+                  <Input
+                    type="date"
+                    value={dateOfBirth}
+                    onChange={(e) => { setDateOfBirth(e.target.value); setError(null); }}
+                    max={new Date(Date.now() - 18 * 365.25 * 24 * 3600 * 1000).toISOString().slice(0, 10)}
+                    className="mt-1 bg-background border-border text-foreground h-11"
+                  />
                 </div>
                 <div className="space-y-3">
                   <div>

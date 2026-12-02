@@ -40,7 +40,7 @@ export class KingPayLedgerEngine {
     platformFeePct: number = 2
   ): Promise<LedgerEntry> {
     const timestamp = new Date().toISOString();
-    const transactionId = `TXN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const transactionId = `TXN-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
     // 1. Idempotency Check (Prevents double-deductions like PhonePe/Paytm failures)
     const existingRows = await tx.query<{ id: string }>(

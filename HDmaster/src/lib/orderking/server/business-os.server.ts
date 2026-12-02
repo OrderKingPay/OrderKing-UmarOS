@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSessionUser } from "@/lib/auth/verify.server";
-import { ensureWorkspace } from "./workspace.server";
+import { ensureWorkspace, appendAudit } from "./workspace.server";
+import { getSql } from "@/lib/db";
 import { liveOrchestrationEngine } from "../ai/live-orchestration-engine";
 import { businessOsModules } from "../ai/business-os-modules";
 import { founderApprovalGates } from "../ai/founder-approval-gates";
@@ -19,15 +20,18 @@ async function requireFounderAccess() {
 
 export const getBusinessOsSnapshot = createServerFn({ method: "GET" }).handler(async () => {
   await requireFounderAccess();
+  const live = await businessOsModules.fetchLiveSnapshot();
   return {
     budgetStatus: liveOrchestrationEngine.getBudgetStatus(),
     adapters: liveOrchestrationEngine.listRegisteredAdapters().map(({ executePrompt, ...rest }) => rest) as any,
-    pnl: businessOsModules.calculateFinancialPnL(),
-    leads: businessOsModules.discoverLawfulOpportunities(),
-    slas: businessOsModules.auditKitchenSlas(),
-    inventory: businessOsModules.inspectInventoryAlerts(),
-    sre: businessOsModules.inspectSreHealth(),
-    roster: businessOsModules.getMinimalStaffRoster(),
+    pnl: live.pnl,
+    leads: live.leads,
+    slas: live.slas,
+    inventory: live.inventory,
+    sre: live.sre,
+    roster: live.roster,
+    fleet: live.fleet,
+    quickStats: live.quickStats,
     pendingApprovals: founderApprovalGates.listPendingRequests(),
     auditChain: founderApprovalGates.getAuditChain(),
   };
@@ -36,22 +40,79 @@ export const getBusinessOsSnapshot = createServerFn({ method: "GET" }).handler(a
 export const executeFounderCommandFn = createServerFn({ method: "POST" })
   .validator((input: { command: string }) => input)
   .handler(async ({ data }) => {
-    await requireFounderAccess();
-    return autonomousCommandOrchestrator.executeFounderCommand(data.command);
+    const ws = await requireFounderAccess();
+    const res = await autonomousCommandOrchestrator.executeFounderCommand(data.command);
+    if (res.pendingApproval) {
+      try {
+        const sql = await getSql();
+        await sql.query(
+          `INSERT INTO founder_approvals (id, org_id, module, action, details_json, amount_paise, status, requested_by, requested_at)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6, 'PENDING', $7, NOW())
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            res.pendingApproval.id,
+            ws.ctx.orgId,
+            res.pendingApproval.domain,
+            res.pendingApproval.title,
+            JSON.stringify(res.pendingApproval.payload || {}),
+            Math.round((res.pendingApproval.amountInr || 0) * 100),
+            ws.ctx.userId,
+          ]
+        );
+      } catch {}
+    }
+    return res;
   });
 
 export const approveFounderActionFn = createServerFn({ method: "POST" })
   .validator((input: { id: string }) => input)
   .handler(async ({ data }) => {
-    await requireFounderAccess();
-    return founderApprovalGates.approveRequest(data.id);
+    const ws = await requireFounderAccess();
+    const gateRes = founderApprovalGates.approveRequest(data.id);
+    try {
+      const sql = await getSql();
+      await sql.query(
+        `UPDATE founder_approvals SET status = 'APPROVED', approved_by_user_id = $2, resolved_at = NOW() WHERE id = $1`,
+        [data.id, ws.ctx.userId]
+      );
+      await appendAudit({
+        orgId: ws.ctx.orgId,
+        employeeId: ws.ctx.employeeId,
+        userId: ws.ctx.userId,
+        roleKey: ws.ctx.actingRoleKey,
+        action: "founder_gate.approved",
+        targetType: "founder_approvals",
+        targetId: data.id,
+        next: gateRes.request ?? { id: data.id, status: "APPROVED" },
+        reason: gateRes.message,
+      });
+    } catch {}
+    return gateRes;
   });
 
 export const rejectFounderActionFn = createServerFn({ method: "POST" })
   .validator((input: { id: string; reason?: string }) => input)
   .handler(async ({ data }) => {
-    await requireFounderAccess();
-    return founderApprovalGates.rejectRequest(data.id, data.reason);
+    const ws = await requireFounderAccess();
+    const gateRes = founderApprovalGates.rejectRequest(data.id, data.reason);
+    try {
+      const sql = await getSql();
+      await sql.query(
+        `UPDATE founder_approvals SET status = 'REJECTED', approved_by_user_id = $2, notes = $3, resolved_at = NOW() WHERE id = $1`,
+        [data.id, ws.ctx.userId, data.reason || "Rejected by Founder"]
+      );
+      await appendAudit({
+        orgId: ws.ctx.orgId,
+        employeeId: ws.ctx.employeeId,
+        userId: ws.ctx.userId,
+        roleKey: ws.ctx.actingRoleKey,
+        action: "founder_gate.rejected",
+        targetType: "founder_approvals",
+        targetId: data.id,
+        reason: data.reason || "Rejected by Founder",
+      });
+    } catch {}
+    return gateRes;
   });
 
 // Compatibility exports for existing callers.
@@ -72,27 +133,27 @@ export const getRegisteredAdapters = createServerFn({ method: "GET" }).handler(a
 
 export const getFinancialPnL = createServerFn({ method: "GET" }).handler(async () => {
   await requireFounderAccess();
-  return businessOsModules.calculateFinancialPnL();
+  return (await businessOsModules.fetchLiveSnapshot()).pnl;
 });
 
 export const getLawfulOpportunities = createServerFn({ method: "GET" }).handler(async () => {
   await requireFounderAccess();
-  return businessOsModules.discoverLawfulOpportunities();
+  return (await businessOsModules.fetchLiveSnapshot()).leads;
 });
 
 export const getKitchenSlas = createServerFn({ method: "GET" }).handler(async () => {
   await requireFounderAccess();
-  return businessOsModules.auditKitchenSlas();
+  return (await businessOsModules.fetchLiveSnapshot()).slas;
 });
 
 export const getInventoryAlerts = createServerFn({ method: "GET" }).handler(async () => {
   await requireFounderAccess();
-  return businessOsModules.inspectInventoryAlerts();
+  return (await businessOsModules.fetchLiveSnapshot()).inventory;
 });
 
 export const getSreHealth = createServerFn({ method: "GET" }).handler(async () => {
   await requireFounderAccess();
-  return businessOsModules.inspectSreHealth();
+  return (await businessOsModules.fetchLiveSnapshot()).sre;
 });
 
 export const getMinimalStaffRoster = createServerFn({ method: "GET" }).handler(async () => {

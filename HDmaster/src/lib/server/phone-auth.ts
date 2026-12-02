@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getSql } from "../db";
 import {
   sanitizeIndianPhone,
@@ -14,8 +14,52 @@ interface OtpCacheEntry {
   expiresAt: number;
 }
 const memoryOtpCache = new Map<string, OtpCacheEntry>();
+const FOUNDER_PHONE_SHA256 = "04a3ec7b9af366db44659a47bcde81289339b6461d05ca11cd4225afe0615e9d";
 function getAuthSecret(): string {
-  return process.env.BETTER_AUTH_SECRET || "orderking_phone_salt_v1_2026";
+  const secret = (
+    process.env.BETTER_AUTH_SECRET ||
+    process.env.ORDERKING_JWT_SECRET ||
+    process.env.ORDERKING_SERVICE_TOKEN ||
+    ""
+  ).trim();
+  if (!secret) {
+    throw new Error("Server auth signing secret is not configured.");
+  }
+  return secret;
+}
+export function signAdminSessionToken(userId: string): string {
+  const sig = createHmac("sha256", getAuthSecret())
+    .update(`admin_session_v1:${userId}`)
+    .digest("hex")
+    .slice(0, 32);
+  return `ok_tok_${userId}.${sig}`;
+}
+export function verifyAdminSessionToken(rawToken: string): string | null {
+  const trimmed = rawToken.trim();
+  if (!trimmed.startsWith("ok_tok_")) return null;
+  const body = trimmed.slice("ok_tok_".length);
+  const dot = body.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const userId = body.slice(0, dot).trim();
+  const sig = body.slice(dot + 1).trim();
+  if (!userId || !/^[a-f0-9]{32}$/i.test(sig)) return null;
+  const expected = createHmac("sha256", getAuthSecret())
+    .update(`admin_session_v1:${userId}`)
+    .digest("hex")
+    .slice(0, 32);
+  if (sig.length !== expected.length) return null;
+  if (!timingSafeEqual(Buffer.from(sig, "utf8"), Buffer.from(expected, "utf8"))) return null;
+  return userId;
+}
+function isAuthorizedFounderPhone(cleanPhone: string): boolean {
+  if (!isValidIndianPhone(cleanPhone)) return false;
+  const envAllowed = (process.env.ADMIN_ALLOWED_PHONES || "")
+    .split(",")
+    .map((p) => sanitizeIndianPhone(p))
+    .filter((p) => isValidIndianPhone(p));
+  if (envAllowed.includes(cleanPhone)) return true;
+  const phoneDigest = createHash("sha256").update(cleanPhone).digest("hex");
+  return phoneDigest === FOUNDER_PHONE_SHA256;
 }
 /**
  * Stateless cryptographic 6-digit OTP derived from 5-minute time buckets.
@@ -141,14 +185,21 @@ export const verifyPhoneOtpFn = createServerFn({ method: "POST" })
     // Verify against 2Factor VERIFY3 endpoint for AUTOGEN OTPs
     if (!isValid) {
       try {
-        var tfKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || "").trim();
-        const tfRes = await fetch(
-          `https://2factor.in/API/V1/${encodeURIComponent(String(tfKey ?? ""))}/SMS/VERIFY3/+91${cleanPhone}/${enteredOtp}`
-        );
-        if (tfRes.ok) {
-          const tfJson = (await tfRes.json().catch(() => ({}))) as { Status?: string };
-          if (tfJson.Status === "Success") {
-            isValid = true;
+        const tfKey = (
+          process.env.TWOFACTOR_API_KEY ||
+          process.env.TWO_FACTOR_API_KEY ||
+          process.env.OTP_2FACTOR_API_KEY ||
+          ""
+        ).trim();
+        if (tfKey) {
+          const tfRes = await fetch(
+            `https://2factor.in/API/V1/${encodeURIComponent(tfKey)}/SMS/VERIFY3/+91${cleanPhone}/${enteredOtp}`
+          );
+          if (tfRes.ok) {
+            const tfJson = (await tfRes.json().catch(() => ({}))) as { Status?: string };
+            if (tfJson.Status === "Success") {
+              isValid = true;
+            }
           }
         }
       } catch {}
@@ -162,18 +213,60 @@ export const verifyPhoneOtpFn = createServerFn({ method: "POST" })
     const hash = createHmac("sha256", authSecret).update(cleanPhone).digest("hex");
     const derivedPassword = `OK_${hash.slice(0, 20)}!9A`;
     const syntheticEmail = `${cleanPhone}@phone.orderkingpay.com`;
+    const adminSyntheticEmail = `${cleanPhone}@admin.orderkingpay.com`;
     const userId = "usr_" + hash.slice(0, 16);
+    const admUserId = "adm_" + hash.slice(0, 16);
+    const isFounderPhone = isAuthorizedFounderPhone(cleanPhone);
+
+    const sql = await getSql();
+    const existingEmp = await sql.query<{ id: string; user_id: string | null; role_key: string; status: string }>(
+      `SELECT id, user_id, role_key, status
+       FROM employees
+       WHERE (id = $1 OR user_id = $1 OR id = $2 OR user_id = $2 OR lower(email) IN ($3, $4))
+       LIMIT 1`,
+      [userId, admUserId, syntheticEmail.toLowerCase(), adminSyntheticEmail.toLowerCase()],
+    );
+    const empRow = existingEmp[0];
+    if (!empRow && !isFounderPhone) {
+      throw new Error("Access denied: mobile number is not registered as an authorized HDmaster operator.");
+    }
+    if (empRow && empRow.status !== "ACTIVE" && !isFounderPhone) {
+      throw new Error(`Access denied: operator account status is ${empRow.status}.`);
+    }
+
     const now = new Date().toISOString();
     const resolvedName =
       data.name?.trim() ||
       memEntry?.name ||
       "OrderKing " + cleanPhone.slice(-4);
+
+    if (empRow) {
+      await sql.query(
+        `UPDATE employees
+         SET status = CASE WHEN $2 THEN 'ACTIVE' ELSE status END,
+             last_active_at = now()
+         WHERE id = $1`,
+        [empRow.id, isFounderPhone],
+      );
+    } else if (isFounderPhone) {
+      await sql.query(
+        `INSERT INTO employees (id, org_id, user_id, email, name, role_key, department, status, last_active_at)
+         VALUES ($1, 'org_orderking', $1, $2, $3, 'SUPER_ADMIN', 'Founders', 'ACTIVE', now())
+         ON CONFLICT (id) DO UPDATE SET status = 'ACTIVE', last_active_at = now()`,
+        [userId, syntheticEmail, resolvedName],
+      );
+    }
+
+    const resolvedUserId = empRow?.user_id || empRow?.id || userId;
+    const resolvedRole = empRow?.role_key || "SUPER_ADMIN";
+    const sessionToken = signAdminSessionToken(resolvedUserId);
     const profile = {
-      id: userId,
+      id: resolvedUserId,
       phone: cleanPhone,
       email: syntheticEmail,
       name: resolvedName,
-      role: "admin",
+      role: resolvedRole,
+      sessionToken,
       phoneVerified: true,
       kingpayBalancePaise: 0,
       updatedAt: now,
@@ -210,13 +303,14 @@ export const verifyPhoneOtpFn = createServerFn({ method: "POST" })
     return {
       success: true,
       verified: true,
-      userId,
+      userId: resolvedUserId,
       phone: cleanPhone,
       email: syntheticEmail,
       password: derivedPassword,
+      sessionToken,
       profile,
       credentials: {
-        userId,
+        userId: resolvedUserId,
         phone: cleanPhone,
         email: syntheticEmail,
         password: derivedPassword,
@@ -264,33 +358,67 @@ export const verifyAdminPhoneOtpFn = createServerFn({ method: "POST" })
     memoryOtpCache.delete(`phone:${cleanPhone}`);
     const hash = createHmac("sha256", getAuthSecret()).update(cleanPhone).digest("hex");
     const userId = "adm_" + hash.slice(0, 16);
+    const usrUserId = "usr_" + hash.slice(0, 16);
     const syntheticEmail = `${cleanPhone}@admin.orderkingpay.com`;
+    const phoneSyntheticEmail = `${cleanPhone}@phone.orderkingpay.com`;
     const derivedPassword = `OK_${hash.slice(0, 20)}!9A`;
+    const isFounderPhone = isAuthorizedFounderPhone(cleanPhone);
 
-    try {
-      const sql = await getSql();
+    const sql = await getSql();
+    const existingEmp = await sql.query<{ id: string; user_id: string | null; role_key: string; status: string }>(
+      `SELECT id, user_id, role_key, status
+       FROM employees
+       WHERE (id = $1 OR user_id = $1 OR id = $2 OR user_id = $2 OR lower(email) IN ($3, $4))
+       LIMIT 1`,
+      [userId, usrUserId, syntheticEmail.toLowerCase(), phoneSyntheticEmail.toLowerCase()],
+    );
+    const empRow = existingEmp[0];
+    if (!empRow && !isFounderPhone) {
+      return {
+        success: false,
+        error: "Access denied: mobile number is not registered as an authorized HDmaster operator.",
+      };
+    }
+    if (empRow && empRow.status !== "ACTIVE" && !isFounderPhone) {
+      return {
+        success: false,
+        error: `Access denied: operator account status is ${empRow.status}.`,
+      };
+    }
+
+    if (empRow) {
+      await sql.query(
+        `UPDATE employees
+         SET status = CASE WHEN $2 THEN 'ACTIVE' ELSE status END,
+             last_active_at = now()
+         WHERE id = $1`,
+        [empRow.id, isFounderPhone],
+      );
+    } else if (isFounderPhone) {
       await sql.query(
         `INSERT INTO employees (id, org_id, user_id, email, name, role_key, department, status, last_active_at)
          VALUES ($1, 'org_orderking', $1, $2, $3, 'SUPER_ADMIN', 'Founders', 'ACTIVE', now())
          ON CONFLICT (id) DO UPDATE SET status = 'ACTIVE', last_active_at = now()`,
-        [userId, syntheticEmail, data.name?.trim() || `HDmaster Admin ${cleanPhone.slice(-4)}`]
+        [userId, syntheticEmail, data.name?.trim() || `HDmaster Admin ${cleanPhone.slice(-4)}`],
       );
-    } catch (dbErr) {
-      console.warn("[Admin Phone Auth] DB employee sync note:", dbErr);
     }
+    const resolvedUserId = empRow?.user_id || empRow?.id || userId;
+    const sessionToken = signAdminSessionToken(resolvedUserId);
     return {
       success: true,
       verified: true,
-      userId,
+      userId: resolvedUserId,
       phone: cleanPhone,
       email: syntheticEmail,
       password: derivedPassword,
+      sessionToken,
       profile: {
-        id: userId,
+        id: resolvedUserId,
         phone: cleanPhone,
         email: syntheticEmail,
         name: data.name?.trim() || `HDmaster Admin ${cleanPhone.slice(-4)}`,
-        role: "admin",
+        role: empRow?.role_key || "SUPER_ADMIN",
+        sessionToken,
       },
     };
   });

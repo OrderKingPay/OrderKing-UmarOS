@@ -44,8 +44,12 @@ export function registerFounderTools() {
     verify: (output: any) => typeof output.totalVolume === 'number',
     execute: async () => {
       const sql = await getSql();
-      const tx = await sql`SELECT sum(amount) as total FROM financial_ledger`;
-      return { totalVolume: Number(tx[0]?.total || 0) };
+      const tx = await sql`
+        SELECT COALESCE(SUM(ABS(COALESCE(amount_paise, 0))), 0)::bigint AS total_paise
+        FROM ledger_entries
+        WHERE UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
+      return { totalVolume: Math.round(Number(tx[0]?.total_paise || 0) / 100) };
     }
   });
 
@@ -91,8 +95,13 @@ export function registerFounderTools() {
     verify: (output: any) => typeof output.count === 'number',
     execute: async () => {
       const sql = await getSql();
-      const recent = await sql`SELECT id, restaurant_id, total_amount, created_at FROM orders WHERE status = 'CANCELLED' ORDER BY created_at DESC LIMIT 5`;
-      const count = await sql`SELECT count(*) as c FROM orders WHERE status = 'CANCELLED'`;
+      const recent = await sql`
+        SELECT id, restaurant_id, COALESCE(total_paise, total_amount, 0)::bigint AS total_paise, created_at
+        FROM orders
+        WHERE UPPER(COALESCE(status, state, '')) = 'CANCELLED'
+        ORDER BY created_at DESC LIMIT 5
+      `;
+      const count = await sql`SELECT count(*)::int as c FROM orders WHERE UPPER(COALESCE(status, state, '')) = 'CANCELLED'`;
       return { count: Number(count[0]?.c || 0), recent: Array.from(recent) };
     }
   });
@@ -114,19 +123,22 @@ export function registerFounderTools() {
     execute: async (input) => {
       const sql = await getSql();
       const eligible = await sql`
-        SELECT o.id, o.total_amount 
+        SELECT o.id, COALESCE(o.total_paise, o.total_amount, 0)::bigint AS total_paise
         FROM orders o
-        LEFT JOIN financial_ledger f ON f.order_id = o.id AND f.type = 'REFUND'
-        WHERE o.status = 'CANCELLED' AND f.id IS NULL
+        LEFT JOIN ledger_entries le ON le.order_id = o.id AND LOWER(COALESCE(le.kind, '')) = 'refund'
+        LEFT JOIN refunds r ON r.order_id = o.id
+        WHERE UPPER(COALESCE(o.status, o.state, '')) = 'CANCELLED'
+          AND le.id IS NULL
+          AND r.id IS NULL
       `;
-      
+
       let totalAmount = 0;
       for (const row of eligible) {
-        totalAmount += Number((row as any).total_amount || 0);
+        totalAmount += Number((row as any).total_paise || 0);
       }
 
-      if (!input.dryRun && eligible.length > 0) {
-        throw new Error('REQUIRES_EXTERNAL_SERVICE: Razorpay/Stripe API key is not configured. Live refunds cannot be issued. (dryRun must be true)');
+      if (!input.dryRun && eligible.length > 0 && (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET)) {
+        throw new Error('REQUIRES_EXTERNAL_SERVICE: RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET not configured for live refunds.');
       }
 
       return { refundsPrepared: eligible.length, totalAmount };

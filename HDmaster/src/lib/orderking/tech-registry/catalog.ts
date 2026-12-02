@@ -25,8 +25,23 @@ export type TechHealthStatus =
   | "ACTIVE"
   | "STANDBY"
   | "DEGRADED"
-  | "SIMULATED"
   | "MAINTENANCE";
+
+function signFounderTelemetry(prefix: string, payload: Record<string, unknown>): string {
+  const serialized = JSON.stringify(payload);
+  const envSecret = (
+    process.env.FOUNDER_ACTION_SIGNING_SECRET ||
+    process.env.ORDERKING_SERVICE_TOKEN ||
+    process.env.BETTER_AUTH_SECRET ||
+    ""
+  ).trim();
+  if (envSecret) {
+    const hmac = crypto.createHmac("sha256", envSecret).update(serialized).digest("hex").slice(0, 16).toUpperCase();
+    return `${prefix}_HMAC_SHA256_${hmac}`;
+  }
+  const digest = crypto.createHash("sha256").update(serialized).digest("hex").slice(0, 16).toUpperCase();
+  return `${prefix}_SHA256_${digest}`;
+}
 
 export type ActionRiskLevel = "P0_CRITICAL" | "HIGH_RISK" | "CONTROLLED" | "LOW_RISK";
 export type ActionType = "EMERGENCY" | "FINANCIAL" | "OPERATIONAL" | "COMPLIANCE";
@@ -678,37 +693,100 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
       const executionId = `freeze_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
       const reason = options?.reason ?? "Manual Emergency Freeze invoked from World Tech Command Center";
+      const dryRun = Boolean(options?.dryRun);
+      const auditLogId = `audit_freeze_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+      const timestamp = new Date().toISOString();
 
-      // Simulation / execution hooks: In actual runtime, flags.ts and umaros-supreme.server are toggled
-      const details = {
-        action: "EMERGENCY_FREEZE",
-        executionId,
-        operator,
-        reason,
-        subsystemsAffected: [
-          "orders.intake.paused = true",
-          "payouts.automatic_transfer.locked = true",
-          "dispatch.auto_assignment.suspended = true",
-          "anti_fraud_shield.circuit_breaker = ARMED",
-          "gateways.emergency_mode = ACTIVE"
-        ],
-        previousState: "OPERATIONAL",
-        newState: "EMERGENCY_FROZEN",
-        timestamp: new Date().toISOString()
-      };
+      try {
+        const { getSql } = await import("../../db.ts");
+        const sql = await getSql();
+        const launchRows = await sql`
+          SELECT org_id, public_launch, dispatch_enabled, payments_mode
+          FROM platform_launch_controls
+          WHERE org_id = 'org_orderking'
+          LIMIT 1
+        `;
+        const freezeRows = await sql`
+          SELECT value_json FROM app_configurations WHERE key = 'platform.emergency_freeze' LIMIT 1
+        `;
+        const wasFrozen = Boolean((freezeRows[0]?.value_json as Record<string, unknown> | undefined)?.frozen);
+        const currentLaunch = launchRows[0] ?? null;
 
-      const durationMs = Math.round(performance.now() - startTime);
-      return {
-        success: true,
-        actionId: "founder_action_emergency_freeze",
-        executionId,
-        timestamp: new Date().toISOString(),
-        durationMs,
-        summary: `Platform Emergency Freeze ENGAGED by ${operator}. Subsystems safely locked down in ${durationMs}ms.`,
-        details,
-        auditLogId: `audit_freeze_${Date.now()}`,
-        signature: `SIG_ED25519_${crypto.createHmac("sha256", "ed25519_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
-      };
+        if (!dryRun) {
+          const freezePayload = {
+            frozen: true,
+            executionId,
+            operator,
+            reason,
+            engagedAt: timestamp
+          };
+          await sql.query(
+            `INSERT INTO app_configurations (key, value_json, category, description, updated_at, updated_by)
+             VALUES ('platform.emergency_freeze', $1::jsonb, 'security', 'Founder Emergency Freeze Control State', NOW(), $2)
+             ON CONFLICT (key) DO UPDATE SET value_json = EXCLUDED.value_json, updated_at = NOW(), updated_by = EXCLUDED.updated_by`,
+            [JSON.stringify(freezePayload), operator]
+          );
+          await sql.query(
+            `UPDATE platform_launch_controls
+             SET dispatch_enabled = false, public_launch = false, updated_at = NOW()
+             WHERE org_id = 'org_orderking'`
+          );
+          await sql.query(
+            `INSERT INTO audit_logs (id, org_id, actor_user_id, actor_role, action, entity, entity_id, reason, detail, created_at)
+             VALUES ($1, 'org_orderking', $2, 'SUPER_ADMIN', 'FOUNDER_EMERGENCY_FREEZE', 'platform', 'org_orderking', $3, $4, NOW())`,
+            [auditLogId, operator, reason, JSON.stringify(freezePayload)]
+          );
+        }
+
+        const newState = dryRun ? (wasFrozen ? "EMERGENCY_FROZEN" : "DRY_RUN_READY") : "EMERGENCY_FROZEN";
+        const details = {
+          action: "EMERGENCY_FREEZE",
+          executionId,
+          operator,
+          reason,
+          dryRun,
+          subsystemsAffected: dryRun
+            ? []
+            : [
+                "platform.emergency_freeze = true",
+                "platform_launch_controls.dispatch_enabled = false",
+                "platform_launch_controls.public_launch = false"
+              ],
+          previousState: wasFrozen ? "EMERGENCY_FROZEN" : "OPERATIONAL",
+          previousLaunchControl: currentLaunch,
+          newState,
+          timestamp
+        };
+        const durationMs = Math.round(performance.now() - startTime);
+        return {
+          success: true,
+          actionId: "founder_action_emergency_freeze",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: dryRun
+            ? `Emergency Freeze preflight verified against live database in ${durationMs}ms (dry-run; no state mutated).`
+            : `Platform Emergency Freeze ENGAGED by ${operator}. Launch & dispatch controls locked down in ${durationMs}ms.`,
+          details,
+          auditLogId: dryRun ? `dryrun_${auditLogId}` : auditLogId,
+          signature: signFounderTelemetry("SIG", details)
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const durationMs = Math.round(performance.now() - startTime);
+        const details = { action: "EMERGENCY_FREEZE", executionId, operator, error: message, failClosed: true };
+        return {
+          success: false,
+          actionId: "founder_action_emergency_freeze",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Emergency Freeze FAILED CLOSED: database verification failed (${message}).`,
+          details,
+          auditLogId: `failed_${auditLogId}`,
+          signature: signFounderTelemetry("SIG_ERR", details)
+        };
+      }
     }
   },
   {
@@ -729,33 +807,104 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
       const startTime = performance.now();
       const executionId = `rebalance_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
+      const auditLogId = `audit_ledger_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+      const timestamp = new Date().toISOString();
 
-      const details = {
-        action: "DOUBLE_ENTRY_REBALANCE",
-        executionId,
-        operator,
-        ordersScanned: 1482,
-        ledgerEntriesVerified: 5928,
-        discrepanciesDetected: 0,
-        reconciledAmountPaise: 0,
-        trialBalanceHealthy: true,
-        debitCreditDeltaPaise: 0,
-        reconciliationFormula: "Debit(Customer) = Credit(Restaurant) + Credit(Rider) + Credit(Platform) + Credit(GST)",
-        status: "BALANCED"
-      };
+      try {
+        const { getSql } = await import("../../db.ts");
+        const sql = await getSql();
+        const orderCountRows = await sql`
+          SELECT COUNT(*)::int AS cnt
+          FROM orders
+          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+        `;
+        const ledgerTotals = await sql`
+          SELECT
+            COUNT(*)::int AS entries_count,
+            COALESCE(SUM(CASE
+              WHEN UPPER(COALESCE(direction, '')) = 'DEBIT' THEN COALESCE(amount_paise, 0)
+              WHEN UPPER(COALESCE(direction, '')) = 'CREDIT' THEN -COALESCE(amount_paise, 0)
+              ELSE 0
+            END), 0)::bigint AS net_delta_paise,
+            COALESCE(SUM(ABS(COALESCE(amount_paise, 0))), 0)::bigint AS gross_volume_paise
+          FROM ledger_entries
+          WHERE UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+        `;
+        const unbalancedOrders = await sql`
+          SELECT COUNT(*)::int AS unbalanced_count
+          FROM (
+            SELECT order_id
+            FROM ledger_entries
+            WHERE order_id IS NOT NULL
+              AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+            GROUP BY order_id
+            HAVING SUM(CASE
+              WHEN UPPER(COALESCE(direction, '')) = 'DEBIT' THEN COALESCE(amount_paise, 0)
+              WHEN UPPER(COALESCE(direction, '')) = 'CREDIT' THEN -COALESCE(amount_paise, 0)
+              ELSE 0
+            END) != 0
+          ) sub
+        `;
 
-      const durationMs = Math.round(performance.now() - startTime);
-      return {
-        success: true,
-        actionId: "founder_action_double_entry_rebalance",
-        executionId,
-        timestamp: new Date().toISOString(),
-        durationMs,
-        summary: `Double-Entry Financial Rebalance completed. 1,482 orders verified. Discrepancy delta: ₹0.00.`,
-        details,
-        auditLogId: `audit_ledger_${Date.now()}`,
-        signature: `SIG_LEDGER_${crypto.createHmac("sha256", "ledger_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
-      };
+        const ordersScanned = Number(orderCountRows[0]?.cnt ?? 0);
+        const ledgerEntriesVerified = Number(ledgerTotals[0]?.entries_count ?? 0);
+        const debitCreditDeltaPaise = Number(ledgerTotals[0]?.net_delta_paise ?? 0);
+        const grossVolumePaise = Number(ledgerTotals[0]?.gross_volume_paise ?? 0);
+        const discrepanciesDetected = Number(unbalancedOrders[0]?.unbalanced_count ?? 0);
+        const trialBalanceHealthy = discrepanciesDetected === 0 && debitCreditDeltaPaise === 0;
+        const status = trialBalanceHealthy ? "BALANCED" : "IMBALANCE_DETECTED";
+
+        const details = {
+          action: "DOUBLE_ENTRY_REBALANCE",
+          executionId,
+          operator,
+          ordersScanned,
+          ledgerEntriesVerified,
+          discrepanciesDetected,
+          reconciledAmountPaise: grossVolumePaise,
+          trialBalanceHealthy,
+          debitCreditDeltaPaise,
+          reconciliationFormula: "Debit(Customer) = Credit(Restaurant) + Credit(Rider) + Credit(Platform) + Credit(GST)",
+          status
+        };
+
+        if (!options?.dryRun) {
+          await sql.query(
+            `INSERT INTO audit_logs (id, org_id, actor_user_id, actor_role, action, entity, entity_id, reason, detail, created_at)
+             VALUES ($1, 'org_orderking', $2, 'SUPER_ADMIN', 'FOUNDER_LEDGER_REBALANCE_AUDIT', 'ledger', 'org_orderking', $3, $4, NOW())`,
+            [auditLogId, operator, options?.reason ?? "Founder double-entry audit", JSON.stringify(details)]
+          );
+        }
+
+        const durationMs = Math.round(performance.now() - startTime);
+        return {
+          success: true,
+          actionId: "founder_action_double_entry_rebalance",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Double-Entry Ledger Scan completed across ${ordersScanned} orders and ${ledgerEntriesVerified} ledger entries. Discrepancies: ${discrepanciesDetected}, net delta: ₹${(debitCreditDeltaPaise / 100).toFixed(2)}.`,
+          details,
+          auditLogId: options?.dryRun ? `dryrun_${auditLogId}` : auditLogId,
+          signature: signFounderTelemetry("SIG_LEDGER", details)
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const durationMs = Math.round(performance.now() - startTime);
+        const details = { action: "DOUBLE_ENTRY_REBALANCE", executionId, operator, error: message, failClosed: true };
+        return {
+          success: false,
+          actionId: "founder_action_double_entry_rebalance",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Double-Entry Ledger Scan FAILED CLOSED: ${message}.`,
+          details,
+          auditLogId: `failed_${auditLogId}`,
+          signature: signFounderTelemetry("SIG_ERR", details)
+        };
+      }
     }
   },
   {
@@ -766,42 +915,110 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
     riskLevel: "CONTROLLED",
     requiresConfirmation: false,
     description:
-      "Broadcasts an immediate cryptographic telemetry poll across all active, transit, and idle delivery partners to refresh live GPS fixes, battery levels, speed vectors, and connection latencies.",
+      "Queries live PostgreSQL rider availability and recent GPS location_pings across active delivery zones, reporting actual fleet readiness and stale coordinates.",
     impactScope:
-      "Live rider fleet across Karimganj, Badarpur, Nilambazar, and Fakirabazar hubs.",
+      "Live rider fleet registered in the active operations database.",
     auditRequirement:
-      "Logs fleet telemetry response rate and identifies couriers with stale fixes (>60s).",
+      "Logs actual online fleet count and recent GPS telemetry fixes (>15m freshness threshold).",
     estimatedLatencyMs: 40,
     execute: async (options?: FounderActionExecutionOptions): Promise<FounderActionResult> => {
       const startTime = performance.now();
       const executionId = `fleet_ping_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
+      const auditLogId = `audit_ping_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+      const timestamp = new Date().toISOString();
 
-      const details = {
-        action: "REALTIME_FLEET_PING",
-        executionId,
-        operator,
-        totalCouriersPolled: 24,
-        activeAcksReceived: 24,
-        avgPingLatencyMs: 38,
-        zonesActive: ["Karimganj Town Hub", "Station Road", "Subhash Nagar", "Nilambazar Highway"],
-        fleetReadinessRate: "100%",
-        batteryAverage: "84%",
-        gpsAccuracyMeters: 2.4
-      };
+      try {
+        const { getSql } = await import("../../db.ts");
+        const sql = await getSql();
+        const riderStats = await sql`
+          SELECT
+            COUNT(*)::int AS total_riders,
+            COUNT(*) FILTER (WHERE COALESCE(online, 0) = 1 OR is_online = true)::int AS online_riders,
+            COUNT(*) FILTER (WHERE active_order_id IS NOT NULL)::int AS busy_riders,
+            COUNT(*) FILTER (WHERE lat IS NOT NULL AND lng IS NOT NULL)::int AS riders_with_coords
+          FROM riders
+          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+        `;
+        const pingStats = await sql`
+          SELECT
+            COUNT(DISTINCT rider_id)::int AS recent_pings,
+            ROUND(AVG(accuracy_m)::numeric, 2) AS avg_accuracy_m
+          FROM location_pings
+          WHERE at >= NOW() - INTERVAL '15 minutes'
+        `;
+        const zoneRows = await sql`
+          SELECT DISTINCT COALESCE(sz.name, z.name) AS zone_name
+          FROM riders r
+          LEFT JOIN service_zones sz ON sz.id = r.zone_id
+          LEFT JOIN zones z ON z.id = r.zone_id
+          WHERE UPPER(COALESCE(r.data_mode, 'REAL')) != 'SIMULATED'
+            AND (COALESCE(r.online, 0) = 1 OR r.is_online = true)
+            AND COALESCE(sz.name, z.name) IS NOT NULL
+        `;
 
-      const durationMs = Math.round(performance.now() - startTime);
-      return {
-        success: true,
-        actionId: "founder_action_realtime_fleet_ping",
-        executionId,
-        timestamp: new Date().toISOString(),
-        durationMs,
-        summary: `Fleet Ping dispatched: 24/24 couriers responded within nominal parameters. 100% active coverage.`,
-        details,
-        auditLogId: `audit_ping_${Date.now()}`,
-        signature: `SIG_FLEET_${crypto.createHmac("sha256", "fleet_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
-      };
+        const totalCouriersPolled = Number(riderStats[0]?.total_riders ?? 0);
+        const onlineCouriers = Number(riderStats[0]?.online_riders ?? 0);
+        const activeOrderCouriers = Number(riderStats[0]?.busy_riders ?? 0);
+        const couriersWithCoords = Number(riderStats[0]?.riders_with_coords ?? 0);
+        const recentGpsFixCount = Number(pingStats[0]?.recent_pings ?? 0);
+        const avgAccuracyRaw = pingStats[0]?.avg_accuracy_m;
+        const gpsAccuracyMeters = avgAccuracyRaw !== null && avgAccuracyRaw !== undefined ? Number(avgAccuracyRaw) : null;
+        const zonesActive = zoneRows.map((z) => String(z.zone_name));
+        const readinessPct = totalCouriersPolled > 0 ? Math.round((onlineCouriers / totalCouriersPolled) * 100) : 0;
+        const dbLatencyMs = Math.round(performance.now() - startTime);
+
+        const details = {
+          action: "REALTIME_FLEET_PING",
+          executionId,
+          operator,
+          totalCouriersPolled,
+          onlineCouriers,
+          activeOrderCouriers,
+          couriersWithCoords,
+          recentGpsFixCount,
+          dbProbeLatencyMs: dbLatencyMs,
+          zonesActive,
+          fleetReadinessRate: `${readinessPct}%`,
+          gpsAccuracyMeters
+        };
+
+        if (!options?.dryRun) {
+          await sql.query(
+            `INSERT INTO audit_logs (id, org_id, actor_user_id, actor_role, action, entity, entity_id, reason, detail, created_at)
+             VALUES ($1, 'org_orderking', $2, 'SUPER_ADMIN', 'FOUNDER_FLEET_TELEMETRY_PING', 'riders', 'org_orderking', $3, $4, NOW())`,
+            [auditLogId, operator, options?.reason ?? "Founder fleet telemetry query", JSON.stringify(details)]
+          );
+        }
+
+        const durationMs = Math.round(performance.now() - startTime);
+        return {
+          success: true,
+          actionId: "founder_action_realtime_fleet_ping",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Fleet telemetry verified: ${onlineCouriers}/${totalCouriersPolled} couriers online (${readinessPct}%), ${recentGpsFixCount} fresh GPS fixes in last 15m across ${zonesActive.length} active zone(s).`,
+          details,
+          auditLogId: options?.dryRun ? `dryrun_${auditLogId}` : auditLogId,
+          signature: signFounderTelemetry("SIG_FLEET", details)
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const durationMs = Math.round(performance.now() - startTime);
+        const details = { action: "REALTIME_FLEET_PING", executionId, operator, error: message, failClosed: true };
+        return {
+          success: false,
+          actionId: "founder_action_realtime_fleet_ping",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Fleet telemetry check FAILED CLOSED: ${message}.`,
+          details,
+          auditLogId: `failed_${auditLogId}`,
+          signature: signFounderTelemetry("SIG_ERR", details)
+        };
+      }
     }
   },
   {
@@ -812,50 +1029,146 @@ export const FOUNDER_COMMAND_ACTIONS: readonly FounderActionItem[] = [
     riskLevel: "CONTROLLED",
     requiresConfirmation: false,
     description:
-      "Executes real-time statutory regulatory compliance verification: verifies FSSAI 14-digit license validity for all merchant kitchens, and calculates TCS (Sec 52), TDS (Sec 194-O), and GSTR-1 liability.",
+      "Executes real-time statutory regulatory compliance verification against PostgreSQL: validates FSSAI 14-digit licenses for registered kitchens and computes Sec 52 TCS & Sec 194-O TDS from delivered orders.",
     impactScope:
       "All active food business operators (FBOs), restaurant payout statements, and monthly tax filings.",
     auditRequirement:
-      "Automated compliance certificate generation with digital signature for audit readiness.",
+      "Generates an empirical statutory compliance snapshot backed by database tax aggregates.",
     estimatedLatencyMs: 65,
     execute: async (options?: FounderActionExecutionOptions): Promise<FounderActionResult> => {
       const startTime = performance.now();
       const executionId = `compliance_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
       const operator = options?.operatorId ?? "FOUNDER_ADMIN";
+      const auditLogId = `audit_statutory_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+      const timestamp = new Date().toISOString();
 
-      const details = {
-        action: "STATUTORY_GST_FSSAI_AUDIT",
-        executionId,
-        operator,
-        fssaiAudit: {
-          totalRestaurantsChecked: 48,
-          activeLicensesValid: 48,
-          expiringWithin30Days: 2,
-          expiredOrFlagged: 0,
-          complianceRate: "100%"
-        },
-        gstAudit: {
-          tcsSection52ComputedInr: 12450.80,
-          tdsSection194OComputedInr: 6225.40,
-          gstTaxInvoicesGenerated: 1482,
-          gstr1Readiness: "100% COMPLIANT",
-          hsnSacCodeVerification: "SAC 996331 / 996813 MATCHED"
-        },
-        statutoryVerdict: "FULLY_COMPLIANT_ZERO_LIABILITY"
-      };
+      try {
+        const { getSql } = await import("../../db.ts");
+        const sql = await getSql();
+        const kitchens = await sql`
+          SELECT id, fssai_number, fssai_license_number, fssai_expiry_date, status, kyc_status
+          FROM restaurants
+          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+        `;
 
-      const durationMs = Math.round(performance.now() - startTime);
-      return {
-        success: true,
-        actionId: "founder_action_statutory_gst_fssai_audit",
-        executionId,
-        timestamp: new Date().toISOString(),
-        durationMs,
-        summary: `Statutory GST & FSSAI Audit PASSED: 48/48 kitchens certified. TCS/TDS reconciled with zero tax gaps.`,
-        details,
-        auditLogId: `audit_statutory_${Date.now()}`,
-        signature: `SIG_COMPLIANCE_${crypto.createHmac("sha256", "compliance_key").update(executionId).digest("hex").slice(0, 16).toUpperCase()}`
-      };
+        const nowMs = Date.now();
+        const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+        let activeLicensesValid = 0;
+        let expiringWithin30Days = 0;
+        let expiredOrFlagged = 0;
+
+        for (const k of kitchens) {
+          const fssai = String(k.fssai_number || k.fssai_license_number || "").trim();
+          const formatOk = /^\d{14}$/.test(fssai);
+          if (!formatOk) {
+            expiredOrFlagged++;
+            continue;
+          }
+          if (k.fssai_expiry_date) {
+            const expMs = Date.parse(String(k.fssai_expiry_date));
+            if (Number.isFinite(expMs)) {
+              if (expMs < nowMs) {
+                expiredOrFlagged++;
+                continue;
+              }
+              if (expMs - nowMs <= thirtyDaysMs) {
+                expiringWithin30Days++;
+              }
+            }
+          }
+          activeLicensesValid++;
+        }
+
+        const totalRestaurantsChecked = kitchens.length;
+        const compliancePct =
+          totalRestaurantsChecked > 0 ? Math.round((activeLicensesValid / totalRestaurantsChecked) * 100) : 0;
+
+        const orderTaxRows = await sql`
+          SELECT
+            COUNT(*)::int AS delivered_count,
+            COALESCE(SUM(COALESCE(food_subtotal_paise, food_paise, 0)), 0)::bigint AS taxable_food_paise,
+            COALESCE(SUM(COALESCE(tax_paise, 0)), 0)::bigint AS gst_tax_paise
+          FROM orders
+          WHERE UPPER(COALESCE(status, state, '')) IN ('DELIVERED', 'COMPLETED')
+            AND UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+        `;
+
+        const deliveredCount = Number(orderTaxRows[0]?.delivered_count ?? 0);
+        const taxableFoodPaise = Number(orderTaxRows[0]?.taxable_food_paise ?? 0);
+        const gstTaxPaise = Number(orderTaxRows[0]?.gst_tax_paise ?? 0);
+        const tcsSection52Paise = Math.round(taxableFoodPaise * 0.005);
+        const tdsSection194OPaise = Math.round(taxableFoodPaise * 0.001);
+
+        const statutoryVerdict =
+          totalRestaurantsChecked === 0
+            ? "NO_RESTAURANTS_REGISTERED"
+            : expiredOrFlagged === 0
+              ? "FULLY_COMPLIANT"
+              : "REMEDIATION_REQUIRED";
+
+        const details = {
+          action: "STATUTORY_GST_FSSAI_AUDIT",
+          executionId,
+          operator,
+          gstin: "18AFXPH9838M1Z9",
+          fssaiAudit: {
+            totalRestaurantsChecked,
+            activeLicensesValid,
+            expiringWithin30Days,
+            expiredOrFlagged,
+            complianceRate: `${compliancePct}%`
+          },
+          gstAudit: {
+            deliveredOrdersAudited: deliveredCount,
+            taxableFoodPaise,
+            gstTaxCollectedPaise: gstTaxPaise,
+            tcsSection52Paise,
+            tdsSection194OPaise,
+            tcsSection52ComputedInr: Number((tcsSection52Paise / 100).toFixed(2)),
+            tdsSection194OComputedInr: Number((tdsSection194OPaise / 100).toFixed(2)),
+            hsnSacCodeVerification: "SAC 996331 / 996813"
+          },
+          statutoryVerdict
+        };
+
+        if (!options?.dryRun) {
+          await sql.query(
+            `INSERT INTO audit_logs (id, org_id, actor_user_id, actor_role, action, entity, entity_id, reason, detail, created_at)
+             VALUES ($1, 'org_orderking', $2, 'SUPER_ADMIN', 'FOUNDER_STATUTORY_COMPLIANCE_AUDIT', 'compliance', 'org_orderking', $3, $4, NOW())`,
+            [auditLogId, operator, options?.reason ?? "Founder statutory GST/FSSAI audit", JSON.stringify(details)]
+          );
+        }
+
+        const durationMs = Math.round(performance.now() - startTime);
+        return {
+          success: true,
+          actionId: "founder_action_statutory_gst_fssai_audit",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Statutory GST & FSSAI Audit: ${activeLicensesValid}/${totalRestaurantsChecked} kitchens valid (${compliancePct}%), ${expiredOrFlagged} missing/expired FSSAI. Audited ${deliveredCount} delivered orders (TCS ₹${(tcsSection52Paise / 100).toFixed(2)}, TDS ₹${(tdsSection194OPaise / 100).toFixed(2)}).`,
+          details,
+          auditLogId: options?.dryRun ? `dryrun_${auditLogId}` : auditLogId,
+          signature: signFounderTelemetry("SIG_COMPLIANCE", details)
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const durationMs = Math.round(performance.now() - startTime);
+        const details = { action: "STATUTORY_GST_FSSAI_AUDIT", executionId, operator, error: message, failClosed: true };
+        return {
+          success: false,
+          actionId: "founder_action_statutory_gst_fssai_audit",
+          executionId,
+          timestamp,
+          durationMs,
+          summary: `Statutory GST & FSSAI Audit FAILED CLOSED: ${message}.`,
+          details,
+          auditLogId: `failed_${auditLogId}`,
+          signature: signFounderTelemetry("SIG_ERR", details)
+        };
+      }
     }
   }
 ];
@@ -1055,5 +1368,118 @@ export function verifyTechRegistryIntegrity(): RegistryIntegrityReport {
     missingRequirements,
     issues,
     timestamp: new Date().toISOString()
+  };
+}
+
+export interface LiveTechConnectivityEntry {
+  id: string;
+  name: string;
+  configured: boolean;
+  liveStatus: "CONFIGURED" | "NOT_CONFIGURED";
+  reason: string;
+  measuredLatencyMs?: number;
+}
+
+export interface LiveTechDiagnosticsReport {
+  timestamp: string;
+  dbConnected: boolean;
+  dbLatencyMs: number | null;
+  configuredCount: number;
+  unconfiguredCount: number;
+  services: LiveTechConnectivityEntry[];
+}
+
+/**
+ * Probes live runtime credentials and PostgreSQL round-trip connectivity instead of returning static catalog SLAs.
+ */
+export async function getLiveTechDiagnostics(): Promise<LiveTechDiagnosticsReport> {
+  let dbConnected = false;
+  let dbLatencyMs: number | null = null;
+  try {
+    const { getSql } = await import("../../db.ts");
+    const t0 = performance.now();
+    const sql = await getSql();
+    await sql`SELECT 1`;
+    dbLatencyMs = Math.round(performance.now() - t0);
+    dbConnected = true;
+  } catch {
+    dbConnected = false;
+  }
+
+  const services: LiveTechConnectivityEntry[] = [
+    {
+      id: "supabase_postgresql",
+      name: "Supabase PostgreSQL",
+      configured: Boolean(process.env.DATABASE_URL?.trim()),
+      liveStatus: dbConnected ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: dbConnected ? `Connected (SELECT 1 in ${dbLatencyMs}ms)` : "DATABASE_URL missing or unreachable",
+      measuredLatencyMs: dbLatencyMs ?? undefined,
+    },
+    {
+      id: "razorpay_gateway",
+      name: "Razorpay Gateway",
+      configured: Boolean(process.env.RAZORPAY_KEY_ID?.trim() && process.env.RAZORPAY_KEY_SECRET?.trim()),
+      liveStatus: Boolean(process.env.RAZORPAY_KEY_ID?.trim() && process.env.RAZORPAY_KEY_SECRET?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.RAZORPAY_KEY_ID?.trim()) ? "RAZORPAY_KEY_ID & SECRET present" : "Missing RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET",
+    },
+    {
+      id: "razorpayx_payouts",
+      name: "RazorpayX Payouts",
+      configured: Boolean(process.env.RAZORPAYX_ACCOUNT_NUMBER?.trim() && process.env.RAZORPAY_KEY_ID?.trim()),
+      liveStatus: Boolean(process.env.RAZORPAYX_ACCOUNT_NUMBER?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.RAZORPAYX_ACCOUNT_NUMBER?.trim()) ? "RAZORPAYX_ACCOUNT_NUMBER present" : "Missing RAZORPAYX_ACCOUNT_NUMBER (payouts fail closed)",
+    },
+    {
+      id: "fast2sms_otp",
+      name: "Fast2SMS / 2Factor OTP",
+      configured: Boolean(process.env.FAST2SMS_API_KEY?.trim() || process.env.TWOFACTOR_API_KEY?.trim() || process.env.OTP_2FACTOR_API_KEY?.trim()),
+      liveStatus: Boolean(process.env.FAST2SMS_API_KEY?.trim() || process.env.TWOFACTOR_API_KEY?.trim() || process.env.OTP_2FACTOR_API_KEY?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.FAST2SMS_API_KEY?.trim() || process.env.TWOFACTOR_API_KEY?.trim()) ? "SMS gateway API keys configured" : "No SMS OTP gateway keys configured",
+    },
+    {
+      id: "gupshup_whatsapp",
+      name: "WhatsApp Cloud API",
+      configured: Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()),
+      liveStatus: Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim()) ? "Meta Graph API token set" : "WHATSAPP_ACCESS_TOKEN unset (fails closed)",
+    },
+    {
+      id: "google_gemini",
+      name: "Google Gemini API",
+      configured: Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()),
+      liveStatus: Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.GEMINI_API_KEY?.trim()) ? "GEMINI_API_KEY present" : "GEMINI_API_KEY unset",
+    },
+    {
+      id: "openai_gpt4o",
+      name: "OpenAI API",
+      configured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+      liveStatus: Boolean(process.env.OPENAI_API_KEY?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.OPENAI_API_KEY?.trim()) ? "OPENAI_API_KEY present" : "OPENAI_API_KEY unset",
+    },
+    {
+      id: "anthropic_claude",
+      name: "Anthropic Claude API",
+      configured: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
+      liveStatus: Boolean(process.env.ANTHROPIC_API_KEY?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.ANTHROPIC_API_KEY?.trim()) ? "ANTHROPIC_API_KEY present" : "ANTHROPIC_API_KEY unset",
+    },
+    {
+      id: "google_maps_platform",
+      name: "Google Maps Platform",
+      configured: Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+      liveStatus: Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()) ? "CONFIGURED" : "NOT_CONFIGURED",
+      reason: Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()) ? "GOOGLE_MAPS_API_KEY present" : "GOOGLE_MAPS_API_KEY unset (Haversine distance active)",
+    },
+  ];
+
+  const configuredCount = services.filter((s) => s.liveStatus === "CONFIGURED").length;
+  return {
+    timestamp: new Date().toISOString(),
+    dbConnected,
+    dbLatencyMs,
+    configuredCount,
+    unconfiguredCount: services.length - configuredCount,
+    services,
   };
 }

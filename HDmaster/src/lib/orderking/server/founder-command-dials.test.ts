@@ -461,14 +461,19 @@ describe("Founder Master Command Center — Dials, Promos, TBO Sync & Dispute Qu
   afterAll(async () => {
     const sql = await getSql();
     try {
-      await sql.query(`DELETE FROM ticket_messages WHERE ticket_id = $1`, [testTicketId]);
+      await sql.query(
+        `DELETE FROM ticket_messages WHERE ticket_id = $1 OR ticket_id IN (SELECT id FROM tickets WHERE order_id = $2)`,
+        [testTicketId, testOrderId]
+      );
       await sql.query(`DELETE FROM tickets WHERE id = $1 OR order_id = $2`, [testTicketId, testOrderId]);
-      await sql.query(`DELETE FROM ledger_entries WHERE reference_id = $1`, [testOrderId]);
+      await sql.query(`DELETE FROM ledger_entries WHERE order_id = $1`, [testOrderId]);
+      await sql.query(`DELETE FROM order_events WHERE order_id = $1`, [testOrderId]);
       await sql.query(`DELETE FROM orders WHERE id = $1`, [testOrderId]);
       await sql.query(`DELETE FROM customers WHERE id = $1`, [testCustomerId]);
       await sql.query(`DELETE FROM profiles WHERE user_id = $1`, [testCustomerId]);
-    } catch {
-      // Best effort cleanup
+    } catch (err) {
+      console.error("[founder-command-dials.test] cleanup error:", err);
+      throw err;
     }
   });
 });

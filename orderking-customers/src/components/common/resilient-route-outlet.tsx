@@ -134,7 +134,7 @@ class ResilientOutletBoundary extends Component<
 
             <div className="space-y-1.5">
               <h2 className="text-xl font-black text-gray-950 tracking-tight">
-                {isChunk ? "Version Synchronization" : "Seamless Recovery"}
+                {isChunk ? "Version Synchronization" : "Page Recovery"}
               </h2>
               <p className="text-xs text-gray-600 leading-relaxed">
                 {isChunk

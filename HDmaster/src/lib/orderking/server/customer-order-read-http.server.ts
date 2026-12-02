@@ -16,14 +16,39 @@ export async function handleCustomerOrderReadHttp(request: Request): Promise<Res
     if (!orderId || !customerRef) return json({ error: "orderId and customerRef are required" }, 400);
     const sql = await getSql();
     const rows = await sql<{ id: string; public_id: string | null; status: string; payment_status: string; payment_method: string; total_paise: number; placed_at: string; data_mode: string; customer_ref: string; restaurant_id: string; restaurant_name: string; restaurant_slug: string; delivery_otp: string | null; delivery_address_json: string | null }>`
-      select o.id, null::text as public_id, o.status, o.payment_status, o.payment_method, o.total_paise, o.placed_at::text, o.data_mode,
-             c.display_ref as customer_ref, r.id as restaurant_id, r.name as restaurant_name, r.slug as restaurant_slug,
-             o.delivery_otp, o.delivery_address_json
-      from orders o join customers c on c.id=o.customer_id join restaurants r on r.id=o.restaurant_id
-      where o.id=${orderId} and o.org_id=${ws.ctx.orgId} and c.display_ref=${customerRef} limit 1`;
+      select o.id,
+             coalesce(o.public_id, o.order_number) as public_id,
+             coalesce(o.status, o.state) as status,
+             o.payment_status,
+             o.payment_method,
+             coalesce(o.total_paise, o.customer_total_paise, 0) as total_paise,
+             o.placed_at::text,
+             o.data_mode,
+             coalesce(c.display_ref, o.customer_ref, o.user_id) as customer_ref,
+             r.id as restaurant_id,
+             coalesce(r.display_name, r.name) as restaurant_name,
+             r.slug as restaurant_slug,
+             o.delivery_otp,
+             o.delivery_address_json
+      from orders o
+      left join customers c on c.id=o.customer_id
+      join restaurants r on r.id=o.restaurant_id
+      where o.id=${orderId} and o.org_id=${ws.ctx.orgId} and (c.display_ref=${customerRef} or o.customer_ref=${customerRef} or o.user_id=${customerRef}) limit 1`;
     if (!rows[0]) return json({ data: null });
-    const items = await sql<{ name: string; qty: number; unit_paise: number }>`select name, qty, unit_paise from order_items where order_id=${orderId} and org_id=${ws.ctx.orgId} order by id`;
-    const events = await sql<{ to_status: string; created_at: string; note: string | null }>`select to_status, created_at::text, note from order_events where order_id=${orderId} and org_id=${ws.ctx.orgId} order by created_at`;
+    const items = await sql<{ name: string; qty: number; unit_paise: number }>`
+      select coalesce(nullif(item_name, ''), nullif(name_snapshot, ''), name) as name,
+             coalesce(quantity, qty, 1) as qty,
+             coalesce(unit_price_paise, unit_paise, 0) as unit_paise
+      from order_items
+      where order_id=${orderId} and org_id=${ws.ctx.orgId}
+      order by id`;
+    const events = await sql<{ to_status: string; created_at: string; note: string | null }>`
+      select coalesce(to_status, new_state) as to_status,
+             coalesce(created_at, at, now())::text as created_at,
+             coalesce(note, reason) as note
+      from order_events
+      where order_id=${orderId} and org_id=${ws.ctx.orgId}
+      order by coalesce(created_at, at)`;
     return json({ data: { ...rows[0], items, events } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unexpected error";

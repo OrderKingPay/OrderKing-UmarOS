@@ -227,6 +227,10 @@ export class CanonicalLedger {
     }
 
     if (!sql) {
+      const isUnitTest = process.env.VITEST === "true" || process.env.NODE_ENV === "test";
+      if (!isUnitTest) {
+        throw new Error("PostgreSQL connection unavailable; CanonicalLedger refuses non-persistent in-memory writes in runtime.");
+      }
       const existingTx = this.inMemoryTransactions.get(params.idempotencyKey);
       if (existingTx) return existingTx;
 

@@ -181,7 +181,7 @@ function TermsPage() {
             <p>
               Order cancellations are governed by our separate Cancellation &amp; Refund Policy. Users may cancel orders prior to kitchen acceptance.
               Once the Restaurant Partner initiates food preparation, cancellation incurs compensation charges equal to the merchant preparation costs.
-              Approved refunds are credited directly to the customer&apos;s source payment method or instant KingPay wallet within 5 to 7 business days.
+              Approved refunds are credited directly to the customer&apos;s source payment method or KingPay wallet within 5 to 7 business days.
             </p>
           </section>
 

@@ -79,7 +79,7 @@ interface EmergencyBroadcastResult {
   insuranceCover: string;
 }
 
-const COD_FLOAT_LIMIT_PAISE = 150_000; // ₹1,500 statutory COD hand-float ceiling
+const COD_FLOAT_LIMIT_PAISE = 200_000; // ₹2,000 statutory COD hand-float ceiling
 
 type SupportedLang = "bn" | "as" | "hi" | "en";
 
@@ -1253,7 +1253,7 @@ function localHumanMentorAnswer(
         `কিং এআই সাপ্তাহিক পেমেন্ট ও সিওডি ব্রিফিং:\n` +
         `• প্রতি বুধবার পেমেন্ট: সোমবার থেকে রবিবারের নেট উপার্জন প্রতি বুধবার দুপুর ২:০০ টার মধ্যে স্বয়ংক্রিয়ভাবে NEFT/IMPS-এর মাধ্যমে ${payoutDest}-এ ট্রান্সফার হয়।\n` +
         `• লেজার স্থিতি: ${settlementLine}\n` +
-        `• সিওডি ক্যাশ ব্যালেন্স: আপনার হাতে রয়েছে ${formatPaise(home.pendingCashPaise)} (সর্বোচ্চ ₹২,৫০০ সীমার মধ্যে ${formatPaise(codRemainingPaise)} বাকি)।\n` +
+        `• সিওডি ক্যাশ ব্যালেন্স: আপনার হাতে রয়েছে ${formatPaise(home.pendingCashPaise)} (সর্বোচ্চ ₹২,০০০ সীমার মধ্যে ${formatPaise(codRemainingPaise)} বাকি)।\n` +
         `• পরামর্শ: হোম স্ক্রিনে ইউপিআই দিয়ে সংগৃহীত নগদ জমা দিন যাতে নির্বিঘ্নে নতুন অর্ডার পেতে পারেন।`
       );
     }
@@ -1262,7 +1262,7 @@ function localHumanMentorAnswer(
         `কিং এআই সাপ্তাহিক পেআউট আৰু চিঅ'ডি বিৱৰণ:\n` +
         `• প্ৰতি বুধবাৰে পেআউট: সোমবাৰৰ পৰা দেওবাৰলৈ সংগ্ৰহ হোৱা উপাৰ্জন প্ৰতি বুধবাৰে দুপৰীয়া ২:০০ বজাৰ ভিতৰত ${payoutDest}-লৈ NEFT/IMPS যোগে ট্ৰেন্সফাৰ হয়।\n` +
         `• লেজাৰ স্থিতি: ${settlementLine}\n` +
-        `• চিঅ'ডি কেছ বেলেঞ্চ: আপোনাৰ হাতত জমা আছে ${formatPaise(home.pendingCashPaise)} (₹২,৫০০ সীমাৰ পৰা ${formatPaise(codRemainingPaise)} বাকী)।\n` +
+        `• চিঅ'ডি কেছ বেলেঞ্চ: আপোনাৰ হাতত জমা আছে ${formatPaise(home.pendingCashPaise)} (₹২,০০০ সীমাৰ পৰা ${formatPaise(codRemainingPaise)} বাকী)।\n` +
         `• পৰামৰ্শ: নতুন অৰ্ডাৰ অবিৰতভাৱে লাভ কৰিবলৈ হোম স্ক্ৰীণত ইউপিআই যোগে চিঅ'ডি জমা কৰক।`
       );
     }
@@ -1271,7 +1271,7 @@ function localHumanMentorAnswer(
         `किंग एआई साप्ताहिक सेटलमेंट व सीओडी ब्रीफिंग:\n` +
         `• हर बुधवार पेआउट: सोमवार से रविवार की शुद्ध कमाई हर बुधवार दोपहर 2:00 बजे तक स्वतः NEFT/IMPS द्वारा ${payoutDest} में ट्रांसफर होती है।\n` +
         `• लेजर स्थिति: ${settlementLine}\n` +
-        `• लाइव सीओडी कैश फ्लोट: आपके पास ${formatPaise(home.pendingCashPaise)} नकद है (₹1,500 की सीमा में से ${formatPaise(codRemainingPaise)} शेष)।\n` +
+        `• लाइव सीओडी कैश फ्लोट: आपके पास ${formatPaise(home.pendingCashPaise)} नकद है (₹2,000 की सीमा में से ${formatPaise(codRemainingPaise)} शेष)।\n` +
         `• सलाह: लगातार नए ऑर्डर पाने के लिए होम स्क्रीन पर यूपीआई द्वारा एकत्र नकद जमा करें।`
       );
     }
@@ -1279,7 +1279,7 @@ function localHumanMentorAnswer(
       `King AI Weekly Settlement & COD Float Briefing:\n` +
       `• Weekly Wednesday Payout: Net earnings from Monday–Sunday transfer automatically every Wednesday by 2:00 PM IST via NEFT/IMPS to ${payoutDest}.\n` +
       `• Ledger Status: ${settlementLine}\n` +
-      `• Live COD Cash Float: You hold ${formatPaise(home.pendingCashPaise)} out of ₹1,500 limit (${formatPaise(codRemainingPaise)} headroom remaining).\n` +
+      `• Live COD Cash Float: You hold ${formatPaise(home.pendingCashPaise)} out of ₹2,000 limit (${formatPaise(codRemainingPaise)} headroom remaining).\n` +
       `• Advice: Deposit collected cash via UPI on the Home screen to keep your COD dispatch uninterrupted.`
     );
   }
@@ -1374,7 +1374,7 @@ function localHumanMentorAnswer(
       `• ডিউটি ও কেওয়াইসি স্ট্যাটাস: ${home.rider.status} (${home.rider.kycStatus}) | আজকের উপার্জন: ${formatPaise(s.todayEarningsPaise)} (${s.completedToday}টি ট্রিপ সম্পন্ন)\n` +
       `• মাইলস্টোন কোচ: ${milestone.remaining > 0 ? `আর ${milestone.remaining}টি ট্রিপ সম্পন্ন করলেই পাবেন +${formatPaise(milestone.bonusPaise)} (${milestone.tierName})` : `${milestone.tierName} আনলক হয়েছে!`}\n` +
       `• সক্রিয় অর্ডার: ${active ? `#${active.orderCode} (${active.restaurant.name} to ${active.customer.area})` : "বর্তমানে কোনো সক্রিয় ট্রিপ নেই"}\n` +
-      `• সিওডি ক্যাশ ব্যালেন্স: হাতে আছে ${formatPaise(home.pendingCashPaise)} (সর্বোচ্চ ₹২,৫০০ সীমার মধ্যে ${formatPaise(codRemainingPaise)} বাকি)\n` +
+      `• সিওডি ক্যাশ ব্যালেন্স: হাতে আছে ${formatPaise(home.pendingCashPaise)} (সর্বোচ্চ ₹২,০০০ সীমার মধ্যে ${formatPaise(codRemainingPaise)} বাকি)\n` +
       `আপনার পেআউট হিসাব, রেস্তোরাঁয় ৬ মিনিট পর ওয়েট পে স্বয়ংক্রিয় ক্রেডিট, ল্যান্ডমার্ক নেভিগেশন, বা ১১২/১০৮ জরুরি এসওএস বিষয়ে যেকোনো প্রশ্ন করতে পারেন!`
     );
   }
@@ -1394,7 +1394,7 @@ function localHumanMentorAnswer(
       `• ड्यूटी व केवाईसी स्थिति: ${home.rider.status} (${home.rider.kycStatus}) | आज की कमाई: ${formatPaise(s.todayEarningsPaise)} (${s.completedToday} डिलीवरी पूरी)\n` +
       `• माइलस्टोन कोच: ${milestone.remaining > 0 ? `केवल ${milestone.remaining} और डिलीवरी पर पाएं +${formatPaise(milestone.bonusPaise)} (${milestone.tierName})` : `${milestone.tierName} अनलॉक!`}\n` +
       `• सक्रिय ऑर्डर: ${active ? `#${active.orderCode} (${active.restaurant.name} to ${active.customer.area})` : "वर्तमान में कोई सक्रिय डिलीवरी नहीं"}\n` +
-      `• सीओडी नकद फ्लोट: हाथ में ${formatPaise(home.pendingCashPaise)} (₹1,500 की सीमा में से ${formatPaise(codRemainingPaise)} शेष)\n` +
+      `• सीओडी नकद फ्लोट: हाथ में ${formatPaise(home.pendingCashPaise)} (₹2,000 की सीमा में से ${formatPaise(codRemainingPaise)} शेष)\n` +
       `पेआउट ब्रेकडाउन, रेस्तरां में 6 मिनट बाद वेट-पे ऑटो-क्रेडिट, लैंडमार्क नेविगेशन, या 112/108 आपातकालीन एसओएस के बारे में कुछ भी पूछें!`
     );
   }
@@ -1403,7 +1403,7 @@ function localHumanMentorAnswer(
     `• Duty & KYC Status: ${home.rider.status} (${home.rider.kycStatus}) | Today's Earnings: ${formatPaise(s.todayEarningsPaise)} (${s.completedToday} trips)\n` +
     `• Milestone Coach: ${milestone.remaining > 0 ? `${milestone.remaining} more trips to unlock +${formatPaise(milestone.bonusPaise)} (${milestone.tierName})` : `${milestone.tierName} unlocked!`}\n` +
     `• Active Order: ${active ? `#${active.orderCode} (${active.restaurant.name} to ${active.customer.area})` : "None right now"}\n` +
-    `• COD Cash Float: ${formatPaise(home.pendingCashPaise)} in hand (${formatPaise(codRemainingPaise)} remaining before ₹1,500 limit)\n` +
+    `• COD Cash Float: ${formatPaise(home.pendingCashPaise)} in hand (${formatPaise(codRemainingPaise)} remaining before ₹2,000 limit)\n` +
     `Ask me anything about your exact payout breakdown, kitchen wait pay auto-credit (>6 mins), landmark navigation, or emergency SOS routing!`
   );
 }

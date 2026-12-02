@@ -137,7 +137,7 @@ export class DisputeDeductionQueue {
       throw new Error(`Dispute amount must be greater than zero, received ${amountPaise}`);
     }
 
-    const disputeId = `disp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const disputeId = `disp_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`;
     const nowIso = new Date().toISOString();
 
     const record: OrderDisputeRecord = {

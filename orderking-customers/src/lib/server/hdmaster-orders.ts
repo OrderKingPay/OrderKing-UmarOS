@@ -35,7 +35,10 @@ export const placeOrderViaHDmaster = createServerFn({ method: "POST" })
     if (built.result.quote.blockers.length) throw new Error(`Order blocked: ${built.result.quote.blockers.join(", ")}`);
     const { baseUrl, token } = hdmasterConfig();
     const sql = await getSql();
-    const zones = await sql<{ city_id: string }>`select city_id from zones where id = ${built.zoneId} limit 1`;
+    let zones = await sql<{ city_id: string }>`select city_id from service_zones where id = ${built.zoneId} limit 1`.catch(() => []);
+    if (!zones[0]?.city_id) {
+      zones = await sql<{ city_id: string }>`select city_id from zones where id = ${built.zoneId} limit 1`.catch(() => []);
+    }
     if (!zones[0]?.city_id) throw new Error("Delivery zone is not configured.");
     const q = built.result.quote;
     const tip = Math.max(0, Math.floor(data.tipPaise || 0));
@@ -65,9 +68,9 @@ export const placeOrderViaHDmaster = createServerFn({ method: "POST" })
         lines: built.pricedLines.map((line) => ({ itemId: line.itemId, name: line.name, qty: line.quantity, unitPaise: line.unitPaise })),
       }),
     });
-    const payload = (await response.json().catch(() => ({}))) as { data?: { orderId: string; status: string; paymentStatus: string; totalPaise: number; dataMode: string }; error?: string };
+    const payload = (await response.json().catch(() => ({}))) as { data?: { orderId: string; publicId?: string; deliveryOtp?: string; status: string; paymentStatus: string; totalPaise: number; dataMode: string }; error?: string };
     if (!response.ok || !payload.data) throw new Error(payload.error ?? `HDmaster order creation failed (${response.status})`);
-    return { orderId: payload.data.orderId, publicId: payload.data.orderId, duplicate: false, authoritative: "HDmaster" as const, status: payload.data.status };
+    return { orderId: payload.data.orderId, publicId: payload.data.publicId || payload.data.orderId, deliveryOtp: payload.data.deliveryOtp ?? null, duplicate: false, authoritative: "HDmaster" as const, status: payload.data.status };
   });
 
 export const cancelOrderViaHDmaster = createServerFn({ method: "POST" })

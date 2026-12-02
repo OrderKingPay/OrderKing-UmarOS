@@ -27,7 +27,7 @@ export class SseHub {
   private heartbeatTimer?: NodeJS.Timeout;
 
   constructor() {
-    // 1000x Capacity Upgrade: Keepalive / Garbage Collection loop
+    // Keepalive / Garbage Collection loop
     this.heartbeatTimer = setInterval(() => {
       this.publish({ event: "ping", data: { ts: Date.now() } });
     }, 30000);

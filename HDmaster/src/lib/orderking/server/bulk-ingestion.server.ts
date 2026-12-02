@@ -47,7 +47,7 @@ export async function bulkIngestCatalog(
 
   for (const r of catalog) {
     try {
-      const restId = `rest_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const restId = `rest_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`;
       zones.add(r.zoneCode);
 
       // 1. Insert Restaurant record
@@ -77,7 +77,7 @@ export async function bulkIngestCatalog(
 
       // 2. Insert Menu Items in batch
       for (const item of r.menuItems) {
-        const itemId = `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const itemId = `item_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`;
         await sql`
           INSERT INTO menu_items (
             id, org_id, restaurant_id, name, description, price_paise, category, is_available, created_at

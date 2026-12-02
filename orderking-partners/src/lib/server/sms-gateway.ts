@@ -131,24 +131,24 @@ async function sendViaFast2SMS(
     );
 
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
+      await res.text().catch(() => "");
       console.warn(`Fast2SMS Smart OTP HTTP ${res.status}, falling back to bulkV2 Quick SMS`);
+    } else {
+      const json = (await res.json()) as {
+        return?: boolean;
+        request_id?: string;
+        message?: string | string[];
+      };
+
+      if (json.return === false) {
+        const msg = Array.isArray(json.message)
+          ? json.message.join(", ")
+          : (json.message || "Fast2SMS Smart OTP rejected request");
+        console.warn(`Fast2SMS Smart OTP rejected (${msg}), falling back to bulkV2 Quick SMS`);
+      } else {
+        return { success: true, messageId: json.request_id || `F2S-SMART-${Date.now()}`, raw: json };
+      }
     }
-
-    const json = (await res.json()) as {
-      return?: boolean;
-      request_id?: string;
-      message?: string | string[];
-    };
-
-    if (json.return === false) {
-      const msg = Array.isArray(json.message)
-        ? json.message.join(", ")
-        : (json.message || "Fast2SMS Smart OTP rejected request");
-      console.warn(`Fast2SMS Smart OTP rejected (${msg}), falling back to bulkV2 Quick SMS`);
-    }
-
-    if (json.return !== false) { return { success: true, messageId: json.request_id || `F2S-SMART-${Date.now()}`, raw: json }; }
   }
 
   const route = (process.env.FAST2SMS_ROUTE || "q").trim().replace(/^["']|["']$/g, "").toLowerCase();
@@ -1125,6 +1125,7 @@ export async function handleSendPartnerOtp(data: {
 export async function handleVerifyPartnerOtp(data: {
   phone: string;
   otp: string;
+  name?: string;
 }) {
   const cleanPhone = sanitizeIndianPhone(data.phone || "");
   const cleanOtp = (data.otp || "").replace(/\D/g, "").trim();
@@ -1174,37 +1175,49 @@ export async function handleVerifyPartnerOtp(data: {
   // Clear used OTP
   partnerOtpStore.delete(cleanPhone);
 
-  const email = `${cleanPhone}@partner.orderkingpay.com`;
+  const defaultEmail = `${cleanPhone}@partner.orderkingpay.com`;
   const legacyEmail = `${cleanPhone}@partner.orderking.in`;
   const credential = `PartnerOtp#${cleanPhone}!2026`;
 
   let isNewUser = true;
   let hasRestaurant = false;
+  let resolvedEmail = defaultEmail;
+  let resolvedName = data.name?.trim() || `Partner ${cleanPhone.slice(-4)}`;
+  let matchedUserId: string | null = null;
   try {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
     const existingUsers = await sql`
-      SELECT id, email FROM "user" 
-      WHERE email = ${email} OR email = ${legacyEmail} 
+      SELECT id, email, name FROM "user" 
+      WHERE email = ${defaultEmail} OR email = ${legacyEmail} 
       LIMIT 1
     `;
-    let matchedUserId: string | null = null;
     if (existingUsers && existingUsers.length > 0) {
       isNewUser = false;
       matchedUserId = existingUsers[0].id as string;
+      resolvedEmail = (existingUsers[0].email as string)?.trim() || defaultEmail;
+      resolvedName = (existingUsers[0].name as string)?.trim() || resolvedName;
       try {
         const { hashPassword } = await import("better-auth/crypto");
         const hashedPassword = await hashPassword(credential);
-        await sql`UPDATE "account" SET password = ${hashedPassword}, "updatedAt" = NOW() WHERE "userId" = ${matchedUserId} AND "providerId" = 'credential'`;
+        const updatedAcc = await sql<{ id: string }>`
+          UPDATE "account"
+          SET password = ${hashedPassword}, "updatedAt" = NOW()
+          WHERE "userId" = ${matchedUserId} AND "providerId" = 'credential'
+          RETURNING id
+        `;
+        if (!updatedAcc || updatedAcc.length === 0) {
+          const { newId } = await import("@/lib/utils");
+          await sql`
+            INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+            VALUES (${newId("acc")}, ${matchedUserId}, 'credential', ${matchedUserId}, ${hashedPassword}, NOW(), NOW())
+          `;
+        }
       } catch {
         // ignore hash update error
       }
     }
     // Check if phone or user already has an active restaurant OR active restaurant_staff membership
-    const candidateUserIds = ['prt_' + cleanPhone, cleanPhone];
-    if (matchedUserId) {
-      candidateUserIds.push(matchedUserId);
-    }
     const restRows = await sql`
       SELECT id FROM restaurants
       WHERE owner_user_id = ${'prt_' + cleanPhone}
@@ -1242,11 +1255,88 @@ export async function handleVerifyPartnerOtp(data: {
   return {
     success: true,
     phone: cleanPhone,
-    email,
+    email: resolvedEmail,
     credential,
     isNewUser,
     hasRestaurant,
+    userId: matchedUserId ?? undefined,
+    name: resolvedName,
   };
+}
+
+async function establishPartnerBetterAuthSession(
+  verified: Awaited<ReturnType<typeof handleVerifyPartnerOtp>>,
+  requestedName?: string,
+): Promise<{ userId: string; sessionToken: string | null } | null> {
+  const { auth, authConfigured } = await import("@/lib/auth/server");
+  if (!authConfigured) return null;
+
+  let headers = new Headers();
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const req = getRequest();
+    if (req) headers = new Headers(req.headers);
+  } catch {
+    // Outside TanStack request context
+  }
+  headers.delete("cookie");
+  headers.delete("authorization");
+  if (!headers.get("host")) headers.set("host", "partner.orderkingpay.com");
+  if (!headers.get("x-forwarded-proto")) headers.set("x-forwarded-proto", "https");
+
+  const displayName = requestedName?.trim() || verified.name || `Partner ${verified.phone.slice(-4)}`;
+
+  const signUpWithHeaders = () =>
+    auth.api.signUpEmail({
+      body: {
+        email: verified.email,
+        password: verified.credential,
+        name: displayName,
+        rememberMe: true,
+      },
+      headers,
+      returnHeaders: true,
+    });
+
+  const signInWithHeaders = () =>
+    auth.api.signInEmail({
+      body: {
+        email: verified.email,
+        password: verified.credential,
+        rememberMe: true,
+      },
+      headers,
+      returnHeaders: true,
+    });
+
+  let result: {
+    headers: Headers;
+    response: { token: string | null; user?: { id: string } };
+  };
+  if (verified.isNewUser) {
+    try {
+      result = await signUpWithHeaders();
+    } catch {
+      result = await signInWithHeaders();
+    }
+  } else {
+    try {
+      result = await signInWithHeaders();
+    } catch {
+      try {
+        result = await signUpWithHeaders();
+      } catch {
+        result = await signInWithHeaders();
+      }
+    }
+  }
+
+  const userId = result?.response?.user?.id || verified.userId || "";
+  if (!userId) {
+    throw new Error("Failed to establish persistent Better Auth partner session.");
+  }
+  const sessionToken = result?.headers?.get("set-auth-token") || result?.response?.token || null;
+  return { userId, sessionToken };
 }
 
 export const sendPartnerOtpFn = createServerFn({ method: "POST" })
@@ -1266,32 +1356,18 @@ export const sendPartnerOtpFn = createServerFn({ method: "POST" })
   });
 
 export const verifyPartnerOtpFn = createServerFn({ method: "POST" })
-  .validator((input: { phone: string; otp: string }) => input)
+  .validator((input: { phone: string; otp: string; name?: string }) => input)
   .handler(async ({ data }) => {
     try {
+      const { assertSameSiteRequest } = await import("@/lib/auth/isolation.server");
+      assertSameSiteRequest();
       const res = await handleVerifyPartnerOtp(data);
-      if (res && res.success) {
-        try {
-          const { setCookie } = await import("@tanstack/react-start/server");
-          const profile = {
-            id: "prt_" + res.phone,
-            phone: res.phone,
-            email: res.email,
-            name: `Partner ${res.phone.slice(-4)}`,
-            role: "partner",
-          };
-          const cookieVal = encodeURIComponent(JSON.stringify(profile));
-          setCookie("orderking_partner_session", cookieVal, {
-            path: "/",
-            maxAge: 30 * 24 * 3600,
-            sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
-          });
-        } catch (cookieErr) {
-          console.warn("[verifyPartnerOtpFn] Server setCookie non-fatal error:", cookieErr);
-        }
-      }
-      return res;
+      const baSession = await establishPartnerBetterAuthSession(res, data.name);
+      return {
+        ...res,
+        userId: baSession?.userId ?? res.userId,
+        sessionToken: baSession?.sessionToken ?? null,
+      };
     } catch (err: any) {
       console.error("[verifyPartnerOtpFn] Verification failed:", err);
       return {
@@ -1300,6 +1376,8 @@ export const verifyPartnerOtpFn = createServerFn({ method: "POST" })
         isNewUser: false,
         email: "",
         hasRestaurant: false,
+        userId: undefined,
+        sessionToken: null,
         error: err instanceof Error ? err.message : "Invalid verification code. Please check the code or tap Resend.",
       };
     }

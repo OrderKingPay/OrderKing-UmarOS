@@ -275,7 +275,7 @@ export async function executeRazorpayXPayout(
         name: "OrderKing Beneficiary",
       },
       amountPaise: Math.round(amt * 100),
-      referenceId: `pout_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      referenceId: `pout_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`,
       narration: "KingPay P2P Transfer",
       mode: "UPI",
       purpose: "payout",

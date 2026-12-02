@@ -263,7 +263,7 @@ export function B2BFranchiseOnboardingEngine() {
 
   return (
     <div className="w-full bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-sm overflow-hidden font-sans">
-      {/* Institutional Capital Acquisition Header */}
+      {/* Franchise Capital Acquisition Header */}
       <div className="border-b border-slate-200 bg-gradient-to-r from-slate-50 via-white to-slate-50 p-6 md:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">

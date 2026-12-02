@@ -117,11 +117,9 @@ function RiderRootLayout() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const isPublic = location === "/login" || location === "/benefits" || location === "/terms" || location === "/privacy" || location.startsWith("/api");
-    const hasCookie = document.cookie.includes("orderking_rider_session");
-    const hasStorage = Boolean(window.localStorage.getItem("orderking_rider_session") || window.localStorage.getItem("orderking_user"));
-    if (!isPublic && !hasCookie && !hasStorage) {
-      window.location.replace("/login");
+    // Clear legacy unsigned client cookie if present; auth uses HttpOnly Better Auth session cookies
+    if (document.cookie.includes("orderking_rider_session=")) {
+      document.cookie = "orderking_rider_session=; path=/; max-age=0; SameSite=Lax";
     }
   }, [location]);
 

@@ -285,6 +285,13 @@ export async function executeAutonomousEmployeeTask(taskType: string, payload: a
  * 3. If external provider missing key -> gracefully and truthfully executes via Sovereign Local Core.
  */
 export async function executeFounderAiChat(
+  _request: AiChatRequest,
+  _onStreamEvent?: (event: StreamEvent) => void
+): Promise<AiChatResult> {
+  throw new Error("Unauthorized: Founder workspace AI is disabled on customer endpoints. Use authenticated customer support concierge.");
+}
+
+async function _disabledExecuteFounderAiChat(
   request: AiChatRequest,
   onStreamEvent?: (event: StreamEvent) => void
 ): Promise<AiChatResult> {

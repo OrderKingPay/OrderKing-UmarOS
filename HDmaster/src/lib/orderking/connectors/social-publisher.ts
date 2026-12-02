@@ -184,7 +184,7 @@ export class SocialRateLimiter {
 }
 
 /**
- * Simulates campaign dispatch with realistic metrics estimation
+ * Validates, signs, and queues a social campaign dispatch with zeroed initial analytics
  */
 export function dispatchSocialCampaign(
   post: SocialPostPayload,

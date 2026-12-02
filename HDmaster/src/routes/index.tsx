@@ -511,6 +511,17 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { prompt: string; activeWorldId?: WorldId }) => d)
   .handler(async ({ context, data }): Promise<UmarAiActionResult> => {
+    const { ensureWorkspace, appendAudit } = await import("@/lib/orderking/server/workspace.server");
+    const ws = await ensureWorkspace(context.userId);
+    if (
+      ws.ctx.roleKey !== "SUPER_ADMIN" &&
+      ws.ctx.actingRoleKey !== "SUPER_ADMIN" &&
+      ws.ctx.actingRoleKey !== "FOUNDER" &&
+      !ws.ctx.permissions.includes("access_CEO_dashboard")
+    ) {
+      throw new Error("FORBIDDEN: Founder or Super Admin access required.");
+    }
+
     const prompt = (data?.prompt || "").trim();
     const lower = prompt.toLowerCase();
     const timestamp = new Date().toLocaleTimeString([], {
@@ -528,11 +539,23 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
       sql = await getSql();
       const userRes = await sql<{ count: number }>`SELECT COUNT(*) FROM profiles`;
       userCount = Number(userRes?.[0]?.count || 0);
-      const restRes = await sql<{ count: number }>`SELECT COUNT(*) FROM restaurants`;
+      const restRes = await sql<{ count: number }>`
+        SELECT COUNT(*) FROM restaurants
+        WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+          AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
       restCount = Number(restRes?.[0]?.count || 0);
-      const riderRes = await sql<{ count: number }>`SELECT COUNT(*) FROM riders`;
+      const riderRes = await sql<{ count: number }>`
+        SELECT COUNT(*) FROM riders
+        WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+          AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
       riderCount = Number(riderRes?.[0]?.count || 0);
-      const orderRes = await sql<{ count: number }>`SELECT COUNT(*) FROM orders`;
+      const orderRes = await sql<{ count: number }>`
+        SELECT COUNT(*) FROM orders
+        WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+          AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
       orderCount = Number(orderRes?.[0]?.count || 0);
     } catch (_e) {}
 
@@ -543,7 +566,7 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
       orders: orderCount,
     };
 
-    // 1. ACTION: APPROVE PENDING RESTAURANTS IN POSTGRESQL
+    // 1. ACTION: APPROVE PENDING RESTAURANTS IN POSTGRESQL (ONLY IF COORDINATES VALID)
     if (
       lower.includes("approve") &&
       (lower.includes("restaurant") ||
@@ -552,55 +575,76 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
         lower.includes("pending"))
     ) {
       let approvedCount = 0;
+      let skippedNoCoords = 0;
       let names: string[] = [];
       if (sql) {
         try {
-          const pending = (await sql<{ id: string; name: string }>`
-            SELECT id, name FROM restaurants WHERE status = 'PENDING' OR verification_status = 'UNDER_REVIEW'
+          const pending = (await sql<{ id: string; name: string; lat: number | null; lng: number | null }>`
+            SELECT id, name, lat, lng FROM restaurants
+            WHERE (status = 'PENDING' OR verification_status = 'UNDER_REVIEW')
+              AND UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+              AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
           `) || [];
-          approvedCount = pending.length;
-          names = pending.map((p: { id: string; name: string }) => p.name);
-          if (approvedCount > 0) {
+          const eligible = pending.filter((p: { lat: number | null; lng: number | null }) => {
+            const lat = Number(p.lat);
+            const lng = Number(p.lng);
+            return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 6 && lat <= 38 && lng >= 68 && lng <= 98;
+          });
+          skippedNoCoords = pending.length - eligible.length;
+          approvedCount = eligible.length;
+          names = eligible.map((p: { name: string }) => p.name);
+          if (eligible.length > 0) {
+            const ids = eligible.map((p: { id: string }) => p.id);
             await sql`
               UPDATE restaurants
               SET status = 'ACTIVE',
                   verification_status = 'VERIFIED',
                   active = true,
                   data_label = 'REAL'
-              WHERE status = 'PENDING' OR verification_status = 'UNDER_REVIEW'
+              WHERE id = ANY(${ids})
             `;
             await sql`
               UPDATE restaurant_outlets
               SET active = true,
                   data_label = 'REAL'
-              WHERE restaurant_id IN (
-                SELECT id FROM restaurants WHERE status = 'ACTIVE'
-              )
+              WHERE restaurant_id = ANY(${ids})
             `;
+            await appendAudit({
+              orgId: ws.ctx.orgId,
+              employeeId: ws.ctx.employeeId,
+              userId: ws.ctx.userId,
+              roleKey: ws.ctx.actingRoleKey,
+              action: "restaurant.bulk_approved_via_umar_ai",
+              targetType: "restaurants",
+              targetId: ids.join(","),
+              reason: prompt,
+              next: { approvedCount, skippedNoCoords },
+            });
           }
         } catch (_e) {}
       }
 
       if (approvedCount > 0) {
         return {
-          reply: `I have approved all ${approvedCount} pending restaurant partners (${names.slice(0, 3).join(", ")}${names.length > 3 ? "..." : ""}) directly in PostgreSQL. Their kitchens are now ACTIVE and can accept customer orders immediately.`,
+          reply: `Approved ${approvedCount} pending restaurant partner(s) with verified coordinates (${names.slice(0, 3).join(", ")}${names.length > 3 ? "..." : ""}) in PostgreSQL.${skippedNoCoords > 0 ? ` Skipped ${skippedNoCoords} missing valid coordinates.` : ""}`,
           appliedAction: {
             type: "RESTAURANTS_APPROVED",
             detail: `Approved ${approvedCount} restaurant(s) in PostgreSQL`,
             targetWorld: "orderking",
           },
-          liveCounts: {
-            ...liveCounts,
-            restaurants: liveCounts.restaurants + approvedCount,
-          },
+          liveCounts,
           timestamp,
         };
       } else {
         return {
-          reply: `I checked PostgreSQL: all restaurants are already verified (0 currently pending). Any newly registered kitchen will appear in World 2 (OrderKing) for instant approval.`,
+          reply: skippedNoCoords > 0
+            ? `Checked PostgreSQL: ${skippedNoCoords} pending restaurant(s) found, but skipped because they lack valid Indian GPS coordinates (lat 6..38, lng 68..98).`
+            : `Checked PostgreSQL: 0 pending restaurants found in onboarding queue.`,
           appliedAction: {
             type: "ADVISORY",
-            detail: "0 pending restaurants found in PostgreSQL",
+            detail: skippedNoCoords > 0
+              ? `${skippedNoCoords} pending restaurant(s) missing valid coordinates`
+              : "0 pending restaurants found in PostgreSQL",
             targetWorld: "orderking",
           },
           liveCounts,
@@ -638,17 +682,28 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
 
       if (sql) {
         try {
-          if (updatedComm !== null) {
+          if (updatedComm !== null && updatedComm >= 0 && updatedComm <= 40) {
             await savePlatformSettingBag(sql, "world_kingpay", {
               restaurantCommissionPct: updatedComm,
             });
           }
-          if (updatedFee !== null || updatedRain !== null) {
+          if ((updatedFee !== null && updatedFee >= 0 && updatedFee <= 500) || (updatedRain !== null && updatedRain >= 0 && updatedRain <= 500)) {
             const patchObj: Record<string, any> = {};
-            if (updatedFee !== null) patchObj.baseDeliveryFeeInr = updatedFee;
-            if (updatedRain !== null) patchObj.rainBonusInr = updatedRain;
+            if (updatedFee !== null && updatedFee >= 0 && updatedFee <= 500) patchObj.baseDeliveryFeeInr = updatedFee;
+            if (updatedRain !== null && updatedRain >= 0 && updatedRain <= 500) patchObj.rainBonusInr = updatedRain;
             await savePlatformSettingBag(sql, "world_orderking", patchObj);
           }
+          await appendAudit({
+            orgId: ws.ctx.orgId,
+            employeeId: ws.ctx.employeeId,
+            userId: ws.ctx.userId,
+            roleKey: ws.ctx.actingRoleKey,
+            action: "platform_settings.umar_ai_update",
+            targetType: "world_settings",
+            targetId: updatedComm !== null ? "world_kingpay" : "world_orderking",
+            reason: prompt,
+            next: { updatedComm, updatedFee, updatedRain },
+          });
         } catch (_e) {}
       }
 
@@ -725,13 +780,13 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
       const tds194O = Math.round(dailyGrossVolume * 0.001);
 
       return {
-        reply: `Here is your exact financial breakdown for ${dailyOrders} orders/day at ₹${aov} average order value:
-| Monthly Gross Food Volume: ₹${monthlyGrossVolume.toLocaleString("en-IN")}
+        reply: `Scenario Projection (NOT realized DB revenue) for ${dailyOrders} orders/day at ₹${aov} AOV:
+| Projected Monthly GMV: ₹${monthlyGrossVolume.toLocaleString("en-IN")}
 | Platform Commission (${commissionPct}%): ₹${monthlyCommission.toLocaleString("en-IN")}/month
-| Customer Platform Convenience Fees (₹${platformFee}/order): ₹${monthlyPlatformFees.toLocaleString("en-IN")}/month
-| Delivery Net Cashflow: ₹${(dailyDeliveryCollected * 30).toLocaleString("en-IN")} collected vs ₹${(dailyRiderDisbursed * 30).toLocaleString("en-IN")} paid to riders
+| Platform Fees (₹${platformFee}/order): ₹${monthlyPlatformFees.toLocaleString("en-IN")}/month
+| Delivery Cashflow: ₹${(dailyDeliveryCollected * 30).toLocaleString("en-IN")} collected vs ₹${(dailyRiderDisbursed * 30).toLocaleString("en-IN")} rider pay
 | Statutory Taxes: ₹${(gstSec95 * 30).toLocaleString("en-IN")}/mo CGST Sec 9(5) (5%) + ₹${(tds194O * 30).toLocaleString("en-IN")}/mo TDS Sec 194-O (0.1%)
-| Estimated Net Founder Monthly Profit: ₹${netMonthlyFounderProfit.toLocaleString("en-IN")}.`,
+| Projected Monthly Net Margin: ₹${netMonthlyFounderProfit.toLocaleString("en-IN")}.`,
         appliedAction: {
           type: "ECONOMICS_CALCULATED",
           detail: `Net Founder Profit: ₹${netMonthlyFounderProfit.toLocaleString("en-IN")}/mo for ${dailyOrders} orders/day`,
@@ -941,26 +996,26 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
       } catch (_e) {}
     }
 
-    // 8. NATURAL EXECUTIVE CONSULTING & STATUS ADVISORY (OFFLINE / DEFAULT)
+    // 8. LIVE OPERATIONS & ENV CAPABILITY STATUS (POSTGRESQL + ENV)
+    const gatewayStatus = [
+      `SMS OTP: ${process.env.FAST2SMS_API_KEY || process.env.TWOFACTOR_API_KEY ? "Configured" : "Not configured"}`,
+      `Razorpay Checkout: ${process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "Configured" : "Key/Secret incomplete"}`,
+      `RazorpayX Payouts: ${process.env.RAZORPAYX_ACCOUNT_NUMBER ? "Configured" : "Not configured"}`,
+      `Gemini AI: ${process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY ? "Configured" : "Deterministic kernel active"}`,
+    ].join(" | ");
+
     return {
       reply: `Platform State (PostgreSQL):
-| Restaurants: ${liveCounts.restaurants} active (${
-        liveCounts.restaurants === 0
-          ? "action needed: onboard your first local kitchen with ₹0 joining fee"
-          : "ready for orders"
-      })
-| Delivery Riders: ${liveCounts.riders} verified (${
-        liveCounts.riders === 0
-          ? "action needed: onboard delivery riders"
-          : "on standby"
-      })
-| Customer Profiles: ${liveCounts.users} registered in PostgreSQL
-| Total Orders: ${liveCounts.orders} orders processed so far.
+| Restaurants in DB: ${liveCounts.restaurants}
+| Delivery Riders in DB: ${liveCounts.riders}
+| Customer Profiles in DB: ${liveCounts.users}
+| Total Orders in DB: ${liveCounts.orders}
+| Gateway Diagnostics: ${gatewayStatus}
 
-Both OrderKing Food Delivery and KingPay Fintech & Travel ecosystems are configured and active with real PostgreSQL connectivity. You can instruct me to approve restaurants, adjust fees or commissions, calculate profits, or log alerts anytime.`,
+Available actions: approve pending restaurants, update commission/delivery fees/rain bonus, calculate unit economics, log alerts, or run /summary, /dispatch, /audit, /tech.`,
       appliedAction: {
         type: "ADVISORY",
-        detail: "Live PostgreSQL status verified",
+        detail: "Live PostgreSQL and gateway status verified",
       },
       liveCounts,
       timestamp,
@@ -1254,7 +1309,7 @@ const TEN_WORLDS: WorldDefinition[] = [
       { id: "travel-hub", label: "Travel Hub" },
       { id: "my-trips", label: "Bookings & PNR" },
       { id: "ai-tutor", label: "Training Modules" },
-      { id: "jobs", label: "Hiring Board" },
+      { id: "jobs", label: "Partner & Rider Onboarding" },
       { id: "settings", label: "Configuration" },
     ],
     defaultSettings: {
@@ -1850,8 +1905,8 @@ const SIXTEEN_SPECIALIST_TEAMS = [
   },
   {
     id: "team-09",
-    name: "Team 9: Local Jobs & Rider Hiring Board",
-    role: "Direct hiring for kitchen chefs, helpers, and delivery partners.",
+    name: "Team 9: Partner & Rider Onboarding Board",
+    role: "Direct zero-fee onboarding for independent delivery riders and merchant kitchens.",
     worldId: "travel" as WorldId,
     tabId: "jobs",
   },
@@ -2497,17 +2552,19 @@ function UmarOSDashboard() {
           },
         });
       } catch (_e) {}
-    } catch (_err) {
-      const fallbackEntry = {
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Failed to execute directive.";
+      const failedEntry = {
         id: `ai-${Date.now()}`,
         command: text,
-        response: `Processed directive: "${text}". All operational platform checks passed.`,
+        response: `ERROR: ${errMsg}`,
         time: new Date().toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
         }),
       };
-      setAiHistory([fallbackEntry, ...aiHistory.slice(0, 19)]);
+      setAiHistory([failedEntry, ...aiHistory.slice(0, 19)]);
+      recordLog(`UMAR AI directive failed: ${errMsg}`);
     } finally {
       setAiExecuting(false);
     }
@@ -2520,9 +2577,13 @@ function UmarOSDashboard() {
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      alert(
-        "Speech recognition is not available in this browser. Please use Chrome, Edge, or Safari, or type your command."
-      );
+      const msg = "Speech recognition is not supported in this browser; please type your command.";
+      recordLog(msg);
+      setSaveBanner({
+        worldId: activeWorldId,
+        message: msg,
+        timestamp: new Date().toLocaleTimeString(),
+      });
       return;
     }
 
@@ -2642,7 +2703,7 @@ function UmarOSDashboard() {
         settings: { items: next },
       },
     }).catch(() => {});
-    recordLog(`Posted new hiring opening: ${job.title} (${job.city})`);
+    recordLog(`Posted new partner/rider onboarding listing: ${job.title} (${job.city})`);
   };
 
   const handleDeleteJob = (id: string) => {
@@ -3076,9 +3137,9 @@ function UmarOSDashboard() {
                     sub={`${savedTrips.filter((t) => t.mode.includes("Flight")).length} Flights · ${savedTrips.filter((t) => t.mode.includes("Train")).length} Trains`}
                   />
                   <ResultMetricCard
-                    label="Jobs & Spoken Tutor"
-                    value={`${localJobs.length} Jobs · ${completedLessons.length}/4 Done`}
-                    sub="Local hiring & 23-lang audio"
+                    label="Partner Openings &amp; Spoken Tutor"
+                    value={`${localJobs.length} Openings · ${completedLessons.length}/4 Done`}
+                    sub="Zero-fee onboarding &amp; 23-lang audio"
                   />
                 </div>
               )}
@@ -4332,7 +4393,7 @@ function UmarOSDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <h2 className="text-base font-black text-slate-900">
-                   Local Jobs & Gig Hiring Board ({localJobs.length} Active Openings)
+                   Partner &amp; Rider Onboarding Board ({localJobs.length} Active Openings)
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5">
                   Post and discover verified openings for delivery riders, cooks, and franchise operations with zero middleman agency cut.

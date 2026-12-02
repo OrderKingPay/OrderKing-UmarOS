@@ -1,5 +1,5 @@
 import { ensureWorkspace, nid } from "@/lib/orderking/server/workspace.server";
-import { requirePermission } from "@/lib/orderking/rbac";
+import { ForbiddenError, requirePermission } from "@/lib/orderking/rbac";
 import { getSql } from "@/lib/db";
 import { z } from "zod";
 
@@ -18,18 +18,26 @@ function serviceUserId(request: Request): string {
 /**
  * The rider app is a trusted server-to-server caller. Its public client never
  * gets the service token. The rider identity is therefore carried as a
- * server-added header and resolved to the HDmaster rider row; a query-string
- * rider id is deliberately not accepted.
+ * server-added header and resolved to an existing verified HDmaster rider row;
+ * a query-string rider id is deliberately not accepted.
  */
 async function resolveRiderId(request: Request, orgId: string) {
   const riderUserId = request.headers.get("x-order-king-rider-user-id")?.trim();
   if (!riderUserId) throw new Error("Rider identity is required");
   const sql = await getSql();
-  const rows = await sql<{ id: string }>`select id from riders where org_id=${orgId} and user_id=${riderUserId} and data_mode='PRODUCTION' and status in ('ACTIVE','ONLINE','BUSY') limit 1`;
+  const rows = await sql<{ id: string; kyc_status: string | null }>`
+    select id, kyc_status from riders
+    where (org_id=${orgId} or org_id is null)
+      and (user_id=${riderUserId} or id=${riderUserId})
+      and upper(coalesce(data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+    limit 1
+  `;
   if (!rows[0]) {
-    const newId = nid('rid');
-    await sql`insert into riders (id, org_id, city_id, user_id, display_ref, phone_masked, data_mode, status, online, current_lat, current_lng) values (${newId}, ${orgId}, 'city_1', ${riderUserId}, 'RIDER_' || substring(${riderUserId} from 1 for 6), 'MASKED', 'PRODUCTION', 'ONLINE', 1, 0, 0)`;
-    return newId;
+    throw new ForbiddenError("Rider profile not registered; complete onboarding first");
+  }
+  const kycStatus = String(rows[0].kyc_status || "").toUpperCase();
+  if (["REJECTED", "SUSPENDED", "BANNED", "REVOKED"].includes(kycStatus)) {
+    throw new ForbiddenError(`Rider KYC status ${kycStatus} is not permitted for dispatch`);
   }
   return rows[0].id;
 }
@@ -43,12 +51,32 @@ export async function handleRiderOffersHttp(request: Request): Promise<Response>
     const sql = await getSql();
 
     if (request.method === "GET") {
-      const rows = await sql<{ id: string; order_id: string; score: number; distance_m: number | null; eta_seconds: number | null; offered_at: string; expires_at: string; restaurant_id: string; restaurant_name: string; restaurant_address: string; restaurant_lat: number | null; restaurant_lng: number | null; customer_lat: number | null; customer_lng: number | null; customer_name: string | null; customer_phone: string | null; customer_address: string | null; zone_name: string; total_paise: number }>`
-        select da.id, da.order_id, da.score, da.distance_m, da.eta_seconds, da.offered_at::text, (da.offered_at + interval '30 seconds')::text as expires_at,
-               r.id as restaurant_id, r.name as restaurant_name, r.address as restaurant_address, (select lat from restaurant_outlets ro where ro.restaurant_id = r.id and ro.active = true limit 1) as restaurant_lat, (select lng from restaurant_outlets ro where ro.restaurant_id = r.id and ro.active = true limit 1) as restaurant_lng, cast(o.delivery_address_json->>'lat' as float) as customer_lat, cast(o.delivery_address_json->>'lng' as float) as customer_lng, cast(o.delivery_address_json->>'name' as text) as customer_name, cast(o.delivery_address_json->>'phone' as text) as customer_phone, cast(o.delivery_address_json->>'address' as text) as customer_address, z.name as zone_name, o.total_paise
-        from dispatch_assignments da join orders o on o.id=da.order_id join restaurants r on r.id=o.restaurant_id join zones z on z.id=o.zone_id
-        where da.org_id=${ws.ctx.orgId} and da.rider_id=${riderId} and da.status='OFFERED' and o.data_mode='PRODUCTION' and o.status in ('PREPARING', 'READY')
-          and da.offered_at > now() - interval '30 seconds' order by da.offered_at desc limit 5`;
+      const rows = await sql<{ id: string; order_id: string; score: number; distance_m: number | null; eta_seconds: number | null; offered_at: string; expires_at: string; restaurant_id: string; restaurant_name: string; restaurant_address: string; restaurant_lat: number | null; restaurant_lng: number | null; customer_lat: number | null; customer_lng: number | null; customer_name: string | null; customer_phone: string | null; customer_address: string | null; zone_name: string; total_paise: number; payment_method: string | null; delivery_otp: string | null }>`
+        select da.id, da.order_id, da.score, da.distance_m, da.eta_seconds, da.offered_at::text, (da.offered_at + interval '60 seconds')::text as expires_at,
+               r.id as restaurant_id, r.name as restaurant_name, coalesce(r.address, '') as restaurant_address,
+               coalesce((select lat from restaurant_outlets ro where ro.restaurant_id = r.id and ro.active = true limit 1), r.lat) as restaurant_lat,
+               coalesce((select lng from restaurant_outlets ro where ro.restaurant_id = r.id and ro.active = true limit 1), r.lng) as restaurant_lng,
+               coalesce(cast(o.delivery_lat as float), cast(o.delivery_address_json::jsonb->>'lat' as float)) as customer_lat,
+               coalesce(cast(o.delivery_lng as float), cast(o.delivery_address_json::jsonb->>'lng' as float)) as customer_lng,
+               coalesce(cast(o.delivery_address_json::jsonb->>'name' as text), o.customer_name, 'Customer') as customer_name,
+               cast(o.delivery_address_json::jsonb->>'phone' as text) as customer_phone,
+               coalesce(cast(o.delivery_address_json::jsonb->>'line1' as text), cast(o.delivery_address_json::jsonb->>'address' as text), o.customer_area) as customer_address,
+               coalesce(sz.name, z.name, o.zone_id, '') as zone_name,
+               o.total_paise, o.payment_method, o.delivery_otp
+        from dispatch_assignments da
+        join orders o on o.id=da.order_id
+        join restaurants r on r.id=o.restaurant_id
+        left join service_zones sz on sz.id=o.zone_id
+        left join zones z on z.id=o.zone_id
+        where da.org_id=${ws.ctx.orgId}
+          and da.rider_id=${riderId}
+          and da.status='OFFERED'
+          and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+          and upper(coalesce(o.data_label, 'REAL')) != 'SIMULATED'
+          and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY')
+          and da.offered_at > now() - interval '90 seconds'
+        order by da.offered_at desc
+        limit 5`;
       return json({ data: rows });
     }
 
@@ -93,28 +121,29 @@ export async function handleRiderOffersHttp(request: Request): Promise<Response>
           and da.org_id=${ws.ctx.orgId}
           and da.rider_id=${riderId}
           and da.status='OFFERED'
-          and da.offered_at > now()-interval '30 seconds'
+          and da.offered_at > now()-interval '90 seconds'
           and o.org_id=${ws.ctx.orgId}
-          and o.data_mode='PRODUCTION'
-          and o.status in ('PREPARING', 'READY')
+          and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+          and upper(coalesce(o.data_label, 'REAL')) != 'SIMULATED'
+          and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY')
           and o.rider_id is null
-          and r.org_id=${ws.ctx.orgId}
-          and r.data_mode='PRODUCTION'
-          and r.status in ('ACTIVE','ONLINE','BUSY')
-          and r.online=1
+          and (r.org_id=${ws.ctx.orgId} or r.org_id is null)
+          and upper(coalesce(r.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+          and upper(coalesce(r.status, '')) in ('ACTIVE','ONLINE','AVAILABLE','BUSY')
+          and (coalesce(r.online, 0) = 1 or r.is_online = true)
           and r.active_order_id is null
         for update of da, o, r
       ),
       order_claim as (
-        update orders o set rider_id=c.rider_id, status='RIDER_ASSIGNED'
+        update orders o set rider_id=c.rider_id, status='RIDER_ASSIGNED', state='RIDER_ASSIGNED', updated_at=now()
         from candidate c
-        where o.id=c.order_id and o.org_id=${ws.ctx.orgId} and o.data_mode='PRODUCTION' and o.status in ('PREPARING', 'READY') and o.rider_id is null
+        where o.id=c.order_id and o.org_id=${ws.ctx.orgId} and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST') and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY') and o.rider_id is null
         returning o.id, c.rider_id, c.offer_id
       ),
       rider_claim as (
-        update riders r set active_order_id=oc.id
+        update riders r set active_order_id=oc.id, status='BUSY', updated_at=now()
         from order_claim oc
-        where r.id=oc.rider_id and r.org_id=${ws.ctx.orgId} and r.data_mode='PRODUCTION' and r.online=1 and r.active_order_id is null
+        where r.id=oc.rider_id and (r.org_id=${ws.ctx.orgId} or r.org_id is null) and upper(coalesce(r.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST') and (coalesce(r.online, 0) = 1 or r.is_online = true) and r.active_order_id is null
         returning r.id, oc.id as order_id, oc.offer_id
       ),
       assignment_claim as (
@@ -154,6 +183,7 @@ export async function handleRiderOffersHttp(request: Request): Promise<Response>
       }
     }
 
+    if (err instanceof ForbiddenError) return json({ error: err.message, code: "FORBIDDEN" }, 403);
     return json({ error: message, code: message === "Unauthorized" ? "UNAUTHORIZED" : "BAD_REQUEST" }, message === "Unauthorized" ? 401 : 400);
   }
 }

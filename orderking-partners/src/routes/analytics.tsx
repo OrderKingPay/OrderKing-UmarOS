@@ -54,7 +54,7 @@ function AnalyticsPage() {
   const completedOrders = s?.completed ?? 0;
   const cancelledOrders = s?.cancelled ?? 0;
   const rejectedOrders = s?.rejected ?? 0;
-  const fulfillmentPct = totalOrders > 0 ? Math.round((completedOrders * 100) / totalOrders) : 100;
+  const fulfillmentPct = totalOrders > 0 ? Math.round((completedOrders * 100) / totalOrders) : null;
 
   function downloadPerformanceCsv() {
     const summaryLines = [
@@ -112,7 +112,7 @@ function AnalyticsPage() {
             className="text-xs border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-900"
           >
             <FileSpreadsheet className="mr-1.5 size-3.5 text-emerald-600" />
-            Download Performance &amp; Tax Report (CSV)
+            Download Performance Report (CSV)
           </Button>
         </Card>
 
@@ -150,7 +150,7 @@ function AnalyticsPage() {
               {q.data?.avgPrepMinutes != null ? `${q.data.avgPrepMinutes}m` : "—"}
             </div>
             <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
-              Fulfillment rate: {fulfillmentPct}%
+              Fulfillment rate: {fulfillmentPct != null ? `${fulfillmentPct}%` : "—"}
             </div>
           </Card>
         </div>
@@ -165,7 +165,9 @@ function AnalyticsPage() {
                   Kitchen Efficiency &amp; SLA Reliability
                 </h2>
               </div>
-              <span className="text-xs font-mono font-semibold text-emerald-700">{fulfillmentPct}% SLA</span>
+              <span className="text-xs font-mono font-semibold text-emerald-700">
+                {fulfillmentPct != null ? `${fulfillmentPct}% SLA` : "—"}
+              </span>
             </div>
             <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
               <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5">

@@ -14,6 +14,7 @@ describe("public catalog", () => {
   it("excludes simulated kitchens from the customer catalog", () => {
     const src = readFileSync(new URL("./api-menu.ts", import.meta.url), "utf8");
     assert.match(src, /verification_status = 'VERIFIED'/);
-    assert.match(src, /data_label in \('REAL','VERIFIED'\)/);
+    assert.match(src, /data_label in \('REAL','VERIFIED'(?:,'LIVE')?\)/);
+    assert.equal(src.includes("'SIMULATED'"), false);
   });
 });

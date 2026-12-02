@@ -32,6 +32,19 @@ async function resolveAdminUserId(request: Request): Promise<string> {
   return requireUserId(bearer);
 }
 
+function normalizePartnerOrderStatus(raw: string): CanonicalOrderStatus {
+  const upper = String(raw || "").trim().toUpperCase();
+  if (upper === "PLACED" || upper === "CREATED") return "PENDING";
+  if (upper === "ACCEPTED") return "CONFIRMED";
+  return upper as CanonicalOrderStatus;
+}
+
+function partnerStatusAliases(canonical: CanonicalOrderStatus): string[] {
+  if (canonical === "PENDING") return ["PENDING", "PLACED", "CREATED"];
+  if (canonical === "CONFIRMED") return ["CONFIRMED", "ACCEPTED"];
+  return [canonical];
+}
+
 async function transitionRestaurantOrder(
   ws: Awaited<ReturnType<typeof ensureWorkspace>>,
   input: {
@@ -40,22 +53,25 @@ async function transitionRestaurantOrder(
     from: CanonicalOrderStatus;
     to: CanonicalOrderStatus;
     reason?: string;
+    prepMinutes?: number;
     idempotencyKey: string;
     correlationId?: string;
   },
 ) {
   requirePermission(ws.ctx, "modify_orders", { orgId: ws.ctx.orgId, cityId: ws.ctx.cityId });
+  const canonicalFrom = normalizePartnerOrderStatus(input.from);
+  const canonicalTo = normalizePartnerOrderStatus(input.to);
   assertCanonicalTransition({
     contractVersion: ORDER_CONTRACT_VERSION,
     orderId: input.orderId,
-    from: input.from,
-    to: input.to,
+    from: canonicalFrom,
+    to: canonicalTo,
     actor: "restaurant",
     idempotencyKey: input.idempotencyKey,
     reason: input.reason,
     correlationId: input.correlationId,
   });
-  if (input.to === "RESTAURANT_REJECTED" && (!input.reason || input.reason.trim().length < 3)) {
+  if (canonicalTo === "RESTAURANT_REJECTED" && (!input.reason || input.reason.trim().length < 3)) {
     throw new Error("Restaurant rejection requires a reason");
   }
 
@@ -74,37 +90,60 @@ async function transitionRestaurantOrder(
 
   const orderRows = await sql.query<{
     id: string;
-    status: CanonicalOrderStatus;
+    status: string;
     restaurant_id: string;
     city_id: string;
     data_mode: string;
     customer_id: string;
   }>(
-    `select id, status, restaurant_id, city_id, data_mode, customer_id from orders
+    `select id, upper(coalesce(status, state, 'PENDING')) as status, restaurant_id, city_id, data_mode, customer_id from orders
      where id=$1 and org_id=$2 ${ws.ctx.cityId ? "and city_id=$3" : ""} limit 1`,
     ws.ctx.cityId ? [input.orderId, ws.ctx.orgId, ws.ctx.cityId] : [input.orderId, ws.ctx.orgId],
   );
   const order = orderRows[0];
   if (!order) throw new ForbiddenError("Order not found");
   if (order.restaurant_id !== input.restaurantId) throw new ForbiddenError("Restaurant isolation");
-  if (order.status !== input.from) throw new Error(`Stale order state: expected ${input.from}, found ${order.status}`);
+  const currentCanonical = normalizePartnerOrderStatus(order.status);
+  if (currentCanonical !== canonicalFrom) {
+    throw new Error(`Stale order state: expected ${canonicalFrom} (${input.from}), found ${order.status}`);
+  }
 
+  const mappedPartnerState =
+    canonicalTo === "CONFIRMED"
+      ? "ACCEPTED"
+      : canonicalTo === "RESTAURANT_REJECTED"
+        ? "REJECTED"
+        : canonicalTo;
+  const fromAliases = partnerStatusAliases(canonicalFrom);
   const updated = await sql.query<{ id: string }>(
     `update orders set
        status=$4,
+       state=$7,
+       prep_minutes=coalesce($8, prep_minutes),
        reject_reason=case when $4='RESTAURANT_REJECTED' then $6 else reject_reason end,
        confirmed_at=case when $4='CONFIRMED' then now() else confirmed_at end,
-       ready_at=case when $4='READY' then now() else ready_at end
-     where id=$1 and org_id=$2 and restaurant_id=$3 and status=$5
+       accepted_at=case when $4='CONFIRMED' then now() else accepted_at end,
+       ready_at=case when $4='READY' then now() else ready_at end,
+       updated_at=now()
+     where id=$1 and org_id=$2 and restaurant_id=$3 and upper(coalesce(status, state, '')) = ANY($5::text[])
      returning id`,
-    [input.orderId, ws.ctx.orgId, input.restaurantId, input.to, input.from, input.reason ?? null],
+    [
+      input.orderId,
+      ws.ctx.orgId,
+      input.restaurantId,
+      canonicalTo,
+      fromAliases,
+      input.reason ?? null,
+      mappedPartnerState,
+      input.prepMinutes ?? null,
+    ],
   );
   if (!updated[0]) throw new Error("Order transition lost a concurrency race; retry with a fresh order state");
 
   await sql.query(
-    `insert into order_events (id, org_id, order_id, actor_employee_id, from_status, to_status, action, note)
-     values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [nid("ev"), ws.ctx.orgId, input.orderId, ws.ctx.employeeId, input.from, input.to, `restaurant.${input.to.toLowerCase()}`, input.reason ?? null],
+    `insert into order_events (id, org_id, order_id, restaurant_id, actor_employee_id, actor_role, actor, from_status, to_status, previous_state, new_state, action, note, reason, created_at, at)
+     values ($1,$2,$3,$4,$5,'restaurant','restaurant',$6,$7,$6,$7,$8,$9,$9,now(),now())`,
+    [nid("ev"), ws.ctx.orgId, input.orderId, input.restaurantId, ws.ctx.employeeId, canonicalFrom, canonicalTo, `restaurant.${canonicalTo.toLowerCase()}`, input.reason ?? null],
   );
   await appendAudit({
     orgId: ws.ctx.orgId,
@@ -114,8 +153,8 @@ async function transitionRestaurantOrder(
     action: "order.restaurant_transition",
     targetType: "order",
     targetId: input.orderId,
-    previous: { status: input.from, restaurantId: input.restaurantId },
-    next: { status: input.to, actor: "restaurant" },
+    previous: { status: canonicalFrom, restaurantId: input.restaurantId },
+    next: { status: canonicalTo, actor: "restaurant" },
     reason: input.reason,
   });
 
@@ -125,12 +164,12 @@ async function transitionRestaurantOrder(
     ws.ctx.orgId,
     input.orderId,
     order.customer_id,
-    input.to,
+    canonicalTo,
     { reason: input.reason ?? "" }
   ).catch(err => console.error("[NotificationError]", err));
 
   // Trigger autonomous algorithmic rider auto-dispatch without founder manual intervention
-  if (input.to === "READY" || input.to === "PREPARING") {
+  if (canonicalTo === "READY" || canonicalTo === "PREPARING") {
     import("./auto-dispatch-engine.server.ts")
       .then(m => m.runAlgorithmicAutoDispatch())
       .catch(err => console.error("[AutoDispatchError]", err));
@@ -140,12 +179,12 @@ async function transitionRestaurantOrder(
     ok: true as const,
     contractVersion: ORDER_CONTRACT_VERSION,
     orderId: input.orderId,
-    from: input.from,
-    state: input.to,
+    from: canonicalFrom,
+    state: canonicalTo,
     actor: "restaurant" as const,
     duplicate: false as const,
     dataMode: order.data_mode,
-    dispatch: input.to === "READY" ? { status: "PENDING_MATCH" as const } : null,
+    dispatch: canonicalTo === "READY" ? { status: "PENDING_MATCH" as const } : null,
   };
   await sql.query(
     `insert into idempotency_keys (key, org_id, employee_id, action, response_json)
@@ -235,7 +274,29 @@ export async function handleAdminHttp(
       });
     }
 
-    if (method === "POST" && path === "ai") return json({ error: "Use the Command assistant surface for AI. HTTP AI is reserved for Window 5." }, 501);
+    if (method === "POST" && path === "ai") {
+      if (ws.ctx.roleKey !== "SUPER_ADMIN" && !ws.ctx.permissions.includes("access_CEO_dashboard")) {
+        throw new ForbiddenError("Founder or Super Admin authority required for Umar OS AI execution.");
+      }
+      const aiSchema = z.object({
+        command: z.string().min(1).max(4000),
+        model: z.string().optional(),
+      });
+      const body = aiSchema.parse(await request.json());
+      const { runFounderConsoleCommandCore } = await import("@/lib/orderking/ai/umaros-supreme.server");
+      const data = await runFounderConsoleCommandCore({ command: body.command, model: body.model });
+      await appendAudit({
+        orgId: ws.ctx.orgId,
+        employeeId: ws.ctx.employeeId,
+        userId: ws.ctx.userId,
+        roleKey: ws.ctx.actingRoleKey,
+        action: "umaros.ai_command",
+        targetType: "umaros",
+        targetId: data.toolExecuted || "console",
+        next: { command: body.command.slice(0, 120), status: data.status, toolExecuted: data.toolExecuted },
+      });
+      return json({ data });
+    }
 
     if (method === "POST" && /^orders\/.+\/transition$/.test(path)) {
       if (!idempotencyKey || idempotencyKey.length < 8) return json({ error: "Idempotency-Key header is required", code: "IDEMPOTENCY_REQUIRED" }, 400);
@@ -245,6 +306,7 @@ export async function handleAdminHttp(
         from: z.string().min(1) as z.ZodType<CanonicalOrderStatus>,
         to: z.string().min(1) as z.ZodType<CanonicalOrderStatus>,
         reason: z.string().optional(),
+        prepMinutes: z.number().int().min(1).max(120).optional(),
         correlationId: z.string().optional(),
         contractVersion: z.string().optional()
       });
@@ -256,7 +318,7 @@ export async function handleAdminHttp(
       }
       if (body.contractVersion !== ORDER_CONTRACT_VERSION) return json({ error: "Unsupported order contract version", code: "CONTRACT_VERSION_UNSUPPORTED" }, 409);
       if (!body.restaurantId || !body.from || !body.to) return json({ error: "restaurantId, from and to are required", code: "INVALID_REQUEST" }, 400);
-      return json({ data: await transitionRestaurantOrder(ws, { orderId, restaurantId: body.restaurantId, from: body.from, to: body.to, reason: body.reason, idempotencyKey, correlationId: body.correlationId }) });
+      return json({ data: await transitionRestaurantOrder(ws, { orderId, restaurantId: body.restaurantId, from: body.from, to: body.to, reason: body.reason, prepMinutes: body.prepMinutes, idempotencyKey, correlationId: body.correlationId }) });
     }
 
     if (method === "POST" && /^orders\/.+\/dispatch-rider$/.test(path)) {

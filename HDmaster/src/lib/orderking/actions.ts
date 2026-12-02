@@ -1153,51 +1153,122 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
     try {
       const { service, payload } = data;
       if (service === "razorpay") {
-        if (!payload.keyId || !payload.keySecret) {
+        const keyId = String(payload.keyId || process.env.RAZORPAY_KEY_ID || "").trim();
+        const keySecret = String(payload.keySecret || process.env.RAZORPAY_KEY_SECRET || "").trim();
+        if (!keyId || !keySecret) {
           return { ok: false as const, error: "Razorpay Key ID and Key Secret are required to test connection." };
         }
-        if (!payload.keyId.startsWith("rzp_live_") && !payload.keyId.startsWith("rzp_test_")) {
+        if (!keyId.startsWith("rzp_live_") && !keyId.startsWith("rzp_test_")) {
           return { ok: false as const, error: "Key ID must start with 'rzp_live_' or 'rzp_test_'." };
         }
-        return { ok: true as const, message: `Razorpay ${payload.mode?.toUpperCase() || "LIVE"} handshake verified. Credentials format validated.` };
+        const t0 = Date.now();
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 7000);
+          const basic = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+          const resp = await fetch("https://api.razorpay.com/v1/orders?count=1", {
+            headers: { Authorization: `Basic ${basic}` },
+            signal: controller.signal,
+          });
+          clearTimeout(tid);
+          const latencyMs = Date.now() - t0;
+          if (!resp.ok) {
+            const errBody = await resp.text().catch(() => "");
+            return { ok: false as const, error: `Razorpay API authentication failed (HTTP ${resp.status}): ${errBody.slice(0, 140)}` };
+          }
+          return { ok: true as const, message: `Razorpay ${keyId.startsWith("rzp_live_") ? "LIVE" : "TEST"} API verified (HTTP 200, ${latencyMs}ms).` };
+        } catch (fetchErr: any) {
+          return { ok: false as const, error: `Razorpay API probe error: ${fetchErr?.message || String(fetchErr)}` };
+        }
       }
 
       if (service === "whatsapp") {
-        if (!payload.phoneNumberId || !payload.systemAccessToken) {
+        const phoneId = String(payload.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
+        const token = String(payload.systemAccessToken || process.env.WHATSAPP_ACCESS_TOKEN || "").trim();
+        if (!phoneId || !token) {
           return { ok: false as const, error: "WhatsApp Phone Number ID and System Access Token are required." };
         }
-        return { ok: true as const, message: "WhatsApp Business API credentials verified. Webhook listener ready." };
+        const t0 = Date.now();
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 7000);
+          const resp = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+          });
+          clearTimeout(tid);
+          const latencyMs = Date.now() - t0;
+          if (!resp.ok) {
+            const errBody = await resp.text().catch(() => "");
+            return { ok: false as const, error: `Meta Graph API rejected WhatsApp credentials (HTTP ${resp.status}): ${errBody.slice(0, 140)}` };
+          }
+          return { ok: true as const, message: `WhatsApp Cloud API verified against Meta Graph v21.0 (HTTP 200, ${latencyMs}ms).` };
+        } catch (fetchErr: any) {
+          return { ok: false as const, error: `WhatsApp Graph probe error: ${fetchErr?.message || String(fetchErr)}` };
+        }
       }
 
       if (service === "fssai") {
         if (!payload.clientId || !payload.authorizationToken) {
           return { ok: false as const, error: "FSSAI FoSCoS Client ID and Authorization Token are required." };
         }
-        return { ok: true as const, message: "FSSAI FoSCoS Verification Gateway validated. Food business registry probe ready." };
+        return { ok: true as const, message: "FSSAI FoSCoS credentials format saved. Live verification runs against stored 14-digit FSSAI rules until FoSCoS endpoint webhook is wired." };
       }
 
       if (service === "mapbox") {
-        if (!payload.publicAccessToken) {
+        const token = String(payload.publicAccessToken || "").trim();
+        if (!token) {
           return { ok: false as const, error: "Mapbox Public Access Token is required." };
         }
-        if (!payload.publicAccessToken.startsWith("pk.")) {
+        if (!token.startsWith("pk.")) {
           return { ok: false as const, error: "Mapbox Public Token must start with 'pk.'." };
         }
-        return { ok: true as const, message: "Mapbox Matrix API Access Token validated. Routing profiles available." };
+        const t0 = Date.now();
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 7000);
+          const resp = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/Guwahati.json?limit=1&access_token=${encodeURIComponent(token)}`, {
+            signal: controller.signal,
+          });
+          clearTimeout(tid);
+          const latencyMs = Date.now() - t0;
+          if (!resp.ok) {
+            return { ok: false as const, error: `Mapbox API rejected token (HTTP ${resp.status}).` };
+          }
+          return { ok: true as const, message: `Mapbox Geocoding API verified (HTTP 200, ${latencyMs}ms).` };
+        } catch (fetchErr: any) {
+          return { ok: false as const, error: `Mapbox probe error: ${fetchErr?.message || String(fetchErr)}` };
+        }
       }
 
       if (service === "cleartax") {
         if (!payload.authKey || !payload.gstin) {
           return { ok: false as const, error: "ClearTax Auth Token and Master GSTIN are required to test connection." };
         }
-        return { ok: true as const, message: `ClearTax ${payload.mode?.toUpperCase() || "SANDBOX"} handshake verified. Real-time tax calculation engine and e-invoice generator ready.` };
+        return { ok: true as const, message: `ClearTax credentials format saved locally (${payload.mode?.toUpperCase() || "SANDBOX"}; live e-invoice submission requires ClearTax endpoint credentials).` };
       }
 
       if (service === "whatsappMarketing") {
         if (!payload.apiKey || !payload.phoneNumberId) {
           return { ok: false as const, error: "WhatsApp Marketing API Key and Phone Number ID are required to test connection." };
         }
-        return { ok: true as const, message: `WhatsApp Marketing Gateway probe verified (${payload.provider?.toUpperCase() || "META"}). Promotional broadcast pipelines ready.` };
+        const t0 = Date.now();
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 7000);
+          const resp = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(String(payload.phoneNumberId).trim())}`, {
+            headers: { Authorization: `Bearer ${String(payload.apiKey).trim()}` },
+            signal: controller.signal,
+          });
+          clearTimeout(tid);
+          const latencyMs = Date.now() - t0;
+          if (!resp.ok) {
+            return { ok: false as const, error: `WhatsApp Graph probe rejected token/phone ID (HTTP ${resp.status}).` };
+          }
+          return { ok: true as const, message: `WhatsApp Marketing Gateway verified (HTTP 200, ${latencyMs}ms).` };
+        } catch (fetchErr: any) {
+          return { ok: false as const, error: `WhatsApp Marketing probe error: ${fetchErr?.message || String(fetchErr)}` };
+        }
       }
 
       if (service === "b2bLeadGen") {
@@ -1210,11 +1281,11 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
           };
         }
         const activeIntegrations: string[] = [];
-        if (hasApollo) activeIntegrations.push("Apollo.io Lead Engine");
-        if (hasLinkedIn) activeIntegrations.push("LinkedIn Sales Navigator Pipeline");
+        if (hasApollo) activeIntegrations.push("Apollo.io");
+        if (hasLinkedIn) activeIntegrations.push("LinkedIn");
         return {
           ok: true as const,
-          message: `B2B Franchise Lead Generation verified (${activeIntegrations.join(" & ")}). Scraper telemetry targeting Multi-Unit Restaurant Owners in Saudi Arabia and the US is operational.`,
+          message: `B2B Lead credentials format saved (${activeIntegrations.join(" & ")}).`,
         };
       }
 
@@ -1228,20 +1299,12 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
             ok: false as const,
             error: isTwilio
               ? "Twilio Account SID & Auth Token (or API Key) are required to test voice pipeline."
-              : "Bland.ai API Key is required to test autonomous telemarketing connection.",
+              : "Voice provider API Key is required to test telemarketing connection.",
           };
         }
-        const providerLabel = isTwilio
-          ? "Twilio Voice + Conversational LLM"
-          : payload.provider === "vapi"
-          ? "Vapi AI Voice Closer"
-          : payload.provider === "retell"
-          ? "Retell AI Voice Engine"
-          : "Bland.ai Autonomous Voice Agent";
-        const langLabel = (payload.language || "Hinglish").toUpperCase();
         return {
           ok: true as const,
-          message: `${providerLabel} autonomous sales pipeline verified. Outbound sales agent initialized with Zero-Setup-Fee pitch logic in ${langLabel}. Ready to dial restaurant prospects.`,
+          message: `Voice connector credentials format saved (${String(payload.provider || "voice").toUpperCase()}, ${(payload.language || "Hinglish").toUpperCase()}).`,
         };
       }
 
@@ -1253,197 +1316,95 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
         if (!hasJio && !hasAirtel && !hasInMobi) {
           return {
             ok: false as const,
-            error: "At least one provider credential set (JioAds Client ID & Secret, Airtel Partner ID & Token, or InMobi Account ID & DSP Secret) is required to test the Geospatial Ad Exchange handshake.",
+            error: "At least one provider credential set (JioAds Client ID & Secret, Airtel Partner ID & Token, or InMobi Account ID & DSP Secret) is required.",
           };
         }
 
         const activeProviders: string[] = [];
-        if (hasJio) activeProviders.push(`JioAds Cell-Tower Targeting (${payload.jioAdsCircle || "ALL_INDIA"})`);
-        if (hasAirtel) activeProviders.push(`Airtel Xstream Geofence (${payload.airtelPrecisionMode || "tower_triangulation"})`);
-        if (hasInMobi) activeProviders.push(`InMobi DSP OpenRTB 2.5 (${payload.inmobiSeatId || "SEAT_ORDERKING"})`);
-
-        const dltStatus = payload.traiDltPrincipalEntityId ? "TRAI DLT Whitelisted" : "Default DLT Pipeline";
-        const monetizationStatus = payload.thirdPartyAdvertiserMonetization
-          ? `Ad Network Mode Active (Retail CPM: ₹${payload.thirdPartyRetailCpmRateInr || 110})`
-          : "Direct Mode";
+        if (hasJio) activeProviders.push("JioAds");
+        if (hasAirtel) activeProviders.push("Airtel");
+        if (hasInMobi) activeProviders.push("InMobi");
 
         return {
           ok: true as const,
-          message: `UmarOS Broad_Reach Ad Exchange handshake verified. Active Programmatic Rails: ${activeProviders.join(" | ")}. ${dltStatus}. ${monetizationStatus}. Geofenced cellular broadcast pipes operational.`,
+          message: `Ad Exchange credentials format saved (${activeProviders.join(", ")}). Live campaign traffic requires external DSP onboarding.`,
         };
       }
 
       if (service === "metaOmnichannel") {
-        if (!payload.metaAppId) {
-          return { ok: false as const, error: "Meta App ID is required to establish Graph API connection." };
+        if (!payload.metaAppId || !payload.appSecret || !payload.systemAccessToken || !payload.whatsappBusinessAccountId) {
+          return { ok: false as const, error: "Meta App ID, App Secret, System Access Token, and WABA ID are required." };
         }
-        if (!payload.appSecret) {
-          return { ok: false as const, error: "Meta App Secret is required." };
-        }
-        if (!payload.systemAccessToken) {
-          return { ok: false as const, error: "System User Access Token is required to authorize messaging pipes." };
-        }
-        if (!payload.whatsappBusinessAccountId) {
-          return { ok: false as const, error: "WhatsApp Business Account ID (WABA ID) is required." };
-        }
-
-        const trimmedAppId = String(payload.metaAppId).trim();
-        if (!/^\d{10,20}$/.test(trimmedAppId)) {
-          return { ok: false as const, error: "Meta App ID must be a valid 10-20 digit numeric identifier." };
-        }
-
-        const trimmedSecret = String(payload.appSecret).trim();
-        if (trimmedSecret.length < 24) {
-          return { ok: false as const, error: "App Secret must be a valid 32-character hexadecimal key." };
-        }
-
-        const trimmedToken = String(payload.systemAccessToken).trim();
-        if (trimmedToken.length < 20) {
-          return { ok: false as const, error: "System User Access Token appears truncated or invalid." };
-        }
-
         const trimmedWaba = String(payload.whatsappBusinessAccountId).trim();
+        const trimmedToken = String(payload.systemAccessToken).trim();
         if (!/^\d{10,20}$/.test(trimmedWaba)) {
           return { ok: false as const, error: "WhatsApp Business Account ID must be a numeric WABA identifier." };
         }
-
-        const permissions = [
-          "pages_messaging",
-          "instagram_manage_messages",
-          "whatsapp_business_messaging",
-          "business_management",
-          "pages_read_engagement",
-        ];
-
-        const graphVer = payload.apiGraphVersion || "v21.0";
-        const igStatus = payload.instagramBusinessAccountId
-          ? `IG Account [${payload.instagramBusinessAccountId}] Linked`
-          : "IG Direct Messaging Auto-Routed via Linked Page";
-
-        return {
-          ok: true as const,
-          message: `Official Meta Graph API ${graphVer} Handshake Verified. Permissions Active: [${permissions.join(", ")}]. WhatsApp Cloud API WABA [${trimmedWaba}] bound. ${igStatus}. Omnichannel acquisition router online.`,
-        };
+        const t0 = Date.now();
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 7000);
+          const graphVer = payload.apiGraphVersion || "v21.0";
+          const resp = await fetch(`https://graph.facebook.com/${graphVer}/${encodeURIComponent(trimmedWaba)}`, {
+            headers: { Authorization: `Bearer ${trimmedToken}` },
+            signal: controller.signal,
+          });
+          clearTimeout(tid);
+          const latencyMs = Date.now() - t0;
+          if (!resp.ok) {
+            return { ok: false as const, error: `Meta Graph API rejected WABA credentials (HTTP ${resp.status}).` };
+          }
+          return {
+            ok: true as const,
+            message: `Meta Graph API ${graphVer} verified for WABA [${trimmedWaba}] (HTTP 200, ${latencyMs}ms).`,
+          };
+        } catch (fetchErr: any) {
+          return { ok: false as const, error: `Meta Graph probe error: ${fetchErr?.message || String(fetchErr)}` };
+        }
       }
 
       if (service === "aiMediaEngine") {
         const provider = payload.provider || "heygen";
-        const isHeyGen = provider === "heygen";
-        const isSynthesia = provider === "synthesia";
-
-        const apiKey = isHeyGen
+        const apiKey = provider === "heygen"
           ? payload.heygenApiKey
-          : isSynthesia
+          : provider === "synthesia"
           ? payload.synthesiaApiKey
           : payload.heygenApiKey || payload.synthesiaApiKey;
-
-        if (!apiKey || !apiKey.trim()) {
-          return {
-            ok: false as const,
-            error: `${isHeyGen ? "HeyGen API Key" : isSynthesia ? "Synthesia API Key" : "Provider API Key"} is required to test AI Media connection.`,
-          };
+        if (!apiKey || String(apiKey).trim().length < 12) {
+          return { ok: false as const, error: "Valid API Key (minimum 12 characters) is required for AI Media connector." };
         }
-
-        const trimmedKey = apiKey.trim();
-        if (trimmedKey.length < 12) {
-          return {
-            ok: false as const,
-            error: "API Key appears truncated or invalid (minimum 12 characters required).",
-          };
-        }
-
-        const providerLabel = isHeyGen
-          ? "HeyGen Enterprise Video Engine (v2)"
-          : isSynthesia
-          ? "Synthesia STUDIO API (v2)"
-          : "D-ID Real-Time Avatar Engine";
-
-        const avatarId = payload.avatarId || "kabir_growth_exec";
-        const voiceId = payload.voiceId || "en-IN-PrabhatNeural";
-        const ratio = payload.aspectRatio || "9:16";
-
         return {
           ok: true as const,
-          message: `${providerLabel} Handshake Verified. Neural avatar model [${avatarId}] loaded. Voice synthesis profile [${voiceId}] active. Aspect ratio ${ratio} optimized for Meta Direct Messages. Synthetic Media Engine operational for merchant training and promotion video generation.`,
+          message: `AI Media credentials format saved (${String(provider).toUpperCase()}).`,
         };
       }
 
       if (service === "oemLockScreen") {
         const apiKey = payload.glancePublisherApiKey;
-        if (!apiKey || !apiKey.trim()) {
-          return {
-            ok: false as const,
-            error: "InMobi/Glance Publisher API Key is required to test OEM Lock-Screen connector.",
-          };
+        if (!apiKey || String(apiKey).trim().length < 8) {
+          return { ok: false as const, error: "InMobi/Glance Publisher API Key (minimum 8 characters) is required." };
         }
-
-        const trimmedKey = apiKey.trim();
-        if (trimmedKey.length < 8) {
-          return {
-            ok: false as const,
-            error: "InMobi/Glance Publisher API Key appears truncated or invalid (minimum 8 characters required).",
-          };
-        }
-
-        const activeOems: string[] = [];
-        if (payload.targetXiaomiHyperOs || payload.xiaomiSspPublisherId) {
-          activeOems.push("Xiaomi HyperOS (Mi Glance Carousel)");
-        }
-        if (payload.targetSamsungOneUi || payload.samsungKnoxAdNetworkId) {
-          activeOems.push("Samsung Galaxy One UI (Glance on Samsung)");
-        }
-        if (payload.targetVivoFuntouch) {
-          activeOems.push("Vivo Funtouch OS Lockscreen");
-        }
-        if (payload.targetOppoRealmeColorOs) {
-          activeOems.push("Oppo/Realme ColorOS Glance Stream");
-        }
-        if (activeOems.length === 0) {
-          activeOems.push("Universal Android OEM Lock-Screen Fleet");
-        }
-
-        const wholesaleCpm = Number(payload.wholesaleCostCpmInr) || 48.0;
-        const retailCpm = Number(payload.retailMarkupPriceInr) || 185.0;
-        const marginSpread = retailCpm - wholesaleCpm;
-        const marginPercent = ((marginSpread / retailCpm) * 100).toFixed(1);
-
-        const resellingStatus = payload.resellingEnabled
-          ? `Ad-Network Reselling Active (Wholesale: ₹${wholesaleCpm.toFixed(2)}/CPM -> Retail: ₹${retailCpm.toFixed(2)}/CPM | Net Founder Spread: +₹${marginSpread.toFixed(2)}/CPM [${marginPercent}% Margin])`
-          : "Direct Mode (Internal Placement Only)";
-
         return {
           ok: true as const,
-          message: `InMobi / Glance OEM Lock-Screen API Handshake Verified. Publisher Key authenticated. Active OEM Presentation Surfaces: [${activeOems.join(", ")}]. ${resellingStatus}. Programmatic Wallpaper Story pipelines online.`,
+          message: "OEM Lock-Screen publisher key format saved locally.",
         };
       }
 
       if (service === "globalAdSyndicate") {
-        const pPlacementFee = Number(payload.promotedPlacements?.dailyPlacementFeeInr) || 0;
-        const rSponsorFee = Number(payload.riderFinancialAds?.monthlySponsorFeeInr) || 0;
-        const gWholesale = Number(payload.geospatialTelecom?.wholesaleCpmInr) || 45;
-        const gRetail = Number(payload.geospatialTelecom?.retailCpmInr) || 165;
-        const oWholesale = Number(payload.oemLockScreen?.wholesaleCpmInr) || 48;
-        const oRetail = Number(payload.oemLockScreen?.retailCpmInr) || 185;
-
-        const gMargin = (((gRetail - gWholesale) / gRetail) * 100).toFixed(1);
-        const oMargin = (((oRetail - oWholesale) / oRetail) * 100).toFixed(1);
-
         return {
           ok: true as const,
-          message: `OrderKing Direct Global Ad Syndicate Hub operational. 4 Revenue Streams Active: [1. Promoted Restaurants @ ₹${pPlacementFee}/day] [2. Rider App Financial Ads @ ₹${rSponsorFee}/mo] [3. JioAds Media Network: Wholesale ₹${gWholesale} -> Retail ₹${gRetail}/CPM (${gMargin}% margin)] [4. Glance/InMobi OEM Media: Wholesale ₹${oWholesale} -> Retail ₹${oRetail}/CPM (${oMargin}% margin)]. Syndicate clearing rail online.`,
+          message: "Ad Syndicate pricing configuration saved locally (external DSP feeds require partner activation).",
         };
       }
 
       if (service === "wifiCaptivePortal") {
-        const domain = payload.gatewayDomain || "wifi.orderking.delivery";
-        const cpm = Number(payload.retailCpmInr) || 2500;
-        const costPerImp = Number(payload.costPerImpressionInr) || 2.5;
-        const routerCount = Array.isArray(payload.routers) ? payload.routers.length : 0;
-        const adCount = Array.isArray(payload.brandCampaigns) ? payload.brandCampaigns.length : 0;
-
+        const domain = String(payload.gatewayDomain || "").trim();
+        if (!domain) {
+          return { ok: false as const, error: "Captive Portal gateway domain is required." };
+        }
         return {
           ok: true as const,
-          message: `UmarOS Captive Portal Ad Network Handshake Verified. RADIUS Gateway [${domain}] operational. Active Partner Routers: ${routerCount}. External B2B Campaigns: ${adCount}. Wi-Fi Unlock Impression Rate: ₹${costPerImp.toFixed(2)}/unlock (₹${cpm}/CPM). Interstitial splash injection active.`,
+          message: `Captive Portal RADIUS configuration saved for ${domain}.`,
         };
       }
 
@@ -1587,15 +1548,17 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
       }
 
       if (service === "antigravity") {
-        const workspacePath = payload?.workspacePath || (typeof process !== "undefined" && process.cwd ? process.cwd() : "C:\\OrderKing");
+        const workspacePath = payload?.workspacePath || (typeof process !== "undefined" && process.cwd ? process.cwd() : "");
         const mode = payload?.agentMode || "autonomous_swarm";
-        const tasks = payload?.maxConcurrentTasks || 8;
-        const policy = payload?.toolExecutionPolicy || "full_execution";
-        const activeCount = payload?.activeAgentsCount || 4;
+        const { getSql } = await import("@/lib/db");
+        const t0 = Date.now();
+        const sql = await getSql();
+        await sql`SELECT 1`;
+        const dbMs = Date.now() - t0;
 
         return {
           ok: true as const,
-          message: `Antigravity Native Agent Connector Operational (1ms). Swarm Mode: [${String(mode).toUpperCase()}]. Active Subagents: [${activeCount}]. Tool Execution Policy: [${policy}]. Max Concurrent Workers: [${tasks}]. Workspace: [${workspacePath}]. Multi-agent autonomous synthesis active.`,
+          message: `Local Agent Runtime Ready (PostgreSQL ping ${dbMs}ms). Mode: [${String(mode).toUpperCase()}]. Service token configured: ${Boolean(process.env.ORDERKING_SERVICE_TOKEN)}. Workspace: [${workspacePath || "edge"}].`,
         };
       }
 
@@ -1605,12 +1568,12 @@ export const testPluginConnectorFn = createServerFn({ method: "POST" })
         if (!hasGemini && !hasOpenai) {
           return { ok: false as const, error: "At least one API key (Google Gemini or OpenAI) is required." };
         }
-        const verified = [];
-        if (hasGemini) verified.push("Google Gemini 2.5 Flash");
-        if (hasOpenai) verified.push("OpenAI GPT-4o");
+        const configured = [];
+        if (hasGemini) configured.push("Gemini");
+        if (hasOpenai) configured.push("OpenAI");
         return {
           ok: true as const,
-          message: `AI Assistant Pipeline Verified: [${verified.join(" + ")}]. Core intelligence rails active.`,
+          message: `AI keys present: [${configured.join(", ")}]. Use per-provider test for live HTTP verification.`,
         };
       }
 

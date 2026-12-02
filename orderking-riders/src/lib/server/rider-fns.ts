@@ -3,17 +3,21 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { RiderEngine, rangePreset, enforcePayoutFloor } from "@/lib/rider/engine";
 import { FleetSafetyEngine } from "@/lib/fleet/fleet-safety-engine";
-import { generateOtp, newOtpSecret } from "@/lib/rider/otp";
 import { PgStore } from "@/lib/rider/pg-store";
 import { ensureLiveRiderAssigned, transitionLiveOrder, fetchLiveOffers, respondLiveOffer } from "./hdmaster-order-transition";
 import {
-  dispatchOtpSms,
+  issueRiderOtpChallenge,
+  verifyRiderOtpChallenge,
+  authenticateVerifiedPhoneRider,
+} from "./phone-auth";
+import {
   sanitizeIndianPhone,
   isValidIndianPhone,
 } from "./sms-gateway";
 import {
   RiderError,
   type AvailabilityStatus,
+  type DispatchOffer,
   type LocaleCode,
   type RiderProfile,
 } from "@/lib/rider/types";
@@ -52,16 +56,15 @@ export const getHomeFn = createServerFn({ method: "GET" })
       await e.ensureRider({ id: context.userId });
       let home = await e.home(context.userId);
       const isSuspended = FleetSafetyEngine.getInstance().isOrderPingsSuspended(home.rider.id);
-      if (!isSuspended && process.env.HDMASTER_URL && process.env.ORDERKING_SERVICE_TOKEN) {
-        try {
-          const offers = await fetchLiveOffers(context.userId);
-          if (offers && offers.length > 0) {
-            const o = offers[0];
-            const existingOffer = await e.getStore().getOpenOfferForRider(home.rider.id);
-            if (!existingOffer || existingOffer.orderCode !== o.order_id) {
-              if (existingOffer) {
-                 await e.getStore().casOffer(existingOffer.id, home.rider.id, "EXPIRED");
-              }
+      if (!isSuspended && home.rider.status === "ONLINE") {
+        const pgStore = e.getStore() as PgStore;
+        let candidateOffer: DispatchOffer | null = null;
+
+        if (process.env.HDMASTER_URL && process.env.ORDERKING_SERVICE_TOKEN) {
+          try {
+            const offers = await fetchLiveOffers(context.userId);
+            if (offers && offers.length > 0) {
+              const o = offers[0];
               const restLat = Number(o.restaurant_lat ?? o.pickup_lat ?? o.outlet_lat) || 0;
               const restLng = Number(o.restaurant_lng ?? o.pickup_lng ?? o.outlet_lng) || 0;
               const custLat = Number(o.customer_lat ?? o.drop_lat) || 0;
@@ -69,80 +72,85 @@ export const getHomeFn = createServerFn({ method: "GET" })
               const restAddress = o.restaurant_address || o.pickup_address || o.outlet_address || "";
               const restName = o.restaurant_name || o.outlet_name || "Restaurant";
               const restId = o.restaurant_id || o.outlet_id || "live_restaurant";
-              const restPhone = o.restaurant_phone || o.phone_masked || "XXX";
+              const restPhone = o.restaurant_phone || o.phone_masked || "Masked";
+              const orderCode = String(o.order_number || o.order_id);
+              const parcelCode = orderCode.replace(/\D/g, "").slice(-4) || orderCode.slice(-4).padStart(4, "0");
+              const paymentMethod = String(o.payment_method ?? "").toUpperCase();
+              const isCod = paymentMethod === "COD" || o.is_cod === true;
+              const codAmountPaise = isCod ? Number(o.total_paise ?? o.customer_total_paise ?? 0) || 0 : 0;
+              const distKm =
+                o.distance_km != null
+                  ? Number(o.distance_km) || 0
+                  : o.distance_m != null
+                    ? Math.round((Number(o.distance_m) / 1000) * 10) / 10
+                    : 0;
 
-              const restaurant = {
-                id: restId,
-                name: restName,
-                area: o.zone_name ?? "",
-                address: restAddress,
-                location: { lat: restLat, lng: restLng },
-                phoneMasked: restPhone,
-                specialPickupInstructions: null,
-                preparationStatus: "READY" as const,
-              };
-              const customer = { displayName: o.customer_name ?? "Customer", area: o.zone_name ?? "", address: o.customer_address ?? o.zone_name ?? "", contactMasked: null, contactAllowed: false, instructions: null };
-              const parcelCode = o.order_id ? (String(o.order_id).replace(/\D/g, "").slice(-4) || String(o.order_id).slice(-4).padStart(4, "0")) : generateOtp(4);
-              await e.getStore().insertDelivery({
-                pickupLocation: { lat: restLat, lng: restLng }, dropLocation: { lat: custLat, lng: custLng }, packageCount: 1, cod: false, codAmountPaise: 0, pickupVerification: "ORDER_CODE", pickupCode: parcelCode, otpRequired: true, arrivedRestaurantAt: null, expectedReadyAt: null, pickedUpAt: null, arrivedCustomerAt: null, deliveredAt: null, waitStartedAt: null, contactAttempts: 0, cancelReason: null, failReason: null, updatedAt: o.offered_at,
-                id: o.order_id,
-                orderCode: o.order_id,
-                orderId: o.order_id,
-                offerId: o.id,
-                userId: context.userId,
+              candidateOffer = {
+                id: String(o.id),
                 riderId: home.rider.id,
-                state: "OFFERED",
+                orderId: String(o.order_id),
+                orderCode,
+                pickupCode: parcelCode,
+                status: "OPEN",
                 dataMode: "LIVE",
-                expectedPayoutPaise: enforcePayoutFloor(o.total_paise),
-                // expectedDistanceM: o.distance_m ?? 0,
-                // expectedEtaSeconds: o.eta_seconds ?? 0,
-                restaurant,
-                customer,
-                // pickupWindowStart: o.offered_at,
-                // pickupWindowEnd: o.expires_at,
-                // dropoffWindowStart: o.offered_at,
-                // dropoffWindowEnd: o.expires_at,
-                // routeScore: o.score,
-                createdAt: o.offered_at,
-              });
-              const plainOtp = (o.delivery_otp && String(o.delivery_otp).trim().length === 4) ? String(o.delivery_otp).trim() : generateOtp(4);
-              const secret = newOtpSecret(plainOtp);
-              await e.getStore().saveOtp(
-                {
-                  deliveryId: o.order_id,
-                  hash: secret.hash,
-                  salt: secret.salt,
-                  attempts: 0,
-                  verifiedAt: null,
-                  simulatedPlain: plainOtp,
+                approxDistanceKm: distKm,
+                estimatedTravelKm: distKm,
+                estimatedTotalRouteKm: distKm,
+                cod: isCod,
+                codAmountPaise,
+                packageCount: 1,
+                createdAt: o.offered_at || new Date().toISOString(),
+                expiresAt: o.expires_at || new Date(Date.now() + 45_000).toISOString(),
+                dropArea: o.zone_name ?? "Local",
+                expectedPayoutPaise: enforcePayoutFloor(o.rider_payout_paise ?? o.total_paise),
+                pickupLocation: { lat: restLat, lng: restLng },
+                dropLocation: { lat: custLat, lng: custLng },
+                restaurant: {
+                  id: restId,
+                  name: restName,
+                  area: o.zone_name ?? "",
+                  address: restAddress,
+                  location: { lat: restLat, lng: restLng },
+                  phoneMasked: restPhone,
+                  specialPickupInstructions: null,
+                  preparationStatus: "READY",
                 },
-                context.userId,
-              );
-              await e.getStore().insertOffer({
-                  pickupLocation: { lat: restLat, lng: restLng }, dropLocation: { lat: custLat, lng: custLng },
-                id: o.id,
-                orderCode: o.order_id,
-                riderId: home.rider.id,
-                dataMode: "LIVE",
-                status: "OPEN", approxDistanceKm: 0, estimatedTravelKm: 0, estimatedTotalRouteKm: 0, cod: false, codAmountPaise: 0, packageCount: 1, createdAt: new Date().toISOString(), dropArea: "Local",
-                expectedPayoutPaise: enforcePayoutFloor(o.total_paise),
-                // expectedDistanceM: o.distance_m ?? 0,
-                // expectedEtaSeconds: o.eta_seconds ?? 0,
-                restaurant,
-                customer,
-                // pickupWindowStart: o.offered_at,
-                // pickupWindowEnd: o.expires_at,
-                // dropoffWindowStart: o.offered_at,
-                // dropoffWindowEnd: o.expires_at,
-                // offeredAt: o.offered_at,
-                expiresAt: o.expires_at,
-                // routeScore: o.score,
-              }, context.userId);
+                customer: {
+                  displayName: o.customer_name ?? "Customer",
+                  area: o.zone_name ?? "",
+                  address: o.customer_address ?? o.zone_name ?? "",
+                  contactMasked: null,
+                  contactAllowed: false,
+                  instructions: null,
+                },
+              };
+            }
+          } catch (err) {
+            console.warn("HDmaster offer fetch fallback to PostgreSQL:", err);
+          }
+        }
+
+        // PostgreSQL direct dispatch queue / ready order fallback when HDmaster returns none
+        if (!candidateOffer && typeof pgStore.findLiveOffersFromPostgres === "function") {
+          const pgOffers = await pgStore.findLiveOffersFromPostgres(home.rider);
+          if (pgOffers.length > 0) {
+            const { deliveryOtp: _stripOtp, ...safeCandidate } = pgOffers[0];
+            candidateOffer = safeCandidate;
+          }
+        }
+
+        if (candidateOffer) {
+          const existingOffer = await e.getStore().getOpenOfferForRider(home.rider.id);
+          if (!existingOffer || (existingOffer.orderCode !== candidateOffer.orderCode && existingOffer.orderId !== candidateOffer.orderId)) {
+            if (existingOffer) {
+              await e.getStore().casOffer(existingOffer.id, home.rider.id, "EXPIRED");
+            }
+            const alreadyStored = await e.getStore().getOfferById(candidateOffer.id);
+            if (!alreadyStored) {
+              await e.getStore().insertOffer(candidateOffer, context.userId);
               home = await e.home(context.userId);
             }
           }
-        } catch (err) {
-          console.error("Failed to fetch live offers", err);
         }
       }
       return home;
@@ -201,20 +209,33 @@ export const respondOfferFn = createServerFn({ method: "POST" })
     try {
       const e = await engine();
       const offer = await e.getStore().getOfferById(data.offerId);
-      if (offer && offer.dataMode === "LIVE" && process.env.HDMASTER_URL && process.env.ORDERKING_SERVICE_TOKEN) {
-        try {
-          await respondLiveOffer({ offerId: data.offerId, decision: data.decision, reason: data.reason, idempotencyKey: data.idempotencyKey, riderUserId: context.userId });
-        } catch (err) {
-          console.error("Failed to respond to live offer", err);
-        }
-      }
-      return await e.respondOffer(
+      const res = await e.respondOffer(
         context.userId,
         data.offerId,
         data.decision,
         data.reason,
         data.idempotencyKey,
       );
+      if (
+        offer &&
+        offer.dataMode === "LIVE" &&
+        !data.offerId.startsWith("pg_off_") &&
+        process.env.HDMASTER_URL &&
+        process.env.ORDERKING_SERVICE_TOKEN
+      ) {
+        try {
+          await respondLiveOffer({
+            offerId: data.offerId,
+            decision: data.decision,
+            reason: data.reason,
+            idempotencyKey: data.idempotencyKey,
+            riderUserId: context.userId,
+          });
+        } catch (err) {
+          console.warn("[respondOfferFn] HDmaster live respond sync warning:", err);
+        }
+      }
+      return res;
     } catch (err) {
       fail(err);
     }
@@ -256,35 +277,27 @@ export const deliveryActionFn = createServerFn({ method: "POST" })
       const key = data.idempotencyKey;
 
       const liveSyncAction = ["PICKUP", "START", "ARRIVE_CUSTOMER", "DELIVER", "UNAVAILABLE", "CANCEL"].includes(data.action);
-      if (liveSyncAction) {
-        const current = await e.getDelivery(context.userId, id);
-        if (current.dataMode === "LIVE") {
-          if (data.action === "PICKUP" && ["OFFERED", "ACCEPTED", "ARRIVING_AT_RESTAURANT", "ARRIVED_AT_RESTAURANT"].includes(current.state)) {
-            await ensureLiveRiderAssigned({ orderId: current.orderId, riderId: current.riderId, riderUserId: context.userId, idempotencyKey: `${key}:assign` });
-          }
-          await transitionLiveOrder({
-            orderId: current.orderId,
-            riderId: current.riderId,
-            riderUserId: context.userId,
-            deliveryState: current.state,
-            action: data.action,
-            idempotencyKey: key,
-            reason: data.reason,
-          });
-        }
-      }
+      const before = liveSyncAction ? await e.getDelivery(context.userId, id) : null;
+
+      let result:
+        | { delivery: Awaited<ReturnType<RiderEngine["getDelivery"]>> }
+        | { cash: Awaited<ReturnType<RiderEngine["collectCash"]>> }
+        | { pod: Awaited<ReturnType<RiderEngine["addPod"]>> };
 
       switch (data.action) {
         case "ARRIVING":
-          return { delivery: await e.arriving(context.userId, id, key) };
+          result = { delivery: await e.arriving(context.userId, id, key) };
+          break;
         case "ARRIVE_RESTAURANT":
-          return { delivery: await e.arriveRestaurant(context.userId, id, key, data.location) };
+          result = { delivery: await e.arriveRestaurant(context.userId, id, key, data.location) };
+          break;
         case "NOT_READY":
-          return {
+          result = {
             delivery: await e.restaurantNotReady(context.userId, id, data.expectedReadyAt ?? null),
           };
+          break;
         case "PICKUP":
-          return {
+          result = {
             delivery: await e.pickup(
               context.userId,
               id,
@@ -292,20 +305,27 @@ export const deliveryActionFn = createServerFn({ method: "POST" })
               key,
             ),
           };
+          break;
         case "START":
-          return { delivery: await e.startDelivery(context.userId, id, key) };
+          result = { delivery: await e.startDelivery(context.userId, id, key) };
+          break;
         case "ARRIVE_CUSTOMER":
-          return { delivery: await e.arriveCustomer(context.userId, id, key) };
+          result = { delivery: await e.arriveCustomer(context.userId, id, key) };
+          break;
         case "COLLECT_CASH":
-          return { cash: await e.collectCash(context.userId, id, key) };
+          result = { cash: await e.collectCash(context.userId, id, key) };
+          break;
         case "DELIVER":
-          return { delivery: await e.deliver(context.userId, id, data.otp, key) };
+          result = { delivery: await e.deliver(context.userId, id, data.otp, key) };
+          break;
         case "UNAVAILABLE":
-          return { delivery: await e.customerUnavailable(context.userId, id) };
+          result = { delivery: await e.customerUnavailable(context.userId, id) };
+          break;
         case "CONTACT":
-          return { delivery: await e.contactAttempt(context.userId, id) };
+          result = { delivery: await e.contactAttempt(context.userId, id) };
+          break;
         case "CANCEL":
-          return {
+          result = {
             delivery: await e.cancelDelivery(
               context.userId,
               id,
@@ -315,12 +335,48 @@ export const deliveryActionFn = createServerFn({ method: "POST" })
               Boolean(data.hasVerifiedProof),
             ),
           };
+          break;
         case "POD":
           if (!data.pod) throw new RiderError("INVALID", "Photo proof is required", 400);
-          return { pod: await e.addPod(context.userId, id, data.pod) };
+          result = { pod: await e.addPod(context.userId, id, data.pod) };
+          break;
         default:
           throw new RiderError("INVALID", "Unknown action", 400);
       }
+
+      if (
+        before &&
+        before.dataMode === "LIVE" &&
+        process.env.HDMASTER_URL &&
+        process.env.ORDERKING_SERVICE_TOKEN
+      ) {
+        try {
+          if (
+            data.action === "PICKUP" &&
+            ["OFFERED", "ACCEPTED", "ARRIVING_AT_RESTAURANT", "ARRIVED_AT_RESTAURANT"].includes(before.state)
+          ) {
+            await ensureLiveRiderAssigned({
+              orderId: before.orderId,
+              riderId: before.riderId,
+              riderUserId: context.userId,
+              idempotencyKey: `${key}:assign`,
+            });
+          }
+          await transitionLiveOrder({
+            orderId: before.orderId,
+            riderId: before.riderId,
+            riderUserId: context.userId,
+            deliveryState: before.state,
+            action: data.action,
+            idempotencyKey: key,
+            reason: data.reason,
+          });
+        } catch (syncErr) {
+          console.warn("[deliveryActionFn] HDmaster live sync warning:", syncErr);
+        }
+      }
+
+      return result;
     } catch (err) {
       fail(err);
     }
@@ -614,31 +670,63 @@ export const riderAiSupportFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { message: string; locale?: LocaleCode; deliveryId?: string | null }) => input)
   .handler(async ({ context, data }) => {
-    const apiKey = process.env.OPENAI_API_KEY?.trim();
-    if (!apiKey) throw new RiderError("AI_UNAVAILABLE", "OpenAI support is not configured on the rider server.", 503);
+    const openaiKey = process.env.OPENAI_API_KEY?.trim();
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!openaiKey && !geminiKey) {
+      throw new RiderError("AI_UNAVAILABLE", "AI support is not configured on the rider server (set GEMINI_API_KEY or OPENAI_API_KEY).", 503);
+    }
     const message = data.message.trim();
     if (!message) throw new RiderError("INVALID", "Describe the issue first.", 400);
 
+    const systemPrompt = [
+      "You are OrderKing Rider AI Support.",
+      "Give concise, practical, safety-first guidance for delivery partners.",
+      "Never claim money was credited, a call was placed, a rider was reassigned, or an operational action occurred unless a verified tool result confirms it.",
+      "For financial, safety, account, KYC, or delivery-state mutations, explain the next verified action and escalate when required.",
+      "If the issue requires a platform mutation, direct the rider to the appropriate in-app action or support ticket.",
+      `Rider user id: ${context.userId}`,
+      `Locale: ${data.locale ?? "en"}`,
+      `Delivery id: ${data.deliveryId ?? "none"}`,
+    ].join("\n");
+
+    if (geminiKey) {
+      const geminiModel = process.env.GEMINI_RIDER_MODEL?.trim() || "gemini-2.5-flash";
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: message }] }],
+            generationConfig: { temperature: 0.2 },
+          }),
+        },
+      );
+      if (!response.ok) {
+        const errBody = await response.text();
+        if (!openaiKey) {
+          throw new RiderError("AI_UNAVAILABLE", `Gemini support request failed (${response.status}). ${errBody.slice(0, 300)}`, 503);
+        }
+      } else {
+        const body = (await response.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
+        if (text) return { provider: "gemini", model: geminiModel, text };
+        if (!openaiKey) throw new RiderError("AI_UNAVAILABLE", "Gemini returned no support response.", 503);
+      }
+    }
+
+    const openaiModel = process.env.OPENAI_RIDER_MODEL?.trim() || "gpt-4o-mini";
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
       body: JSON.stringify({
-        model: process.env.OPENAI_RIDER_MODEL?.trim() || "gpt-5.6-luna",
+        model: openaiModel,
         temperature: 0.2,
         messages: [
-          {
-            role: "system",
-            content: [
-              "You are OrderKing Rider AI Support.",
-              "Give concise, practical, safety-first guidance for delivery partners.",
-              "Never claim money was credited, a call was placed, a rider was reassigned, or an operational action occurred unless a verified tool result confirms it.",
-              "For financial, safety, account, KYC, or delivery-state mutations, explain the next verified action and escalate when required.",
-              "If the issue requires a platform mutation, direct the rider to the appropriate in-app action or support ticket.",
-              `Rider user id: ${context.userId}`,
-              `Locale: ${data.locale ?? "en"}`,
-              `Delivery id: ${data.deliveryId ?? "none"}`,
-            ].join("\n"),
-          },
+          { role: "system", content: systemPrompt },
           { role: "user", content: message },
         ],
       }),
@@ -651,7 +739,7 @@ export const riderAiSupportFn = createServerFn({ method: "POST" })
     const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
     const text = body.choices?.[0]?.message?.content?.trim();
     if (!text) throw new RiderError("AI_UNAVAILABLE", "OpenAI returned no support response.", 503);
-    return { provider: "openai", model: process.env.OPENAI_RIDER_MODEL?.trim() || "gpt-5.6-luna", text };
+    return { provider: "openai", model: openaiModel, text };
   });
 
 export const getPocketBalanceFn = createServerFn({ method: "GET" })
@@ -703,39 +791,8 @@ export const requestInstantPayoutFn = createServerFn({ method: "POST" })
   });
 
 // ---------------------------------------------------------------------------
-// Rider Phone + 6-Digit OTP Authentication
+// Rider Phone + 6-Digit OTP Authentication (PostgreSQL + Better Auth)
 // ---------------------------------------------------------------------------
-
-const globalOtpRef = globalThis as typeof globalThis & {
-  __riderOtpStore__?: Map<string, { otp: string; expiresAt: number; channel: string }>;
-  __riderRateLimitStore__?: Map<string, number[]>;
-};
-globalOtpRef.__riderOtpStore__ ??= new Map();
-globalOtpRef.__riderRateLimitStore__ ??= new Map();
-const riderOtpStore = globalOtpRef.__riderOtpStore__;
-const riderRateLimitStore = globalOtpRef.__riderRateLimitStore__;
-
-function checkRiderRateLimit(cleanPhone: string): { allowed: boolean; retryAfterSeconds?: number } {
-  const now = Date.now();
-  const windowMs = 10 * 60 * 1000;
-  const record = riderRateLimitStore.get(cleanPhone) || [];
-  const recent = record.filter((ts) => now - ts < windowMs);
-  riderRateLimitStore.set(cleanPhone, recent);
-  if (recent.length >= 3) {
-    const retryAfterSeconds = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
-    return { allowed: false, retryAfterSeconds };
-  }
-  return { allowed: true };
-}
-
-function recordRiderOtpAttempt(cleanPhone: string): void {
-  const now = Date.now();
-  const windowMs = 10 * 60 * 1000;
-  const record = riderRateLimitStore.get(cleanPhone) || [];
-  const recent = record.filter((ts) => now - ts < windowMs);
-  recent.push(now);
-  riderRateLimitStore.set(cleanPhone, recent);
-}
 
 export const sendRiderOtpFn = createServerFn({ method: "POST" })
   .validator((input: { phone: string; channel?: "sms" | "whatsapp" }) => input)
@@ -749,44 +806,14 @@ export const sendRiderOtpFn = createServerFn({ method: "POST" })
       );
     }
 
-    // Rate limit: max 3 OTP per phone per 10 minutes
-    const rateCheck = checkRiderRateLimit(cleanPhone);
-    if (!rateCheck.allowed) {
-      throw new RiderError(
-        "RATE_LIMIT",
-        `Too many OTP requests. Please try again in ${rateCheck.retryAfterSeconds ?? 60} seconds.`,
-        429,
-      );
-    }
-    recordRiderOtpAttempt(cleanPhone);
-
-    const randomBuffer = new Uint32Array(1);
-    crypto.getRandomValues(randomBuffer);
-    const otp = computeRiderStatelessOtp(cleanPhone, 0);
-    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes validity
     const channel = data.channel || "sms";
-
-    riderOtpStore.set(cleanPhone, { otp, expiresAt, channel });
-
-    const dispatchResult = await dispatchOtpSms({
-      phone: cleanPhone,
-      otp,
-      channel,
-      appName: "OrderKing Rider",
-    });
-    if (!dispatchResult.success) {
-      throw new RiderError(
-        "SMS_NOT_DELIVERED",
-        dispatchResult.error || dispatchResult.providerNotice || "SMS was not delivered. Try again.",
-        502,
-      );
-    }
+    const { dispatchResult } = await issueRiderOtpChallenge(cleanPhone, channel);
 
     return {
       ok: true,
       phone: cleanPhone,
-      channel: "sms",
-      message: `Code sent by SMS to +91 ${cleanPhone}`,
+      channel: dispatchResult.provider === "whatsapp" ? "whatsapp" : "sms",
+      message: `Code sent via ${dispatchResult.provider === "whatsapp" ? "WhatsApp" : "SMS"} to +91 ${cleanPhone}`,
       provider: dispatchResult.provider,
       messageId: dispatchResult.messageId,
       pendingConfig: false,
@@ -808,95 +835,12 @@ export const verifyRiderOtpFn = createServerFn({ method: "POST" })
       throw new RiderError("INVALID_OTP", "Please enter a valid 6-digit verification code.", 400);
     }
 
-    const record = riderOtpStore.get(cleanPhone);
-    const isMatched =
-      [computeRiderStatelessOtp(cleanPhone, 0), computeRiderStatelessOtp(cleanPhone, -1), computeRiderStatelessOtp(cleanPhone, -2)].includes(cleanOtp) ||
-      Boolean(record && record.otp === cleanOtp && record.expiresAt > Date.now());
-
-    let finalMatched = isMatched;
-  if (!finalMatched) {
-    try {
-      var tfKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || "").trim();
-      if (tfKey) {
-        const tfRes = await fetch(`https://2factor.in/API/V1/${encodeURIComponent(String(tfKey ?? ""))}/SMS/VERIFY3/+91${cleanPhone}/${cleanOtp}`);
-        const tfJson = (await tfRes.json().catch(() => ({}))) as { Status?: string };
-        if (tfJson.Status === "Success") finalMatched = true;
-      }
-    } catch {}
-  }
-  if (!finalMatched) {
-      if (record && record.expiresAt <= Date.now()) {
-        throw new RiderError(
-          "OTP_EXPIRED",
-          "Verification code has expired. Please request a new OTP.",
-          400,
-        );
-      }
-      throw new RiderError(
-        "OTP_MISMATCH",
-        "Invalid verification code. Please check the code or tap Resend.",
-        400,
-      );
-    }
-
-    // Clear used OTP challenge
-    riderOtpStore.delete(cleanPhone);
-
-    const email = `${cleanPhone}@rider.orderking.in`;
-    const credential = `RiderOtp#${cleanPhone}!2026`;
-
-    let isNewUser = true;
-    let isVerified = true;
-    let partnerName = "Delivery Partner";
-
-    try {
-      const sql = await getSql();
-      const existingUsers = await sql`SELECT id, name, email FROM "user" WHERE email = ${email} LIMIT 1`;
-      if (existingUsers && existingUsers.length > 0 && existingUsers[0].name) {
-        partnerName = existingUsers[0].name as string;
-      }
-      if (existingUsers && existingUsers.length > 0) {
-        isNewUser = false;
-        const userId = existingUsers[0].id as string;
-
-        // Synchronize password in account table with better-auth standard hashing
-        try {
-          const { hashPassword } = await import("better-auth/crypto");
-          const hashedPassword = await hashPassword(credential);
-          await sql`UPDATE "account" SET password = ${hashedPassword}, "updatedAt" = NOW() WHERE "userId" = ${userId} AND "providerId" = 'credential'`;
-        } catch {
-          /* ignore hash update error */
-        }
-
-        // Check if rider profile has completed KYC
-        const riders = await sql`SELECT id, full_name, kyc_status FROM riders WHERE user_id = ${userId} LIMIT 1`;
-        if (riders && riders.length > 0) {
-          const kycStatus = riders[0].kyc_status as string;
-          const kycUpper = (kycStatus || "").toUpperCase();
-          if (riders[0].full_name) partnerName = riders[0].full_name as string;
-          isVerified = kycUpper !== "REJECTED" && kycUpper !== "SUSPENDED";
-        } else {
-          const ridersByPhone = await sql`SELECT id, full_name, kyc_status FROM riders WHERE phone LIKE ${'%' + cleanPhone + '%'} LIMIT 1`;
-          if (ridersByPhone && ridersByPhone.length > 0) {
-            const kycUpper = (ridersByPhone[0].kyc_status as string || "").toUpperCase();
-            if (ridersByPhone[0].full_name) partnerName = ridersByPhone[0].full_name as string;
-            isVerified = kycUpper !== "REJECTED" && kycUpper !== "SUSPENDED";
-            await sql`UPDATE riders SET user_id = ${userId} WHERE id = ${ridersByPhone[0].id}`;
-          }
-        }
-      }
-    } catch {
-      /* ignore db error during check */
-    }
+    await verifyRiderOtpChallenge(cleanPhone, cleanOtp);
+    const authRes = await authenticateVerifiedPhoneRider(cleanPhone);
+    const isVerified = authRes.isVerified;
 
     return {
-      ok: true,
-      phone: cleanPhone,
-      email,
-      name: partnerName,
-      credential,
-      isNewUser,
-      isVerified,
+      ...authRes,
       destination: isVerified ? "/" : "/onboarding",
     };
   });
@@ -917,8 +861,10 @@ export const verifyTruecallerRiderFn = createServerFn({ method: "POST" })
       );
     }
 
+    let verifiedName: string | undefined;
     try {
       const tcRes = await fetch("https://profile4.truecaller.com/v1/default", {
+        signal: AbortSignal.timeout(3000),
         headers: { Authorization: `Bearer ${data.accessToken.trim()}` },
       });
       if (!tcRes.ok) {
@@ -933,6 +879,7 @@ export const verifyTruecallerRiderFn = createServerFn({ method: "POST" })
       if (!tcPhone || tcPhone !== cleanPhone) {
         throw new RiderError("PHONE_MISMATCH", "Truecaller phone number does not match.", 400);
       }
+      verifiedName = tcData.name;
     } catch (err) {
       if (err instanceof RiderError) throw err;
       throw new RiderError(
@@ -942,44 +889,11 @@ export const verifyTruecallerRiderFn = createServerFn({ method: "POST" })
       );
     }
 
-    const email = `${cleanPhone}@rider.orderking.in`;
-    const credential = `RiderOtp#${cleanPhone}!2026`;
-    let isNewUser = true;
-    let isVerified = true;
-    let partnerName = "Delivery Partner";
-
-    try {
-      const sql = await getSql();
-      const existingUsers = await sql`SELECT id, name, email FROM "user" WHERE email = ${email} LIMIT 1`;
-      if (existingUsers && existingUsers.length > 0) {
-        isNewUser = false;
-        if (existingUsers[0].name) partnerName = existingUsers[0].name as string;
-        const userId = existingUsers[0].id as string;
-        try {
-          const { hashPassword } = await import("better-auth/crypto");
-          const hashedPassword = await hashPassword(credential);
-          await sql`UPDATE "account" SET password = ${hashedPassword}, "updatedAt" = NOW() WHERE "userId" = ${userId} AND "providerId" = 'credential'`;
-        } catch {}
-
-        const riders = await sql`SELECT id, full_name, kyc_status FROM riders WHERE user_id = ${userId} LIMIT 1`;
-        if (riders && riders.length > 0) {
-          const kycStatus = (riders[0].kyc_status as string || "").toUpperCase();
-          if (riders[0].full_name) partnerName = riders[0].full_name as string;
-          isVerified = kycStatus !== "REJECTED" && kycStatus !== "SUSPENDED";
-        }
-      }
-    } catch {}
-
-    const destination = isVerified ? "/" : "/onboarding";
+    const authRes = await authenticateVerifiedPhoneRider(cleanPhone, verifiedName);
+    const isVerified = authRes.isVerified;
     return {
-      ok: true,
-      phone: cleanPhone,
-      email,
-      name: partnerName,
-      credential,
-      isNewUser,
-      isVerified,
-      destination,
+      ...authRes,
+      destination: isVerified ? "/" : "/onboarding",
     };
   });
 
@@ -993,14 +907,15 @@ export async function assignRiderToOrder(orderId: string, riderId: string, rider
   await sql`
     UPDATE orders
     SET status = 'RIDER_ASSIGNED',
+        state = 'RIDER_ASSIGNED',
         rider_id = ${riderId},
         updated_at = now()
     WHERE id = ${orderId} OR public_id = ${orderId}
   `;
   try {
     await sql`
-      INSERT INTO order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at)
-      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'READY', 'RIDER_ASSIGNED', ${riderUserId || 'rider_user'}, 'rider', 'Rider accepted dispatch assignment', now())
+      INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, note, created_at, at)
+      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'READY', 'RIDER_ASSIGNED', 'READY', 'RIDER_ASSIGNED', ${riderUserId || 'rider_user'}, 'rider', 'Rider accepted dispatch assignment', now(), now())
     `;
   } catch {}
   return { ok: true, status: 'RIDER_ASSIGNED', riderId };
@@ -1011,13 +926,14 @@ export async function riderDepartRestaurant(orderId: string, riderUserId?: strin
   await sql`
     UPDATE orders
     SET status = 'ON_THE_WAY',
+        state = 'ON_THE_WAY',
         updated_at = now()
     WHERE id = ${orderId} OR public_id = ${orderId}
   `;
   try {
     await sql`
-      INSERT INTO order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at)
-      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'RIDER_ASSIGNED', 'ON_THE_WAY', ${riderUserId || 'rider_user'}, 'rider', 'Rider departed restaurant, order on the way', now())
+      INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, note, created_at, at)
+      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'RIDER_ASSIGNED', 'ON_THE_WAY', 'RIDER_ASSIGNED', 'ON_THE_WAY', ${riderUserId || 'rider_user'}, 'rider', 'Rider departed restaurant, order on the way', now(), now())
     `;
   } catch {}
   return { ok: true, status: 'ON_THE_WAY' };
@@ -1036,29 +952,17 @@ export async function riderConfirmDelivery(orderId: string, otp: string, riderUs
   await sql`
     UPDATE orders
     SET status = 'DELIVERED',
-        payment_status = CASE WHEN payment_method = 'COD' THEN 'collected' ELSE payment_status END,
+        state = 'DELIVERED',
+        payment_status = CASE WHEN upper(coalesce(payment_method, '')) = 'COD' THEN 'CAPTURED' ELSE payment_status END,
         delivered_at = now(),
         updated_at = now()
     WHERE id = ${orderId} OR public_id = ${orderId}
   `;
   try {
     await sql`
-      INSERT INTO order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at)
-      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'ON_THE_WAY', 'DELIVERED', ${riderUserId || 'rider_user'}, 'rider', 'Rider confirmed delivery with OTP handover', now())
+      INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, note, created_at, at)
+      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'ON_THE_WAY', 'DELIVERED', 'ON_THE_WAY', 'DELIVERED', ${riderUserId || 'rider_user'}, 'rider', 'Rider confirmed delivery with OTP handover', now(), now())
     `;
   } catch {}
   return { ok: true, status: 'DELIVERED' };
-}
-
-
-function computeRiderStatelessOtp(cleanPhone: string, windowOffset = 0): string {
-  const bucket = Math.floor(Date.now() / (5 * 60 * 1000)) + windowOffset;
-  const secret = process.env.BETTER_AUTH_SECRET || "orderking_phone_salt_v1_2026";
-  let h = 2166136261;
-  const str = `ok_rider_otp:${secret}:${cleanPhone}:${bucket}`;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return String(100000 + (Math.abs(h) % 900000));
 }

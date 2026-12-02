@@ -437,10 +437,10 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
           {
             id: "tv-jobs",
             subCategory: "Onboarding",
-            label: "Fleet & Kitchen Recruitment",
-            description: "Zero-fee delivery partner and kitchen staff onboarding board.",
+            label: "Delivery Rider & Partner Onboarding",
+            description: "Zero-fee independent delivery partner and kitchen onboarding board.",
             to: "/app/jobs",
-            badge: "Jobs",
+            badge: "Partners",
           },
         ],
       },
@@ -675,17 +675,17 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
     id: "settings",
     worldNumber: 10,
     label: "10. Settings",
-    shortTitle: "Platform Rules, Flags & Staff",
+    shortTitle: "Platform Rules, Flags & Access",
     emoji: "SET",
     badge: "Settings",
     defaultTo: "/app/settings",
     settingsTo: "/app/settings",
-    tagline: "Commission rules, delivery fees, feature switches, staff accounts, and RBAC.",
+    tagline: "Commission rules, delivery fees, feature switches, operator accounts, and RBAC.",
     categories: [
       {
         id: "set_core",
         label: "Configuration & Access",
-        summary: "Fee schedules, feature flags, employees, and role permissions.",
+        summary: "Fee schedules, feature flags, operator access, and role permissions.",
         badge: "Config",
         options: [
           {
@@ -706,11 +706,11 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
           },
           {
             id: "set-employees",
-            subCategory: "Team",
-            label: "Employees & Accounts",
-            description: "Manage staff access, city assignments, and active sessions.",
+            subCategory: "Access",
+            label: "Operator Access & Accounts",
+            description: "Manage admin/operator access, city assignments, and active sessions.",
             to: "/app/employees",
-            badge: "Staff",
+            badge: "Access",
           },
           {
             id: "set-roles",

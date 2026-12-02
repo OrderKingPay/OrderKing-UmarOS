@@ -454,7 +454,7 @@ export const askAssistant = createServerFn({ method: "POST" })
       userId = u?.id || null;
     } catch {}
 
-    let targetRestaurantId = data.restaurantId;
+    let targetRestaurantId: string | undefined = undefined;
     let restaurantName = "Your Restaurant";
     let verificationStatus = "VERIFIED";
     let dataLabel: "SIMULATED" | "REAL" | "VERIFIED" = "REAL";
@@ -462,8 +462,8 @@ export const askAssistant = createServerFn({ method: "POST" })
     if (userId) {
       try {
         const memberships = await loadMemberships(sql, userId);
-        const matched = targetRestaurantId
-          ? memberships.find((m) => m.restaurantId === targetRestaurantId)
+        const matched = data.restaurantId
+          ? memberships.find((m) => m.restaurantId === data.restaurantId)
           : memberships[0];
         if (matched) {
           targetRestaurantId = matched.restaurantId;
@@ -472,39 +472,6 @@ export const askAssistant = createServerFn({ method: "POST" })
           dataLabel = matched.dataLabel;
         }
       } catch {}
-    }
-
-    if (targetRestaurantId) {
-      try {
-        const rRows = await sql<{
-          id: string;
-          name: string;
-          display_name: string | null;
-          verification_status: string;
-          data_label: string;
-        }>`
-          select id, name, display_name, verification_status, data_label
-          from restaurants
-          where id = ${targetRestaurantId}
-          limit 1
-        `;
-        if (rRows[0]) {
-          targetRestaurantId = rRows[0].id;
-          restaurantName = rRows[0].display_name || rRows[0].name || restaurantName;
-          verificationStatus = rRows[0].verification_status || verificationStatus;
-          dataLabel = (rRows[0].data_label as any) || dataLabel;
-        }
-      } catch {}
-    }
-
-    if (!targetRestaurantId) {
-      const defaultRest = await sql<{ id: string; display_name: string; name: string }>`
-        select id, display_name, name from restaurants order by created_at asc limit 1
-      `;
-      if (defaultRest[0]) {
-        targetRestaurantId = defaultRest[0].id;
-        restaurantName = defaultRest[0].display_name || defaultRest[0].name || "Restaurant Partner";
-      }
     }
 
     if (!targetRestaurantId) {
@@ -972,10 +939,10 @@ export const sendKingAiTestNotification = createServerFn({ method: "POST" })
           period: new Date().toLocaleString("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" }),
           gstin: rest[0]?.gstin?.trim() || undefined,
           pan: rest[0]?.pan?.trim() || undefined,
-          totalGrossPaise: s.sales_paise > 0 ? s.sales_paise : 845000,
-          netPayablePaise: s.payable_paise > 0 ? s.payable_paise : 802750,
-          tdsPaise: Math.round((s.sales_paise > 0 ? s.sales_paise : 845000) * 0.01),
-          tcsPaise: Math.round((s.sales_paise > 0 ? s.sales_paise : 845000) * 0.005),
+          totalGrossPaise: s.sales_paise,
+          netPayablePaise: s.payable_paise,
+          tdsPaise: Math.round(s.sales_paise * 0.001),
+          tcsPaise: Math.round(s.sales_paise * 0.005),
         };
         const res = await dispatchKingAiEmailTaxDocument(payload);
         messageSummary = res.summary;

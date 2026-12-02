@@ -198,7 +198,7 @@ export const DEFAULT_ECOSYSTEM_CMS: EcosystemCmsConfig = {
 
   // 7. Connectors Hub & Global Integrations Copy
   connectorsHubTitle: "Plugin Switchboard & External Connectors",
-  connectorsHubSubtitle: "Institutional integration management. Securely configure Razorpay payment rails, WhatsApp Business API, FSSAI regulatory verification, Mapbox geospatial telemetry, ClearTax automated GST calculation, and Automated WhatsApp Marketing.",
+  connectorsHubSubtitle: "Centralized integration management. Securely configure Razorpay payment rails, WhatsApp Business API, FSSAI regulatory verification, Mapbox geospatial telemetry, ClearTax automated GST calculation, and Automated WhatsApp Marketing.",
   connectorRazorpayTitle: "Razorpay Payment Gateway Integration",
   connectorRazorpaySubtitle: "Handles instant customer UPI, credit/debit card tokenization, auto-capture, and merchant settlement transfers.",
   connectorWhatsappTitle: "WhatsApp Business API Connector",
@@ -210,7 +210,7 @@ export const DEFAULT_ECOSYSTEM_CMS: EcosystemCmsConfig = {
   connectorMapboxTitle: "Mapbox Geospatial Matrix & Routing Telemetry",
   connectorMapboxSubtitle: "Powers multi-point distance matrix calculations, live congestion avoidance, and real-time rider GPS vector estimation.",
   connectorClearTaxTitle: "Automated Tax Calculation (ClearTax)",
-  connectorClearTaxSubtitle: "Statutory automated GST calculation, real-time e-invoicing, reverse charge determination, and seamless automated tax reconciliation for compliant restaurant operations.",
+  connectorClearTaxSubtitle: "Statutory automated GST calculation, real-time e-invoicing, reverse charge determination, and automated tax reconciliation for compliant restaurant operations.",
   connectorClearTaxToggleLabel: "Tax Engine Active",
   connectorClearTaxTestBtnText: "Test ClearTax Diagnostic",
   connectorClearTaxPolicyTitle: "Statutory GST & E-Invoicing Enforcement",
@@ -235,7 +235,7 @@ export const DEFAULT_ECOSYSTEM_CMS: EcosystemCmsConfig = {
 
   // 9. Nodal Escrow Banking Engine
   connectorStripeAtlasTitle: "Nodal Escrow Banking Engine",
-  connectorStripeAtlasSubtitle: "Segregated institutional escrow account governance for RBI PA/PG compliant order settlement.",
+  connectorStripeAtlasSubtitle: "Segregated nodal escrow account governance for RBI PA/PG compliant order settlement.",
   connectorStripeAtlasToggleLabel: "Escrow Banking Engine Active",
   connectorStripeAtlasTestBtnText: "Verify Escrow Banking Handshake",
   connectorStripeAtlasPolicyTitle: "RBI Nodal Escrow & Settlement Integrity",
@@ -243,7 +243,7 @@ export const DEFAULT_ECOSYSTEM_CMS: EcosystemCmsConfig = {
   connectorStripeAtlasWebhookNotice: "Nodal escrow reconciliation webhook and automated bank settlement status callbacks.",
 
   // 10. Direct Clearing & NEFT / RTGS Payout Rails
-  connectorPayoneerTitle: "Institutional Payout Rails (NEFT / RTGS)",
+  connectorPayoneerTitle: "Direct Payout Rails (NEFT / RTGS)",
   connectorPayoneerSubtitle: "T+1 automated merchant settlement and instant digital driver ledger disbursements.",
   connectorPayoneerToggleLabel: "Payout Rails Active",
   connectorPayoneerTestBtnText: "Verify Payout Clearing Rail",

@@ -206,46 +206,53 @@ describe("UMAR OS World Technology Registry & AI Command Hub", () => {
       expect(gstFssaiAudit?.actionType).toBe("COMPLIANCE");
     });
 
-    it("should execute Emergency Freeze and produce signed audit receipt", async () => {
+    it("should verify Emergency Freeze preflight against live DB without hardcoded signatures", async () => {
       const result = await executeFounderAction("founder_action_emergency_freeze", {
         operatorId: "FOUNDER_UMAR",
-        reason: "Vitest Integrity Test Audit"
+        reason: "Vitest Integrity Test Audit",
+        dryRun: true
       });
 
       expect(result.success).toBe(true);
       expect(result.actionId).toBe("founder_action_emergency_freeze");
-      expect(result.summary).toContain("Platform Emergency Freeze ENGAGED");
-      expect(result.signature).toContain("SIG_ED25519");
-      expect(result.details.newState).toBe("EMERGENCY_FROZEN");
+      expect(result.summary).toContain("dry-run");
+      expect(result.signature).toMatch(/^SIG_(HMAC_)?SHA256_/);
+      expect(result.details.dryRun).toBe(true);
     });
 
-    it("should execute Double-Entry Rebalance and verify zero ledger delta", async () => {
-      const result = await executeFounderAction("founder_action_double_entry_rebalance");
+    it("should execute Double-Entry Rebalance query against live Postgres ledger", async () => {
+      const result = await executeFounderAction("founder_action_double_entry_rebalance", { dryRun: true });
 
       expect(result.success).toBe(true);
       expect(result.actionId).toBe("founder_action_double_entry_rebalance");
-      expect(result.details.discrepanciesDetected).toBe(0);
-      expect(result.details.debitCreditDeltaPaise).toBe(0);
-      expect(result.details.status).toBe("BALANCED");
+      expect(typeof result.details.ordersScanned).toBe("number");
+      expect(typeof result.details.discrepanciesDetected).toBe("number");
+      expect(typeof result.details.debitCreditDeltaPaise).toBe("number");
+      expect(["BALANCED", "IMBALANCE_DETECTED"]).toContain(result.details.status);
     });
 
-    it("should execute Real-time Fleet Ping and report active delivery couriers", async () => {
-      const result = await executeFounderAction("founder_action_realtime_fleet_ping");
+    it("should query live fleet telemetry without fabricated courier counts", async () => {
+      const result = await executeFounderAction("founder_action_realtime_fleet_ping", { dryRun: true });
 
       expect(result.success).toBe(true);
       expect(result.actionId).toBe("founder_action_realtime_fleet_ping");
-      expect(result.details.totalCouriersPolled).toBe(24);
-      expect(result.details.fleetReadinessRate).toBe("100%");
+      expect(typeof result.details.totalCouriersPolled).toBe("number");
+      expect(typeof result.details.onlineCouriers).toBe("number");
+      expect(String(result.details.fleetReadinessRate)).toMatch(/^\d+%$/);
+      expect(Array.isArray(result.details.zonesActive)).toBe(true);
     });
 
-    it("should execute Statutory GST/FSSAI Audit and verify 100% merchant compliance", async () => {
-      const result = await executeFounderAction("founder_action_statutory_gst_fssai_audit");
+    it("should compute Statutory GST/FSSAI Audit from live kitchens and delivered orders", async () => {
+      const result = await executeFounderAction("founder_action_statutory_gst_fssai_audit", { dryRun: true });
 
       expect(result.success).toBe(true);
       expect(result.actionId).toBe("founder_action_statutory_gst_fssai_audit");
-      expect(result.details.statutoryVerdict).toBe("FULLY_COMPLIANT_ZERO_LIABILITY");
-      const fssai = result.details.fssaiAudit as { complianceRate: string };
-      expect(fssai.complianceRate).toBe("100%");
+      expect(["FULLY_COMPLIANT", "REMEDIATION_REQUIRED", "NO_RESTAURANTS_REGISTERED"]).toContain(
+        result.details.statutoryVerdict
+      );
+      const fssai = result.details.fssaiAudit as { totalRestaurantsChecked: number; complianceRate: string };
+      expect(typeof fssai.totalRestaurantsChecked).toBe("number");
+      expect(fssai.complianceRate).toMatch(/^\d+%$/);
     });
 
     it("should throw error when requesting execution of non-existent action", async () => {

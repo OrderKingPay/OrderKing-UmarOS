@@ -234,7 +234,7 @@ export function matchNearestRidersFallback(
 
 /**
  * Unified Spatial Dispatch: attempts PostGIS database function query,
- * falling back seamlessly to TypeScript spatial haversine algorithm.
+ * falling back directly to TypeScript spatial haversine algorithm.
  */
 export async function matchNearestRiders(
   pickup: { lat?: number; lng?: number; latitude?: number; longitude?: number },

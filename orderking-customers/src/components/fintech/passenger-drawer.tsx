@@ -594,7 +594,7 @@ export function PassengerDrawer({
                     <span className="text-xs font-black text-slate-900">Razorpay Direct (UPI / Cards / NetBanking)</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Seamless in-app checkout without leaving OrderKing. Supported across all Indian banks.
+                    Direct in-app checkout without leaving OrderKing. Supported across all Indian banks.
                   </p>
                 </div>
               </label>

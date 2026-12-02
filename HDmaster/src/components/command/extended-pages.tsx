@@ -722,35 +722,35 @@ export function EducationDeskPage() {
 }
 
 // =========================================================================
-// 11. WORKFORCE & RECRUITMENT DESK
+// 11. PARTNER & RIDER ONBOARDING BOARD (EMPLOYEELESS ECOSYSTEM)
 // =========================================================================
 export function JobsDeskPage() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Local Workforce Marketplace</p>
-          <h1 className="font-display text-3xl">Workforce &amp; Partner Recruitment Board</h1>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Independent Partner &amp; Rider Network</p>
+          <h1 className="font-display text-3xl">Delivery Rider &amp; Merchant Onboarding</h1>
           <p className="mt-1 text-sm text-muted">
-            Delivery partner hiring pipelines, onboarding cohorts, kitchen staff listings, and verified gig slot allocation.
+            Zero-middleman onboarding policy for independent delivery riders and partner restaurants (employeeless core platform).
           </p>
         </div>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Hiring Cohorts" value="Assam &amp; Northeast" source="REGIONAL CLUSTERS" />
-        <MetricCard label="Worker Fee" value="₹0" source="PLATFORM POLICY" />
-        <MetricCard label="Document KYC" value="DL, RC, Aadhaar" source="PRE-FLIGHT GATE" />
-        <MetricCard label="Active Applications" value="Live Pipeline" source="HR OPERATIONS" />
+        <MetricCard label="Operating Model" value="Employeeless Core" source="FOUNDER GOVERNANCE" />
+        <MetricCard label="Partner Onboarding Fee" value="₹0" source="PLATFORM POLICY" />
+        <MetricCard label="Required KYC" value="DL, RC, PAN, FSSAI" source="PRE-FLIGHT GATE" />
+        <MetricCard label="Live Queues" value="/app/kyc &amp; /app/riders" source="POSTGRES TABLES" />
       </div>
 
       <div className="rounded-[20px] border border-border bg-surface p-6 space-y-3">
         <h3 className="font-semibold text-base text-fg flex items-center gap-2">
           <Briefcase className="h-5 w-5 text-primary" />
-          Ethical Workforce Onboarding Guarantee
+          Zero-Fee Partner &amp; Rider Onboarding Policy
         </h3>
         <p className="text-xs text-muted leading-relaxed">
-          OrderKing operates a strictly zero-recruitment-fee policy. Delivery partners and kitchen crew are never charged onboarding fees or security deposits to access shifts.
+          OrderKing operates as an employeeless software ecosystem. Independent delivery riders and registered food business partners join directly through KYC verification with zero recruitment fees or security deposits.
         </p>
       </div>
     </div>

@@ -66,7 +66,7 @@ export function getBearerToken(): string | null {
   }
 }
 
-function setBearerToken(token: string | null): void {
+export function setBearerToken(token: string | null): void {
   if (typeof window === "undefined") return;
   try {
     if (token) window.sessionStorage.setItem(BEARER_KEY, token);
@@ -236,7 +236,16 @@ export async function signOut(redirectTo = "/"): Promise<void> {
       const { error } = await authClient.signOut();
       if (error) throw new Error(error.message ?? "Sign-out failed");
     },
-    clearToken: () => { setBearerToken(null); try { window.localStorage.removeItem("orderking.phone.session"); window.localStorage.removeItem("orderking_user"); window.dispatchEvent(new Event("orderking-auth-updated")); } catch {} },
+    clearToken: () => {
+      setBearerToken(null);
+      try {
+        window.localStorage.removeItem("orderking.phone.session");
+        window.localStorage.removeItem("orderking_user");
+        window.localStorage.removeItem("orderking_rider_session");
+        document.cookie = "orderking_rider_session=; path=/; max-age=0; SameSite=Lax";
+        window.dispatchEvent(new Event("orderking-auth-updated"));
+      } catch {}
+    },
     redirect: () => {
       window.location.href = redirectTo;
     },
@@ -306,25 +315,32 @@ export function setPhoneSession(
 export function useOrderKingSession(...args: any[]) {
   const origFn = (_rawAuthClient as any).useSession;
   const res = origFn ? origFn.apply(_rawAuthClient, args) : { data: null, isPending: false, error: null };
-  const fallback = getPhoneSession();
-  if (fallback && fallback.user) {
-    return {
-      ...res,
-      data: fallback,
-      isPending: false,
-      error: null,
-    };
+  if (res?.data?.user) {
+    const meta = getPhoneSession();
+    if (meta?.user && meta.user.id === res.data.user.id) {
+      return {
+        ...res,
+        data: {
+          ...res.data,
+          user: {
+            ...res.data.user,
+            phone: (res.data.user as any).phone ?? meta.user.phone,
+            role: (res.data.user as any).role ?? meta.user.role ?? "rider",
+          },
+        },
+      };
+    }
   }
   return res;
 }
 export async function getOrderKingSession(...args: any[]) {
-  const fallback = getPhoneSession();
   try {
     const origFn = (_rawAuthClient as any).getSession;
     const res = origFn ? await origFn.apply(_rawAuthClient, args) : null;
-    if (res && (res as any).data && (res as any).data.user) return res;
+    if (res && (res as any).data && (res as any).data.user) {
+      return res;
+    }
   } catch {}
-  if (fallback && fallback.user) return { data: fallback, error: null };
   return { data: null, error: null };
 }
 export const authClient: typeof _rawAuthClient = new Proxy(_rawAuthClient, {

@@ -271,6 +271,7 @@ export function setPhoneSession(
     email: string;
     name: string;
     role?: string;
+    sessionToken?: string;
   } | null
 ): void {
   if (typeof window === "undefined") return;
@@ -285,13 +286,14 @@ export function setPhoneSession(
     } else {
       const now = new Date().toISOString();
       const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+      const signedToken = profile.sessionToken || "";
       const sessionPayload = {
         user: {
           id: profile.id,
           name: profile.name,
           email: profile.email,
           phone: profile.phone,
-          role: profile.role || "admin",
+          role: profile.role || "OPERATOR",
           emailVerified: true,
           phoneVerified: true,
           image: null,
@@ -301,7 +303,7 @@ export function setPhoneSession(
         session: {
           id: "sess_" + profile.id,
           userId: profile.id,
-          token: "ok_tok_" + profile.id,
+          token: signedToken,
           expiresAt,
           createdAt: now,
           updatedAt: now,
@@ -311,7 +313,7 @@ export function setPhoneSession(
       window.localStorage.setItem(PHONE_SESSION_KEY, rawPayload);
       window.localStorage.setItem("orderking_user", JSON.stringify(sessionPayload.user));
       try {
-        setBearerToken("ok_tok_" + profile.id);
+        setBearerToken(signedToken || null);
         const isSecure = window.location.protocol === "https:";
         document.cookie = `orderking_admin_session=${encodeURIComponent(rawPayload)}; Path=/; Max-Age=${30 * 24 * 3600}; SameSite=Lax${isSecure ? "; Secure" : ""}`;
       } catch {}

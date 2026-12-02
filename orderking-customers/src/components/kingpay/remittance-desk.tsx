@@ -100,7 +100,7 @@ export const AUTHORIZED_REMITTANCE_PROVIDERS = [
     name: "HDFC Bank RemitNow",
     type: "RBI Authorized Dealer Category-I",
     corridor: "India (Inward / Outward)",
-    description: "Seamless outward remittance under Liberalised Remittance Scheme (LRS).",
+    description: "Outward remittance under Liberalised Remittance Scheme (LRS).",
     url: "https://www.hdfcbank.com/personal/pay/money-transfer/remitnow",
   },
   {

@@ -59,7 +59,8 @@ describe("Autonomous Algorithmic AI Dispatch Engine & Shift Curfew Verification"
 
   afterAll(async () => {
     const sql = await getSql();
-    // Clean up created test entities
+    // Clean up created test entities in FK dependency order
+    await sql`DELETE FROM dispatch_assignments WHERE org_id = ${testOrgId}`;
     await sql`DELETE FROM order_events WHERE org_id = ${testOrgId}`;
     await sql`DELETE FROM orders WHERE org_id = ${testOrgId}`;
     await sql`DELETE FROM riders WHERE org_id = ${testOrgId}`;

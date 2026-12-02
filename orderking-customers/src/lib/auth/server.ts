@@ -35,7 +35,17 @@ import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { randomBytes } from "node:crypto";
-import { ensureDbReady } from "../db";
+import {
+  Kysely,
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+  CompiledQuery,
+  type DatabaseConnection,
+  type QueryResult,
+} from "kysely";
+import { kyselyAdapter } from "@better-auth/kysely-adapter";
+import { ensureDbReady, getSql } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
 import { GATE_PROVIDER_ID, gateIdentitySessions } from "./gate-session.server";
 import { GROK_PROVIDERS } from "./providers";
@@ -82,11 +92,9 @@ const grokClientSecret = env("GROK_AUTH_CLIENT_SECRET") ?? PREVIEW_CLIENT_SECRET
 
 
 
-const databaseUrl = env("DATABASE_URL");
-
-/** True when federated sign-in is active (real auth is enforced). Requires both credentials and databaseUrl. */
+/** True when federated sign-in is active (real auth is enforced). */
 export const authConfigured =
-  !authDisabled && Boolean(grokClientId && grokClientSecret && databaseUrl);
+  !authDisabled && Boolean(grokClientId && grokClientSecret);
 
 // This app's own Better Auth origin. When deployed the deployer injects the
 // public URL. In the sandbox live preview there's no fixed URL (each preview gets
@@ -116,9 +124,8 @@ const LOCAL_DEV_ORIGINS: string[] = [
   "http://localhost:8085",
   "http://127.0.0.1:8085",
 ];
-const baseURL = explicitBaseURL ?? {
-  // Include loopback hosts so dynamic baseURL resolves for local email/password
-  // (not only the preview wildcard).
+const baseURL = {
+  // Include loopback hosts and production domains so dynamic baseURL resolves per request.
   allowedHosts: [
       ...previewAllowedHosts, 
       "localhost", 
@@ -139,7 +146,7 @@ const baseURL = explicitBaseURL ?? {
   // `auto` → trust both http:// and https:// expansions of allowedHosts
   // (preview is https; local dev is http).
   protocol: "auto" as const,
-  fallback: "https://orderkingpay.com",
+  fallback: explicitBaseURL ?? "https://orderkingpay.com",
 };
 
 // Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in, etc.).
@@ -177,20 +184,52 @@ const grokUserInfoUrl = `${issuerBase}/api/auth/oauth2/userinfo`;
 
 
 
-// Self-hosted fallback adapter so Better Auth never attempts to invoke tree-shaken memory/kysely adapters.
-const fallbackNoopAdapter = () => ({
-  id: "noop",
-  create: async () => null,
-  findOne: async () => null,
-  findMany: async () => [],
-  update: async () => null,
-  delete: async () => null,
-  deleteMany: async () => 0,
-  updateMany: async () => 0,
-  count: async () => 0,
-});
+/**
+ * Kysely PostgreSQL dialect backed by `getSql()` so Better Auth shares the
+ * exact request-scoped Postgres/Hyperdrive connection lifecycle as app data.
+ */
+class KyselySqlDialect {
+  createAdapter() {
+    return new PostgresAdapter();
+  }
+  createDriver() {
+    return {
+      async init() {},
+      async acquireConnection(): Promise<DatabaseConnection> {
+        const sql = await getSql();
+        return {
+          async executeQuery<R>(compiledQuery: CompiledQuery): Promise<QueryResult<R>> {
+            const rows = await sql.query<R>(compiledQuery.sql, compiledQuery.parameters as unknown[]);
+            return { rows };
+          },
+          async *streamQuery<R>(_compiledQuery: CompiledQuery, _chunkSize?: number): AsyncIterableIterator<QueryResult<R>> {
+            throw new Error("Streaming not supported in Better Auth SQL driver");
+          },
+        };
+      },
+      async releaseConnection(_connection: DatabaseConnection): Promise<void> {},
+      async destroy(): Promise<void> {},
+      async beginTransaction(connection: DatabaseConnection): Promise<void> {
+        await connection.executeQuery(CompiledQuery.raw("BEGIN"));
+      },
+      async commitTransaction(connection: DatabaseConnection): Promise<void> {
+        await connection.executeQuery(CompiledQuery.raw("COMMIT"));
+      },
+      async rollbackTransaction(connection: DatabaseConnection): Promise<void> {
+        await connection.executeQuery(CompiledQuery.raw("ROLLBACK"));
+      },
+    };
+  }
+  createIntrospector(db: Kysely<any>) {
+    return new PostgresIntrospector(db);
+  }
+  createQueryCompiler() {
+    return new PostgresQueryCompiler();
+  }
+}
 
-let database: any = fallbackNoopAdapter;
+const kyselyDb = new Kysely<any>({ dialect: new KyselySqlDialect() });
+const database = kyselyAdapter(kyselyDb, { type: "postgres" });
 
 /** Session token cookie name — also read by the live-preview popup completion page. */
 export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";

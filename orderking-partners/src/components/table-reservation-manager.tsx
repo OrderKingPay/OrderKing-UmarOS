@@ -1334,7 +1334,7 @@ export function TableReservationManager({
                 {dineInPctDisplay}
               </div>
               <p className="text-[11px] text-emerald-700">
-                Configured Orderkingpay dine-in commission rate
+                Configured Order King dine-in commission rate
               </p>
             </Card>
           </div>

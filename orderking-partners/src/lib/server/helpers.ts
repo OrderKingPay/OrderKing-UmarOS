@@ -49,5 +49,87 @@ export async function notifyInApp(
   `;
 }
 
+export async function recordOrderEvent(
+  sql: Sql,
+  input: {
+    orderId: string;
+    restaurantId?: string | null;
+    orgId?: string | null;
+    previousState?: string | null;
+    newState: string;
+    fromStatus?: string | null;
+    toStatus?: string | null;
+    actor?: string;
+    actorRole?: string;
+    actorUserId?: string | null;
+    action?: string;
+    reason?: string | null;
+  },
+): Promise<void> {
+  const id = newId("evt");
+  const prevState = input.previousState ?? null;
+  const fromStatus = input.fromStatus ?? prevState;
+  const toStatus = input.toStatus ?? input.newState;
+  const actor = input.actor ?? "restaurant";
+  const actorRole = input.actorRole ?? actor;
+  const action = input.action ?? `${actorRole}.${toStatus.toLowerCase()}`;
+  const note = input.reason ?? null;
+
+  let orgId = input.orgId ?? null;
+  if (!orgId) {
+    try {
+      const orgRows = await sql<{ org_id: string | null }>`
+        select org_id from orders where id = ${input.orderId} limit 1
+      `;
+      orgId = orgRows[0]?.org_id || "org_1";
+    } catch {
+      orgId = "org_1";
+    }
+  }
+
+  try {
+    await sql`
+      insert into order_events (
+        id, org_id, order_id, restaurant_id,
+        previous_state, new_state, from_status, to_status,
+        actor, actor_role, actor_user_id, action, reason, note, at, created_at
+      )
+      values (
+        ${id}, ${orgId}, ${input.orderId}, ${input.restaurantId ?? null},
+        ${prevState}, ${input.newState}, ${fromStatus}, ${toStatus},
+        ${actor}, ${actorRole}, ${input.actorUserId ?? null}, ${action}, ${note}, ${note}, now(), now()
+      )
+    `;
+    return;
+  } catch {
+    // Fall through to narrower schema shapes (e.g. isolated PGLite or customer-only migrations)
+  }
+
+  try {
+    await sql`
+      insert into order_events (id, org_id, order_id, actor_user_id, actor_role, from_status, to_status, action, note, created_at)
+      values (${id}, ${orgId}, ${input.orderId}, ${input.actorUserId ?? null}, ${actorRole}, ${fromStatus}, ${toStatus}, ${action}, ${note}, now())
+    `;
+    return;
+  } catch {
+    // Fall through to base partner vendor migration schema
+  }
+
+  try {
+    await sql`
+      insert into order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at)
+      values (${id}, ${input.orderId}, ${fromStatus}, ${toStatus}, ${input.actorUserId ?? null}, ${actorRole}, ${note}, now())
+    `;
+    return;
+  } catch {
+    // Fall through to partner-only table columns
+  }
+
+  await sql`
+    insert into order_events (id, order_id, restaurant_id, previous_state, new_state, actor, actor_user_id, reason, at)
+    values (${id}, ${input.orderId}, ${input.restaurantId ?? "rst_default"}, ${prevState}, ${input.newState}, ${actor}, ${input.actorUserId ?? null}, ${note}, now())
+  `;
+}
+
 export { loadMemberships, requireRestaurant };
 export type { StaffContext };

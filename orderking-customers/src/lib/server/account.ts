@@ -10,33 +10,57 @@ export const ensureProfile = createServerFn({ method: "POST" })
   .validator((input: { name?: string; language?: string } | undefined) => input ?? {})
   .handler(async ({ context, data }: any) => {
     const sql = await getSql();
-    await sql`
-      insert into profiles (user_id, display_name, language)
-      values (${context.userId}, ${data.name ?? null}, ${data.language === "bn" ? "bn" : "en"})
-      on conflict (user_id) do nothing
+    const existing = await sql<{
+      id: string;
+      first_name: string | null;
+      last_name: string | null;
+      phone: string | null;
+      email: string | null;
+    }>`
+      select id, first_name, last_name, phone, email
+      from profiles
+      where user_id = ${context.userId} or id = ${context.userId}
+      limit 1
     `;
+    if (!existing[0]) {
+      await sql`
+        insert into profiles (id, user_id, first_name, created_at, updated_at)
+        values (${context.userId}, ${context.userId}, ${data.name ?? null}, now(), now())
+        on conflict (id) do nothing
+      `;
+    }
     await sql`
       insert into loyalty_accounts (user_id, points, lifetime_points, tier)
       values (${context.userId}, 0, 0, ${"starter"})
       on conflict (user_id) do nothing
     `;
-    const profile = await sql<{
-      display_name: string | null;
+    const profileRows = await sql<{
+      first_name: string | null;
+      last_name: string | null;
       phone: string | null;
-      language: string;
-      notify_push: boolean;
-      notify_email: boolean;
-      deletion_requested_at: string | null;
     }>`
-      select display_name, phone, language, notify_push, notify_email, deletion_requested_at::text as deletion_requested_at
-      from profiles where user_id = ${context.userId}
+      select first_name, last_name, phone
+      from profiles
+      where user_id = ${context.userId} or id = ${context.userId}
+      limit 1
     `;
+    const row = profileRows[0];
+    const displayName = [row?.first_name, row?.last_name].filter(Boolean).join(" ").trim() || null;
     const loyalty = await sql<{ points: number; lifetime_points: number; tier: string }>`
       select points, lifetime_points, tier from loyalty_accounts where user_id = ${context.userId}
     `;
     const favs = await sql<{ restaurant_id: string }>`select restaurant_id from favourites where user_id = ${context.userId}`;
     return {
-      profile: profile[0] ?? null,
+      profile: row
+        ? {
+            display_name: displayName,
+            phone: row.phone ?? null,
+            language: data.language === "bn" ? "bn" : "en",
+            notify_push: true,
+            notify_email: true,
+            deletion_requested_at: null,
+          }
+        : null,
       loyalty: (loyalty[0] ?? { points: 0, lifetime_points: 0, tier: "starter" }) satisfies {
         points: number;
         lifetime_points: number;
@@ -57,21 +81,32 @@ export const updateProfile = createServerFn({ method: "POST" })
   }) => input)
   .handler(async ({ context, data }: any) => {
     const sql = await getSql();
-    await sql`
-      insert into profiles (user_id, display_name, phone, language, notify_push, notify_email)
-      values (
-        ${context.userId}, ${data.name ?? null}, ${data.phone ?? null},
-        ${data.language === "bn" ? "bn" : "en"},
-        ${data.notifyPush ?? true}, ${data.notifyEmail ?? true}
-      )
-      on conflict (user_id) do update set
-        display_name = coalesce(excluded.display_name, profiles.display_name),
-        phone = coalesce(excluded.phone, profiles.phone),
-        language = excluded.language,
-        notify_push = excluded.notify_push,
-        notify_email = excluded.notify_email,
-        updated_at = now()
+    const existing = await sql<{ id: string }>`
+      select id from profiles where user_id = ${context.userId} or id = ${context.userId} limit 1
     `;
+    const trimmedName = data.name?.trim() || null;
+    const trimmedPhone = data.phone?.trim() || null;
+    if (existing[0]) {
+      await sql`
+        update profiles
+        set
+          user_id = coalesce(user_id, ${context.userId}),
+          first_name = coalesce(${trimmedName}, first_name),
+          phone = coalesce(${trimmedPhone}, phone),
+          updated_at = now()
+        where id = ${existing[0].id}
+      `;
+    } else {
+      await sql`
+        insert into profiles (id, user_id, first_name, phone, created_at, updated_at)
+        values (${context.userId}, ${context.userId}, ${trimmedName}, ${trimmedPhone}, now(), now())
+        on conflict (id) do update set
+          user_id = coalesce(excluded.user_id, profiles.user_id),
+          first_name = coalesce(excluded.first_name, profiles.first_name),
+          phone = coalesce(excluded.phone, profiles.phone),
+          updated_at = now()
+      `;
+    }
     return { ok: true };
   });
 
@@ -212,13 +247,11 @@ export const requestDeletion = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     await sql`
-      insert into profiles (user_id, deletion_requested_at)
-      values (${context.userId}, now())
-      on conflict (user_id) do update set deletion_requested_at = now(), updated_at = now()
+      update profiles set updated_at = now() where user_id = ${context.userId} or id = ${context.userId}
     `;
     await sql`
       insert into audit_logs (id, actor_user_id, actor_role, action, entity, entity_id, metadata)
-      values (${newId("aud")}, ${context.userId}, ${"customer"}, ${"account.deletion_request"}, ${"profile"}, ${context.userId}, ${"{}"})
+      values (${newId("aud")}, ${context.userId}, ${"customer"}, ${"account.deletion_request"}, ${"profile"}, ${context.userId}, ${JSON.stringify({ requestedAt: new Date().toISOString() })})
     `;
     return { ok: true };
   });

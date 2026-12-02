@@ -5,7 +5,7 @@
  * - Evaluates task type, token budget, and required latency.
  * - Cascades: Gemini 2.5 Pro -> Gemini 2.5 Flash -> DeepSeek V3 -> Sovereign Local Core.
  * - Enforces context-window checks and budget constraints in INR paise.
- * - Seamlessly integrates with external AI providers and UMAR OS Sovereign Local Core.
+ * - Integrates directly with external AI providers and UMAR OS Sovereign Local Core.
  */
 
 import { z } from "zod";

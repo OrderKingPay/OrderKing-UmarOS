@@ -3,9 +3,54 @@ import assert from "node:assert/strict";
 import { orderKingSpark, getNextDay06AM } from "./order-king-spark.ts";
 
 describe("Order King Spark - Partner AI Assistant", () => {
-  test("initializes default live menu items and categories", () => {
+  test("starts with zero fabricated menu items and supports loading live outlet items", () => {
+    assert.equal(orderKingSpark.getMenuItems().length, 0);
+
+    orderKingSpark.setMenuItems([
+      {
+        id: "item-biryani-01",
+        name: "Special Mutton Dum Biryani",
+        category: "Biryani & Rice",
+        pricePaise: 38000,
+        isAvailable: true,
+        preparationMinutes: 18,
+        totalOrdersToday: 12,
+        diet: "NON_VEG",
+      },
+      {
+        id: "item-chicken-02",
+        name: "Murgh Tikka Butter Masala",
+        category: "Curries",
+        pricePaise: 29000,
+        isAvailable: true,
+        preparationMinutes: 14,
+        totalOrdersToday: 8,
+        diet: "NON_VEG",
+      },
+      {
+        id: "item-roti-03",
+        name: "Garlic Butter Naan",
+        category: "Breads",
+        pricePaise: 6000,
+        isAvailable: true,
+        preparationMinutes: 6,
+        totalOrdersToday: 20,
+        diet: "VEG",
+      },
+      {
+        id: "item-dessert-04",
+        name: "Shahi Firni (Clay Pot)",
+        category: "Desserts",
+        pricePaise: 12000,
+        isAvailable: false,
+        preparationMinutes: 2,
+        totalOrdersToday: 5,
+        diet: "VEG",
+      },
+    ]);
+
     const items = orderKingSpark.getMenuItems();
-    assert.ok(items.length >= 4);
+    assert.equal(items.length, 4);
 
     const categories = items.map((i) => i.category);
     assert.ok(categories.includes("Biryani & Rice"));
@@ -70,20 +115,40 @@ describe("Order King Spark - Partner AI Assistant", () => {
     assert.equal(invalid.success, false);
   });
 
-  test("retrieves proactive kitchen anomaly signals", () => {
-    const anomalies = orderKingSpark.getActiveAnomalies();
-    assert.ok(anomalies.length >= 2);
+  test("starts with zero fabricated kitchen anomalies and detects real late-prep anomalies", () => {
+    assert.equal(orderKingSpark.getActiveAnomalies().length, 0);
 
-    const types = anomalies.map((a) => a.type);
-    assert.ok(types.includes("PREP_DELAY"));
-    assert.ok(types.includes("REJECTION_SPIKE"));
+    const late = orderKingSpark.detectLateFoodPrep(
+      [
+        {
+          orderId: "ord_1",
+          orderCode: "OK-101",
+          items: [{ name: "Paneer Tikka", quantity: 1 }],
+          placedAt: new Date(Date.now() - 32 * 60000).toISOString(),
+          state: "PREPARING",
+          targetPrepMinutes: 20,
+        },
+      ],
+      new Date()
+    );
+    assert.equal(late.length, 1);
+    assert.equal(late[0].urgency, "HIGH");
   });
 
-  test("calculates platform commission settlement with statutory deductions", () => {
-    const summary = orderKingSpark.getSettlementSummary();
+  test("calculates platform commission settlement with statutory deductions without fake defaults", () => {
+    const empty = orderKingSpark.getSettlementSummary();
+    assert.equal(empty.grossSalesPaise, 0);
+    assert.equal(empty.netSettlementPaise, 0);
 
-    assert.ok(summary.commissionPaidPaise > 0); // 22% platform commission
-    assert.ok(summary.grossSalesPaise > 0);
+    const summary = orderKingSpark.getSettlementSummary({
+      grossSalesPaise: 1250000,
+      commissionBps: 2200,
+      status: "SETTLED",
+      settlementAccount: "Bank Account ••••1234",
+    });
+
+    assert.equal(summary.grossSalesPaise, 1250000);
+    assert.equal(summary.commissionPaidPaise, 275000); // 22% platform commission
     assert.ok(summary.servicesGstPaise > 0);
     assert.ok(summary.paymentGatewayFeePaise > 0);
     assert.ok(summary.tcsDeductionPaise > 0);
@@ -155,7 +220,7 @@ describe("Order King Spark - Partner AI Assistant", () => {
     assert.equal(decision.refundApprovedPaise, 0);
   });
 
-  test("generates menu description and pricing intelligence with high-margin portions", () => {
+  test("generates menu description and allergen suggestions without fabricated margin benchmarks", () => {
     const intelligence = orderKingSpark.suggestMenuIntelligence(
       "Special Mutton Dum Biryani",
       "Biryani & Rice",
@@ -165,14 +230,24 @@ describe("Order King Spark - Partner AI Assistant", () => {
     assert.ok(intelligence.highConvertingDescription.length > 50);
     assert.ok(intelligence.highConvertingDescription.includes("slow-simmered") || intelligence.highConvertingDescription.includes("Slow-simmered"));
     assert.ok(intelligence.allergens.length > 0);
-    assert.ok(intelligence.projectedMarginPercent >= 65);
+    assert.equal(intelligence.projectedMarginPercent, 0);
     assert.ok(intelligence.portionStrategy.portionName.includes("Solo"));
   });
 
-  test("generates conversational daily shift and financial recon report with 9(5) GST", () => {
-    const recon = orderKingSpark.generateDailyShiftRecon("Today");
+  test("generates conversational daily shift and financial recon report with 9(5) GST from supplied ledger", () => {
+    const emptyRecon = orderKingSpark.generateDailyShiftRecon("Today");
+    assert.equal(emptyRecon.totalDeliveredOrders, 0);
+    assert.equal(emptyRecon.netPayoutAccruedPaise, 0);
 
-    assert.ok(recon.totalDeliveredOrders > 0);
+    const recon = orderKingSpark.generateDailyShiftRecon("Today", {
+      deliveredOrders: 15,
+      cancelledOrders: 1,
+      grossFoodSalesPaise: 950000,
+      packagingChargesPaise: 30000,
+      commissionBps: 2200,
+    });
+
+    assert.equal(recon.totalDeliveredOrders, 15);
     assert.ok(recon.orderKingPlatformCommissionPaise > 0); // 22% commission
     assert.ok(recon.servicesGstPaise > 0); // 18% GST on services
     assert.ok(recon.paymentGatewayFeePaise > 0); // 1.84% + GST
@@ -256,16 +331,25 @@ describe("Order King Spark - Partner AI Assistant", () => {
       name: "Paneer Tikka Masala",
       pricePaise: 22000,
       category: "Curries",
+      ordersCount: 5,
     });
 
     assert.equal(paneerOpt.recommendedPricePaise, 28900);
     assert.equal(paneerOpt.priceDeltaPaise, 6900); // +₹69
     assert.ok(paneerOpt.estimatedWeeklyFounderCommissionIncreasePaise > 0);
 
+    // Without order count, weekly GMV delta must remain 0 (no fabricated traffic)
+    const zeroVolOpt = orderKingSpark.optimizeDishPricing({
+      id: "dish-zero-vol",
+      name: "Paneer Tikka Masala",
+      pricePaise: 22000,
+    });
+    assert.equal(zeroVolOpt.estimatedWeeklyGmvIncreasePaise, 0);
+
     // Batch optimization returns prioritized opportunities
     const batch = orderKingSpark.batchOptimizeMenuPricing([
-      { id: "1", name: "Hyderabadi Dum Biryani", pricePaise: 26000 },
-      { id: "2", name: "Butter Naan", pricePaise: 4000 },
+      { id: "1", name: "Hyderabadi Dum Biryani", pricePaise: 26000, ordersCount: 8 },
+      { id: "2", name: "Butter Naan", pricePaise: 4000, ordersCount: 12 },
       { id: "3", name: "Premium Lobster", pricePaise: 120000 },
     ]);
 
@@ -273,7 +357,15 @@ describe("Order King Spark - Partner AI Assistant", () => {
     assert.ok(batch[0].estimatedWeeklyGmvIncreasePaise >= batch[1].estimatedWeeklyGmvIncreasePaise);
   });
 
-  test("generates high-converting meal combos that expand Average Order Value and Founder Commission", () => {
+  test("generates meal combos strictly from real menu items without fabricated items or AOV lift claims", () => {
+    // Fewer than 2 items -> returns empty instead of inventing side items
+    assert.equal(
+      orderKingSpark.generateComboRecommendations([
+        { id: "only-1", name: "Butter Chicken", pricePaise: 32000 },
+      ]).length,
+      0
+    );
+
     const sampleMenu = [
       { id: "it-1", name: "Murgh Makhani (Butter Chicken)", pricePaise: 32000, category: "Main Course", diet: "NONVEG" },
       { id: "it-2", name: "Paneer Butter Masala", pricePaise: 28000, category: "Main Course", diet: "VEG" },
@@ -289,15 +381,16 @@ describe("Order King Spark - Partner AI Assistant", () => {
     assert.equal(solo.category, "Recommended & Combos");
     assert.ok(solo.bundlePricePaise < solo.standaloneSumPaise); // Bundle discount exists
     assert.ok(solo.customerSavingsPercent >= 10);
-    assert.equal(solo.merchantGrossMarginPercent, 68);
-    assert.equal(solo.projectedAovLiftPercent, 24);
+    assert.equal(solo.includedItemNames.includes("Chilled Beverage (300ml)"), false);
+    assert.equal(solo.merchantGrossMarginPercent, 0);
+    assert.equal(solo.projectedAovLiftPercent, 0);
     assert.equal(solo.founderCommissionPaise, Math.round((solo.bundlePricePaise * 28) / 100));
 
     // 2. Twin Sharing Combo
     const twin = combos[1];
     assert.ok(twin.name.includes("Royal Twin Feast"));
     assert.ok(twin.bundlePricePaise > solo.bundlePricePaise);
-    assert.equal(twin.projectedAovLiftPercent, 38);
+    assert.equal(twin.projectedAovLiftPercent, 0);
     assert.equal(twin.founderCommissionPaise, Math.round((twin.bundlePricePaise * 28) / 100));
   });
 });

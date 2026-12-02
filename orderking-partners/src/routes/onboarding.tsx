@@ -16,6 +16,13 @@ import {
 } from "@/lib/server/api-bootstrap";
 import { useClientState } from "@/lib/client-state";
 import { searchRealPlaces } from "@/lib/osm-geocoder";
+import {
+  validateFssai,
+  validatePan,
+  validateGstin,
+  validateIfsc,
+  validateBankAccount,
+} from "@/lib/merchant-kyc";
 import type { OnboardingFeeOption } from "@/lib/money";
 import { PartnerLocationMap } from "@/components/onboarding/partner-location-map";
 import {
@@ -36,15 +43,8 @@ import {
 
 export const Route = createFileRoute("/onboarding")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login", search: { mode: "up" } });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login", search: { mode: "up" } });
     }
   },
   component: OnboardingPage,
@@ -171,6 +171,8 @@ function OnboardingPage() {
     bankIfsc: "",
     accountType: "CURRENT",
     bankDocName: "",
+    bankDocDataUrl: "",
+    bankDocType: "",
     openingTime: "10:00",
     closingTime: "23:00",
   });
@@ -253,7 +255,9 @@ function OnboardingPage() {
       cuisine: prev.cuisine || r.cuisine || "",
       diet: prev.diet || r.diet || "NONVEG",
       fssaiNumber: prev.fssaiNumber || r.fssai_number || r.fssaiNumber || r.fssaiLicenseNumber || "",
+      fssaiExpiryDate: prev.fssaiExpiryDate || r.fssai_expiry_date || r.fssaiExpiryDate || "",
       pan: prev.pan || r.pan || "",
+      panName: prev.panName || r.pan_name || r.panName || r.bank_holder || r.bankHolder || r.owner_name || r.ownerName || "",
       gstin: prev.gstin || r.gstin || "",
       bankAccount: prev.bankAccount || r.bank_account || r.bankAccount || "",
       confirmBankAccount: prev.confirmBankAccount || r.bank_account || r.bankAccount || "",
@@ -360,6 +364,11 @@ function resolveBankFromIfsc(ifsc: string): string {
       setError("Please enter City / Town.");
       return false;
     }
+    const cleanPincode = form.pincode.replace(/\D/g, "");
+    if (!/^[1-9][0-9]{5}$/.test(cleanPincode)) {
+      setError("Please enter a valid 6-digit Indian pincode.");
+      return false;
+    }
     if (form.lat && form.lng) {
       const latNum = Number(form.lat);
       const lngNum = Number(form.lng);
@@ -399,7 +408,7 @@ function resolveBankFromIfsc(ifsc: string): string {
 
   function validateStep2(): boolean {
     const cleanFssai = form.fssaiNumber.replace(/\D/g, "");
-    if (cleanFssai.length !== 14) {
+    if (!validateFssai(cleanFssai)) {
       setError("Please enter a valid 14-digit FSSAI Food License Number.");
       return false;
     }
@@ -408,13 +417,13 @@ function resolveBankFromIfsc(ifsc: string): string {
       return false;
     }
     const cleanPan = form.pan.trim().toUpperCase();
-    if (cleanPan.length !== 10) {
-      setError("Please enter a valid 10-character PAN Card Number.");
+    if (!validatePan(cleanPan)) {
+      setError("Please enter a valid 10-character PAN Card Number (e.g., ABCDE1234F).");
       return false;
     }
     if (hasGst) {
       const cleanGst = form.gstin.trim().toUpperCase();
-      if (cleanGst.length !== 15) {
+      if (!validateGstin(cleanGst)) {
         setError("Please enter a valid 15-character GSTIN, or untick the GST box to proceed without GST.");
         return false;
       }
@@ -425,8 +434,8 @@ function resolveBankFromIfsc(ifsc: string): string {
 
   function validateStep3(): boolean {
     const cleanAcc = form.bankAccount.replace(/\D/g, "");
-    if (cleanAcc.length < 8) {
-      setError("Please enter a valid Bank Account Number.");
+    if (!validateBankAccount(cleanAcc)) {
+      setError("Please enter a valid 9 to 18-digit Bank Account Number.");
       return false;
     }
     const cleanConfirm = form.confirmBankAccount.replace(/\D/g, "");
@@ -435,8 +444,8 @@ function resolveBankFromIfsc(ifsc: string): string {
       return false;
     }
     const cleanIfsc = form.bankIfsc.trim().toUpperCase();
-    if (cleanIfsc.length !== 11) {
-      setError("Please enter a valid 11-character Bank IFSC Code.");
+    if (!validateIfsc(cleanIfsc)) {
+      setError("Please enter a valid 11-character Bank IFSC Code (e.g., SBIN0001234).");
       return false;
     }
     if (!acceptTerms) {
@@ -574,6 +583,21 @@ function resolveBankFromIfsc(ifsc: string): string {
           });
         } catch (panUpErr) {
           console.warn("[onboarding] Non-fatal pan doc upload warning:", panUpErr);
+        }
+      }
+      if (form.bankDocDataUrl) {
+        try {
+          await uploadDocument({
+            data: {
+              restaurantId: targetRestaurantId,
+              kind: "bank_proof",
+              fileName: form.bankDocName || "bank_proof.pdf",
+              contentType: form.bankDocType || "application/pdf",
+              dataUrl: form.bankDocDataUrl,
+            },
+          });
+        } catch (bankUpErr) {
+          console.warn("[onboarding] Non-fatal bank proof upload warning:", bankUpErr);
         }
       }
 
@@ -964,7 +988,7 @@ function resolveBankFromIfsc(ifsc: string): string {
                 <div>
                   <Label className="text-xs font-semibold text-gray-700">Name on PAN Card *</Label>
                   <Input
-                    value={form.panName || form.holder || form.ownerName}
+                    value={form.panName}
                     onChange={(e) => updateField("panName", e.target.value)}
                     placeholder="Owner or Business Legal Name"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
@@ -1129,7 +1153,7 @@ function resolveBankFromIfsc(ifsc: string): string {
                 <div>
                   <Label className="text-xs font-semibold text-gray-700">Account Holder Legal Name *</Label>
                   <Input
-                    value={form.holder || form.panName || form.ownerName}
+                    value={form.holder}
                     onChange={(e) => updateField("holder", e.target.value)}
                     placeholder="Matches PAN card name"
                     className="mt-1 bg-white border-gray-300 text-gray-900 focus:border-[#E23744] h-11"
@@ -1208,7 +1232,23 @@ function resolveBankFromIfsc(ifsc: string): string {
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) updateField("bankDocName", file.name);
+                    if (!file) return;
+                    if (file.size > 512 * 1024) {
+                      setError("File size exceeds 512 KB limit. Please upload a smaller photo or PDF.");
+                      return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const dataUrl = String(reader.result || "");
+                      setForm((prev) => ({
+                        ...prev,
+                        bankDocName: file.name,
+                        bankDocDataUrl: dataUrl,
+                        bankDocType: file.type || "application/pdf",
+                      }));
+                      setError(null);
+                    };
+                    reader.readAsDataURL(file);
                   }}
                 />
               </label>

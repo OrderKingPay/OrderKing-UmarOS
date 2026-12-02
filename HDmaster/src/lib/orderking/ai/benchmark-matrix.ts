@@ -214,7 +214,7 @@ export function calculateCompositeEfficiencyIndex(
 }
 
 /**
- * Simulates deterministic benchmark execution for a defined task workload
+ * Computes deterministic benchmark metrics for a defined task workload
  */
 export function executeBenchmarkRun(
   taskType: "code_generation" | "dispatch_optimization" | "fraud_detection" | "multilingual_voice",

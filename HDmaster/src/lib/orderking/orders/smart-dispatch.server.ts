@@ -94,7 +94,7 @@ export async function executeSmartDispatch(
 ): Promise<SmartDispatchResult> {
   const start = Date.now();
 
-  // 1. Fetch all available/online riders in or adjacent to the zone
+  // 1. Fetch all available/online riders in or adjacent to the zone (pure SQL Haversine; PostGIS-free)
   const riders = await sql<{
     id: string;
     name: string;
@@ -103,22 +103,30 @@ export async function executeSmartDispatch(
     lng: number | null;
     acceptance_bps: number;
     active_order_id: string | null;
+    distance_meters: number;
   }>`
-    SELECT 
-      id, name, vehicle, lat, lng, acceptance_bps, active_order_id,
-      ST_Distance(
-        ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography,
-        ST_SetSRID(ST_MakePoint(${restaurantLng}, ${restaurantLat}), 4326)::geography
-      ) as distance_meters
-    FROM riders
-    WHERE status in ('AVAILABLE', 'ONLINE')
-      AND (zone_code = ${zoneCode} OR zone_code is null)
-      AND lat IS NOT NULL AND lng IS NOT NULL
-      AND ST_DWithin(
-        ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography,
-        ST_SetSRID(ST_MakePoint(${restaurantLng}, ${restaurantLat}), 4326)::geography,
-        15000 -- 15km max dispatch radius
-      )
+    SELECT * FROM (
+      SELECT
+        id,
+        full_name as name,
+        coalesce(vehicle_type, 'MOTORCYCLE') as vehicle,
+        lat::float as lat,
+        lng::float as lng,
+        least(10000, greatest(7000, coalesce(rating_x10, 48) * 200)) as acceptance_bps,
+        active_order_id,
+        6371000 * acos(
+          least(1.0, greatest(-1.0,
+            cos(radians(${restaurantLat})) * cos(radians(lat::float)) *
+            cos(radians(lng::float) - radians(${restaurantLng})) +
+            sin(radians(${restaurantLat})) * sin(radians(lat::float))
+          ))
+        ) as distance_meters
+      FROM riders
+      WHERE upper(coalesce(status, '')) in ('AVAILABLE', 'ONLINE', 'ACTIVE')
+        AND (zone_id = ${zoneCode} OR zone_id is null)
+        AND lat IS NOT NULL AND lng IS NOT NULL
+    ) sub
+    WHERE distance_meters <= 15000
     ORDER BY distance_meters ASC
     LIMIT 25;
   `;
@@ -269,7 +277,9 @@ export async function cascadeNextNearestRider(
   }>`
     SELECT id, org_id, city_id, restaurant_id
     FROM orders
-    WHERE id = ${orderId} AND org_id = ${orgId} AND status = 'READY'
+    WHERE id = ${orderId}
+      AND org_id = ${orgId}
+      AND UPPER(COALESCE(status, state, '')) IN ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY')
     LIMIT 1;
   `;
 
@@ -308,7 +318,7 @@ export async function cascadeNextNearestRider(
   // Escalating bounty: +₹10 on 1st retry, +₹20 on 2nd retry, +₹30 on 3rd retry
   const bountyPaise = nextCascadeIndex === 1 ? 1000 : nextCascadeIndex === 2 ? 2000 : nextCascadeIndex >= 3 ? 3000 : 0;
 
-  // 4. Fetch available online riders
+  // 4. Fetch available online riders (pure SQL Haversine; PostGIS-free)
   const availableRiders = await sql<{
     id: string;
     name: string;
@@ -317,24 +327,30 @@ export async function cascadeNextNearestRider(
     rating_x10: number;
     distance_meters: number;
   }>`
-    SELECT id, name, lat, lng, rating_x10,
-      ST_Distance(
-        ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography,
-        ST_SetSRID(ST_MakePoint(${restLng}, ${restLat}), 4326)::geography
-      ) as distance_meters
-    FROM riders
-    WHERE org_id = ${orgId}
-      AND city_id = ${order.city_id}
-      AND status in ('ACTIVE', 'ONLINE')
-      AND online = 1
-      AND data_mode = 'PRODUCTION'
-      AND active_order_id is null
-      AND lat IS NOT NULL AND lng IS NOT NULL
-      AND ST_DWithin(
-        ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography,
-        ST_SetSRID(ST_MakePoint(${restLng}, ${restLat}), 4326)::geography,
-        20000 -- 20km max cascade radius
-      )
+    SELECT * FROM (
+      SELECT
+        id,
+        full_name as name,
+        lat::float as lat,
+        lng::float as lng,
+        coalesce(rating_x10, 48) as rating_x10,
+        6371000 * acos(
+          least(1.0, greatest(-1.0,
+            cos(radians(${restLat})) * cos(radians(lat::float)) *
+            cos(radians(lng::float) - radians(${restLng})) +
+            sin(radians(${restLat})) * sin(radians(lat::float))
+          ))
+        ) as distance_meters
+      FROM riders
+      WHERE (org_id = ${orgId} OR org_id IS NULL)
+        AND (city_id = ${order.city_id} OR city_id IS NULL)
+        AND upper(coalesce(status, '')) in ('ACTIVE', 'ONLINE', 'AVAILABLE')
+        AND (coalesce(online, 0) = 1 OR is_online = true)
+        AND upper(coalesce(data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+        AND active_order_id is null
+        AND lat IS NOT NULL AND lng IS NOT NULL
+    ) sub
+    WHERE distance_meters <= 20000
     ORDER BY distance_meters ASC
     LIMIT 10;
   `;
@@ -365,7 +381,7 @@ export async function cascadeNextNearestRider(
   eligibleRiders.sort((a, b) => a.distanceKm - b.distanceKm || b.rating_x10 - a.rating_x10);
   const nextRider = eligibleRiders[0];
 
-  const nextOfferId = "offer_" + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+  const nextOfferId = "offer_" + globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 12) + "_" + Date.now().toString(36);
   const distanceM = Math.round(nextRider.distanceKm * 1000);
   const etaSec = nextRider.etaSec;
 

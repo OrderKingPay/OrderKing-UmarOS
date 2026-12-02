@@ -331,7 +331,7 @@ export function calculateMasterProfitEngine(input: ProfitEngineInput): ProfitEng
       category: "AFFILIATE_ALLIANCE",
       monthlyGrossRevenuePaise: totalBajajRevenuePaise,
       grossMarginPercentage: "100.0%",
-      legalBasis: "Authorized NBFC Institutional DSA Agreement",
+      legalBasis: "Authorized NBFC Enterprise DSA Agreement",
       participantMutualBenefit: "Kitchens access ₹5L–₹15L equipment financing; users get No-Cost EMI.",
     },
     {

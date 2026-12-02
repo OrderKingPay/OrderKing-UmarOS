@@ -150,7 +150,7 @@ function MyTripsPage() {
           <header className="rounded-3xl border border-orange-300/30 bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-950 p-6 text-white shadow-xl">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.17em] text-orange-300"><Plane className="size-5" /> OrderKing Travel Hub</p>
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight">My Trips &amp; Live Tracking</h1>
-            <p className="mt-2 max-w-xl text-sm text-slate-200">1-Tap Direct IRCTC PNR validation, live airport gate departures, and direct fare comparisons.</p>
+            <p className="mt-2 max-w-xl text-sm text-slate-200">Direct IRCTC PNR validation, live airport gate departures, and direct fare comparisons.</p>
             <p className="mt-3 flex items-center gap-2 text-xs text-orange-200"><ShieldCheck className="size-4" /> Live carrier PNR &amp; flight status</p>
           </header>
 
@@ -352,7 +352,7 @@ function MyTripsPage() {
                 <div className="rounded-xl bg-orange-50 border border-orange-200 p-3.5 text-xs text-orange-950 space-y-2">
                   <p className="font-semibold">{pnrError}</p>
                   <p className="text-[11px] text-orange-900">
-                    Indian Railways mandates captcha verification directly on government PRS endpoints. Check your PNR instantly on official government portals:
+                    Indian Railways mandates captcha verification directly on government PRS endpoints. Check your PNR directly on official government portals:
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <a

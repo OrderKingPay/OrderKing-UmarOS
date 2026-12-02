@@ -659,14 +659,14 @@ export class McpServerRuntime {
         try {
           const { getSql } = await import("../../db.ts");
           const sql = await getSql();
-          const riders = await sql.query<{ id: string; name: string; phone_masked: string }>(
-            `SELECT id, name, phone_masked FROM riders WHERE status = 'ACTIVE' AND online = 1 LIMIT 1`
+          const riders = await sql.query<{ id: string; name: string; phone: string }>(
+            `SELECT id, full_name as name, phone FROM riders WHERE upper(coalesce(status, '')) in ('ACTIVE', 'ONLINE') AND (online = 1 OR is_online = true) LIMIT 1`
           );
           if (riders[0]) {
             assignedDriver = {
               driverId: riders[0].id,
               name: riders[0].name,
-              phone: riders[0].phone_masked,
+              phone: riders[0].phone,
             };
           }
         } catch {

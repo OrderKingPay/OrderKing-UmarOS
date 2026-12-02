@@ -1,4 +1,5 @@
 import { getRequest } from "@tanstack/react-start/server";
+import { verifyAdminSessionToken } from "../server/phone-auth";
 import { gateIdentityEnabled } from "./gate-identity.server";
 import { auth, authConfigured } from "./server";
 
@@ -49,20 +50,13 @@ async function verifyActiveAdminCandidate(candidateId: string): Promise<Verified
   try {
     const { getSql } = await import("../db");
     const sql = await getSql();
-    const empRows = await sql.query<{ id: string; email: string | null; status: string; role_key: string }>(
-      `SELECT id, email, status, role_key FROM employees WHERE (user_id = $1 OR id = $1) LIMIT 1`,
+    const empRows = await sql.query<{ id: string; user_id: string | null; email: string | null; status: string; role_key: string }>(
+      `SELECT id, user_id, email, status, role_key FROM employees WHERE (user_id = $1 OR id = $1) LIMIT 1`,
       [candidateId]
     );
     if (empRows[0]) {
-      if (empRows[0].status === "SUSPENDED" || empRows[0].status === "INACTIVE") return null;
-      return { id: empRows[0].id, email: empRows[0].email ?? `${empRows[0].id}@admin.orderkingpay.com` };
-    }
-    const userRows = await sql.query<{ id: string; email: string | null }>(
-      `SELECT id, email FROM "user" WHERE id = $1 LIMIT 1`,
-      [candidateId]
-    );
-    if (userRows[0]) {
-      return { id: userRows[0].id, email: userRows[0].email ?? `${userRows[0].id}@admin.orderkingpay.com` };
+      if (empRows[0].status !== "ACTIVE") return null;
+      return { id: empRows[0].user_id ?? empRows[0].id, email: empRows[0].email };
     }
   } catch (err) {
     console.error("[Auth Gate] DB verification check error:", err);
@@ -98,48 +92,39 @@ export async function getSessionUser(
   }
 
   const authHeader = headers.get("authorization") || headers.get("Authorization") || "";
-  const rawBearerId = (bearerToken?.startsWith("ok_tok_") ? bearerToken.replace("ok_tok_", "") : "") ||
-    (authHeader.startsWith("Bearer ok_tok_") ? authHeader.replace("Bearer ok_tok_", "").trim() : "");
-  if (rawBearerId) {
-    const verified = await verifyActiveAdminCandidate(rawBearerId);
-    if (verified) return verified;
-    return null;
+  const rawSignedToken =
+    (bearerToken?.startsWith("ok_tok_") ? bearerToken : "") ||
+    (authHeader.startsWith("Bearer ok_tok_") ? authHeader.slice("Bearer ".length).trim() : "");
+  if (rawSignedToken) {
+    const verifiedTokenUserId = verifyAdminSessionToken(rawSignedToken);
+    if (!verifiedTokenUserId) return null;
+    const verified = await verifyActiveAdminCandidate(verifiedTokenUserId);
+    return verified ?? null;
   }
+
+  const resolveSignedCookie = async (): Promise<VerifiedUser | null> => {
+    const cookieHeader = headers.get("cookie") || "";
+    const match = cookieHeader.match(/orderking_admin_session=([^;]+)/);
+    if (!match) return null;
+    try {
+      const parsed = JSON.parse(decodeURIComponent(match[1]));
+      const signedTok = String(parsed?.session?.token || "");
+      const verifiedTokenUserId = signedTok ? verifyAdminSessionToken(signedTok) : null;
+      if (!verifiedTokenUserId) return null;
+      return await verifyActiveAdminCandidate(verifiedTokenUserId);
+    } catch {
+      return null;
+    }
+  };
 
   try {
     const session = await auth.api.getSession({ headers });
     if (!session?.user) {
-      const cookieHeader = headers.get("cookie") || "";
-      const match = cookieHeader.match(/orderking_admin_session=([^;]+)/);
-      if (match) {
-        try {
-          const parsed = JSON.parse(decodeURIComponent(match[1]));
-          const u = parsed?.user || parsed;
-          const candidateId = String(u?.id || u?.phone || "").trim();
-          if (candidateId) {
-            const verified = await verifyActiveAdminCandidate(candidateId);
-            if (verified) return verified;
-          }
-        } catch {}
-      }
-      return null;
+      return await resolveSignedCookie();
     }
     return { id: session.user.id, email: session.user.email ?? null };
   } catch (_err) {
-    const cookieHeader = headers.get("cookie") || "";
-    const match = cookieHeader.match(/orderking_admin_session=([^;]+)/);
-    if (match) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(match[1]));
-        const u = parsed?.user || parsed;
-        const candidateId = String(u?.id || u?.phone || "").trim();
-        if (candidateId) {
-          const verified = await verifyActiveAdminCandidate(candidateId);
-          if (verified) return verified;
-        }
-      } catch {}
-    }
-    return null;
+    return await resolveSignedCookie();
   }
 }
 

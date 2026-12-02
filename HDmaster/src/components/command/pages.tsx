@@ -1872,7 +1872,7 @@ function CmsPage() {
         <div>
           <h1 className="font-display text-3xl">Ecosystem CMS & Plugin Switchboard</h1>
           <p className="text-sm text-muted mt-1">
-            Institutional control for customer application copy, external gateway switchboard, and cross-surface promotional slots.
+            Centralized control for customer application copy, external gateway switchboard, and cross-surface promotional slots.
           </p>
         </div>
         <div className="flex items-center gap-2 bg-elevated p-1 rounded-xl border border-border">
@@ -3013,7 +3013,7 @@ function EmployeesPage() {
   const cityRows = cities.data && cities.data.ok ? cities.data.data : [];
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl">Employees</h1>
+      <h1 className="font-display text-3xl">Operator Access &amp; RBAC</h1>
       <DataTable
         columns={[
           { key: "name", label: "Name" },
@@ -3081,7 +3081,7 @@ function EmployeesPage() {
           ),
         }))}
       />
-      <Panel title="Invite employee">
+      <Panel title="Grant operator access">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />

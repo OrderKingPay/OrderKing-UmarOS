@@ -528,8 +528,12 @@ export function DeliveryActions({
             <Label className="text-xs">Pickup Verification OTP (4 Digits)</Label>
             <Input
               inputMode="numeric"
+              maxLength={4}
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 4));
+                setError(null);
+              }}
               placeholder="Enter 4-digit pickup OTP"
               className="font-mono text-center text-lg tracking-widest font-bold"
             />
@@ -609,8 +613,13 @@ export function DeliveryActions({
             disabled={pending}
             loading={pending}
             onComplete={() => {
-
-              const finalCode = code.trim() || d.pickupCode;
+              const finalCode = code.trim();
+              if (finalCode.length !== 4) {
+                const msg = "Enter the 4-digit pickup code from merchant staff or parcel KOT.";
+                setError(msg);
+                toast.error(msg);
+                return Promise.reject(new Error(msg));
+              }
               return act("PICKUP", {
                 pickupCode: finalCode,
                 billPhotoUrl: billPhoto,

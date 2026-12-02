@@ -33,30 +33,21 @@ export function useCurrentUserState(): CurrentUserState {
     };
   }, []);
   const { data, isPending } = authClient.useSession();
-  if (phoneSession?.user) {
-    const u = phoneSession.user;
-    return {
-      user: {
-        id: u.id,
-        displayName: u.name ?? ("OrderKing " + String(u.phone || "").slice(-4)),
-        primaryEmail: u.email ?? null,
-        profileImageUrl: u.image ?? null,
-        phone: u.phone ?? null,
-        role: u.role ?? "customer",
-        isDevFallback: false,
-      },
-      isPending: false,
-    };
-  }
   if (!authEnabled) return { user: DEV_USER, isPending: false };
   const user = data?.user;
+  const matchedMeta =
+    user && phoneSession?.user && phoneSession.user.id === user.id
+      ? phoneSession.user
+      : null;
   return {
     user: user
       ? {
           id: user.id,
-          displayName: user.name ?? null,
-          primaryEmail: user.email ?? null,
+          displayName: user.name ?? matchedMeta?.name ?? null,
+          primaryEmail: user.email ?? matchedMeta?.email ?? null,
           profileImageUrl: user.image ?? null,
+          phone: (user as any).phone ?? matchedMeta?.phone ?? null,
+          role: (user as any).role ?? matchedMeta?.role ?? "customer",
           isDevFallback: false,
         }
       : null,

@@ -23,6 +23,75 @@ type Built = {
   pricedLines: PricedCartLine[];
 };
 
+export type ServiceZoneRow = {
+  id: string;
+  name?: string | null;
+  min_order_paise: number;
+  delivery_base_paise: number;
+  delivery_per_km_paise: number;
+  delivery_free_over_paise: number | null;
+  center_lat: number;
+  center_lng: number;
+  radius_km?: number | string | null;
+};
+
+export function resolveNearestServiceZone(
+  zones: ServiceZoneRow[],
+  lat: number,
+  lng: number,
+  preferredZoneId?: string | null,
+): ServiceZoneRow {
+  const realZones = zones.filter(
+    (z) =>
+      (Number(z.center_lat) !== 0 || Number(z.center_lng) !== 0) &&
+      !String(z.name || "").toLowerCase().startsWith("test"),
+  );
+  const candidates = realZones.length > 0 ? realZones : zones;
+  if (candidates.length === 0) {
+    throw new Error("Service area not found");
+  }
+
+  const trimmedZoneId = (preferredZoneId || "").trim();
+  if (trimmedZoneId && !trimmedZoneId.startsWith("geo-")) {
+    const exact = candidates.find((z) => z.id === trimmedZoneId);
+    if (exact) {
+      const distToCenter = distanceKm(
+        { lat, lng },
+        { lat: Number(exact.center_lat), lng: Number(exact.center_lng) },
+      );
+      const zoneRadius = Math.max(Number(exact.radius_km || 35), 50);
+      if ((lat === 0 && lng === 0) || distToCenter <= zoneRadius) {
+        return exact;
+      }
+    }
+  }
+
+  return [...candidates].sort((a, b) => {
+    const da = distanceKm({ lat, lng }, { lat: Number(a.center_lat), lng: Number(a.center_lng) });
+    const db = distanceKm({ lat, lng }, { lat: Number(b.center_lat), lng: Number(b.center_lng) });
+    return da - db;
+  })[0]!;
+}
+
+export function pickNearestOutlet<T extends { id: string; lat: number; lng: number; zone_id: string }>(
+  outlets: T[],
+  lat: number,
+  lng: number,
+  preferredZoneId?: string | null,
+): T {
+  if (outlets.length === 0) {
+    throw new Error("Kitchen outlet not found");
+  }
+  return [...outlets].sort((a, b) => {
+    const da = distanceKm({ lat, lng }, { lat: Number(a.lat), lng: Number(a.lng) });
+    const db = distanceKm({ lat, lng }, { lat: Number(b.lat), lng: Number(b.lng) });
+    if (Math.abs(da - db) > 0.05) return da - db;
+    const am = preferredZoneId && a.zone_id === preferredZoneId ? 0 : 1;
+    const bm = preferredZoneId && b.zone_id === preferredZoneId ? 0 : 1;
+    return am - bm;
+  })[0]!;
+}
+
 export async function buildQuote(input: QuoteRequest, isFirstOrder: boolean): Promise<Built & { result: QuoteResult }> {
   if (!input || !Number.isFinite(input.lat) || !Number.isFinite(input.lng) ||
       Math.abs(input.lat) > 90 || Math.abs(input.lng) > 180) {
@@ -92,25 +161,28 @@ export async function buildQuote(input: QuoteRequest, isFirstOrder: boolean): Pr
     packaging_paise: number;
     min_order_paise: number | null;
     data_label: DataLabel;
-  }>`select id, name, commission_bps, packaging_paise, min_order_paise, data_label from restaurants where id = ${input.restaurantId} and active = true`;
+  }>`select id, name, commission_bps, packaging_paise, min_order_paise, data_label from restaurants where id = ${input.restaurantId} and active = true and data_label in ('REAL', 'LIVE', 'VERIFIED') and upper(coalesce(verification_status, '')) in ('VERIFIED', 'APPROVED') and coalesce(data_mode, 'LIVE') = 'LIVE' and name not ilike 'Test%'`;
   const restaurant = rst[0];
   if (!restaurant) throw new Error("Kitchen not found");
 
-  const outlet = await sql<{ id: string; lat: number; lng: number; zone_id: string }>`
-    select id, lat, lng, zone_id from restaurant_outlets where restaurant_id = ${restaurant.id} and active = true limit 1
+  const outlets = await sql<{ id: string; lat: number; lng: number; zone_id: string }>`
+    select id, lat, lng, zone_id from restaurant_outlets where restaurant_id = ${restaurant.id} and active = true
   `;
-  const out = outlet[0];
-  if (!out) throw new Error("Kitchen outlet not found");
+  if (outlets.length === 0) throw new Error("Kitchen outlet not found");
 
-  const zone = await sql<{
-    id: string;
-    min_order_paise: number;
-    delivery_base_paise: number;
-    delivery_per_km_paise: number;
-    delivery_free_over_paise: number | null;
-  }>`select id, min_order_paise, delivery_base_paise, delivery_per_km_paise, delivery_free_over_paise from service_zones where id = ${input.zoneId}`;
-  const z = zone[0];
-  if (!z) throw new Error("Service area not found");
+  const activeZones = await sql<ServiceZoneRow>`
+    select id, name, min_order_paise, delivery_base_paise, delivery_per_km_paise, delivery_free_over_paise, center_lat, center_lng, radius_km
+    from service_zones
+    where active = true
+  `;
+  let z = resolveNearestServiceZone(activeZones, input.lat, input.lng, input.zoneId);
+  const out = pickNearestOutlet(outlets, input.lat, input.lng, z.id);
+  if (out.zone_id !== z.id) {
+    const outletZone = activeZones.find((az) => az.id === out.zone_id);
+    if (outletZone) {
+      z = outletZone;
+    }
+  }
 
   const itemIds = [...new Set(input.lines.map((l) => l.itemId))];
   const items = await sql<{

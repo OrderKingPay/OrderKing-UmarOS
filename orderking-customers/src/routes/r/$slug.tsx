@@ -145,12 +145,13 @@ function RestaurantPage() {
   const [menuBookOpen, setMenuBookOpen] = useState(false);
 
   const detail = useQuery({
-    queryKey: ["restaurant", slug, location.lat, location.lng, lang],
+    queryKey: ["restaurant", slug, location.lat, location.lng, location.zoneId, lang],
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("slug", slug);
       params.set("lat", location.lat.toString());
       params.set("lng", location.lng.toString());
+      if (location.zoneId) params.set("zoneId", location.zoneId);
       if (lang) params.set("lang", lang);
 
       const response = await fetch(`/api/restaurant?${params.toString()}`);
@@ -194,7 +195,8 @@ function RestaurantPage() {
         {
           event: "*",
           schema: "public",
-          table: "items",
+          table: "menu_items",
+          filter: `restaurant_id=eq.${restaurantId}`,
         },
         () => {
           void qc.invalidateQueries({ queryKey: ["restaurant", slug] });

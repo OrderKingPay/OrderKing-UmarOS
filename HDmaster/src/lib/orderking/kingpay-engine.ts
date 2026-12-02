@@ -45,7 +45,7 @@ export async function chargeUserWallet(userId: string, amount: number, memo?: st
       userId,
       recipientId: "MERCHANT_NODAL",
       amountPaise,
-      idempotencyKey: `charge-${userId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      idempotencyKey: `charge-${userId}-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 8)}`,
       memo: memo || `KingPay wallet charge for ${userId}`,
     });
 

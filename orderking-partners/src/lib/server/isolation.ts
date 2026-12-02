@@ -15,11 +15,27 @@ export type StaffContext = {
   commissionBps: number;
 };
 
+async function resolvePartnerPhone(sql: Sql, userId: string): Promise<string> {
+  const rawDigits = userId.replace(/^prt_/, "").replace(/\D/g, "");
+  if (rawDigits.length >= 10) return rawDigits.slice(-10);
+  try {
+    const users = await sql<{ email: string | null }>`
+      select email from "user" where id = ${userId} limit 1
+    `;
+    const email = users[0]?.email?.trim() ?? "";
+    const match = email.match(/^(\d{10})@partner\./i);
+    if (match?.[1]) return match[1];
+  } catch {
+    // Non-fatal when "user" table is absent in isolated unit schemas
+  }
+  return rawDigits;
+}
+
 export async function loadMemberships(
   sql: Sql,
   userId: string,
 ): Promise<StaffContext[]> {
-  const cleanPhone = userId.replace(/^prt_/, "").replace(/\D/g, "");
+  const cleanPhone = await resolvePartnerPhone(sql, userId);
   let rows: Array<{
     restaurant_id: string;
     outlet_id: string | null;

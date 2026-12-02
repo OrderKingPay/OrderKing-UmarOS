@@ -410,10 +410,26 @@ function OrderDetailPage() {
             <DishReviewModal
               isOpen={dishReviewOpen}
               onClose={() => setDishReviewOpen(false)}
-              orderId={order.summary.publicId || id}
+              orderId={order.summary.id || id}
               restaurantName={order.summary.restaurantName}
               items={order.items?.map((it, idx) => ({ id: `dish-${idx}`, name: it.name }))}
-              onSubmit={() => {
+              onSubmit={async (reviewData) => {
+                const tagsText = Array.isArray(reviewData?.selectedTags) && reviewData.selectedTags.length > 0
+                  ? `Tags: ${reviewData.selectedTags.join(", ")}`
+                  : "";
+                const dishText = reviewData?.dishOpinions && Object.keys(reviewData.dishOpinions).length > 0
+                  ? Object.entries(reviewData.dishOpinions).map(([k, v]) => `${k}:${v}`).join(", ")
+                  : "";
+                const combinedBody = [String(reviewData?.reviewText || "").trim(), tagsText, dishText]
+                  .filter(Boolean)
+                  .join(" | ");
+                await submitOrderReview({
+                  data: {
+                    orderId: order.summary.id || id,
+                    rating: Number(reviewData?.foodRating) || 5,
+                    body: combinedBody,
+                  },
+                });
                 void reviewQuery.refetch();
               }}
             />

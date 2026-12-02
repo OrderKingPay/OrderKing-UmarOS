@@ -191,7 +191,7 @@ export function buildNotification(
   const preferredChannel = template.channel[0] ?? "IN_APP";
 
   return {
-    id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    id: `notif_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`,
     channel: preferredChannel,
     priority: template.priority,
     recipient,

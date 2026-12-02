@@ -686,7 +686,7 @@ export function OrderCard({
       )}
 
       <div className="flex flex-wrap gap-2">
-          {order.state === "PLACED" ? (
+          {["PLACED", "PENDING", "CREATED"].includes(order.state) ? (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full bg-gray-50 border border-gray-200 p-3 rounded-xl">
               {/* Prep Time SLA Selector Chips (15m, 25m, 35m) */}
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -732,7 +732,7 @@ export function OrderCard({
               </div>
             </div>
           ) : null}
-          {order.state === "ACCEPTED" ? (
+          {["ACCEPTED", "CONFIRMED"].includes(order.state) ? (
             <Button size={large ? "lg" : "md"} disabled={busy} onClick={() => void act("preparing")}>
               {t("orders.preparing")}
             </Button>

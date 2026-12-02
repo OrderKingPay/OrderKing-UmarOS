@@ -142,41 +142,48 @@ test('Business OS - Domain Business Intelligence Modules', async () => {
   assert.ok(pnl.aggregatorSavingsInr >= 0, 'Aggregator savings must be positive');
   assert.ok(pnl.retainedCapitalVaultInr >= 0, 'Founder retained vault allocation must be positive');
 
-  // 2. Sales & Lawful Opportunity Discovery Module
+  // 2. Sales & Lawful Opportunity Discovery Module (zero hardcoded sample leads)
   const leads = businessOsModules.discoverLawfulOpportunities();
-  assert.ok(leads.length >= 0, 'Should identify real restaurant candidates');
-  const firstLead = leads[0];
-  assert.ok(firstLead.annualAggregatorLossInr > 0, 'Loss calculation must be positive');
-  assert.ok(firstLead.businessName.length > 0, 'Business name must not be empty');
+  assert.ok(Array.isArray(leads), 'Should return verified array');
+  assert.equal(leads.length, 0, 'Must not contain hardcoded sample restaurant leads');
 
-  // 3. Marketing Module
-  const campaign = businessOsModules.generateGrowthCampaign(firstLead);
-  assert.ok(campaign.campaignTitle.includes(firstLead.businessName), 'Campaign title must mention business');
+  // 3. Marketing Module (explicit non-fabricated test input)
+  const sampleLead = {
+    id: 'test-lead-01',
+    businessName: 'Test Kitchen Unit',
+    locality: 'Station Road, Sribhumi',
+    currentCommissionRatePct: 24,
+    estimatedMonthlyOrders: 500,
+    annualAggregatorLossInr: 200000,
+    recommendedOrderKingTier: 'Basic 0%' as const,
+    verifiedContactChannel: 'WhatsApp',
+    status: 'DISCOVERED' as const,
+  };
+  const campaign = businessOsModules.generateGrowthCampaign(sampleLead);
+  assert.ok(campaign.campaignTitle.includes(sampleLead.businessName), 'Campaign title must mention business');
   assert.ok(campaign.pitchScript.includes('OrderKing'), 'Pitch script must reference OrderKing');
   assert.ok(campaign.pitchScript.includes('0% commission'), 'Pitch must highlight 0% commission');
 
-  // 4. HR & Minimal Human Staff Topology
+  // 4. Employeeless Core Topology
   const hrTopology = businessOsModules.getMinimalStaffRoster();
-  assert.equal(hrTopology.totalHumanStaff, 3, 'Must maintain minimal 3 human staff');
+  assert.equal(hrTopology.totalHumanStaff, 0, 'Must maintain strictly employeeless core (0 paid human staff)');
   assert.ok(hrTopology.automatedSubsystemsCount >= 20, 'Must have 20+ automated bots');
-  assert.ok(hrTopology.monthlyPayrollSavingsInr > 500000, 'Must save significant payroll');
+  assert.equal(hrTopology.monthlyPayrollSavingsInr, 0, 'Must not invent fake payroll savings numbers');
 
-  // 5. Operations Module (Kitchen SLAs)
+  // 5. Operations Module (no hardcoded kitchen SLA samples)
   const opsAudit = businessOsModules.auditKitchenSlas();
-  assert.ok(opsAudit.length >= 1, 'Should audit kitchen SLAs');
-  assert.ok(opsAudit.every((o) => o.avgPrepMinutes > 0), 'Prep minutes must be positive');
-  assert.ok(opsAudit.every((o) => o.cancellationRatePct <= 5), 'Cancellation rate must be low');
+  assert.ok(Array.isArray(opsAudit), 'Should return SLA report array');
+  assert.equal(opsAudit.length, 0, 'Must not emit fabricated kitchen SLA records');
 
-  // 6. Procurement & Inventory Module
+  // 6. Procurement & Inventory Module (no hardcoded stock items)
   const inventory = businessOsModules.inspectInventoryAlerts();
-  assert.ok(inventory.length >= 2, 'Must have inventory items monitored');
-  assert.ok(inventory.every((i) => i.currentStock >= 0), 'Stock must be non-negative');
+  assert.ok(Array.isArray(inventory), 'Must return inventory alerts array');
+  assert.equal(inventory.length, 0, 'Must not emit fabricated packaging inventory alerts');
 
-  // 7. Deployment & SRE Module
+  // 7. Deployment & SRE Module (no hardcoded latencies or fake commits)
   const sreHealth = businessOsModules.inspectSreHealth();
-  assert.ok(sreHealth.length >= 3, 'Must monitor at least 3 core services');
-  assert.ok(sreHealth.every((s) => s.status === 'HEALTHY'), 'All services must be healthy');
-  assert.ok(sreHealth.every((s) => s.autoRollbackArmed === true), 'Auto rollback must be armed');
+  assert.ok(Array.isArray(sreHealth), 'Must return SRE health array');
+  assert.equal(sreHealth.length, 0, 'Must not emit hardcoded synthetic SRE metrics');
 });
 
 test('Business OS - Autonomous Command Orchestrator (5-Stage Pipeline)', async () => {

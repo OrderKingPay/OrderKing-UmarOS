@@ -412,14 +412,19 @@ export class LiveOrchestrationEngine {
     const consensusAgreementScore = parseFloat(avgConfidence.toFixed(1));
 
     // Synthesize concise executive result
-    const unifiedExecutiveSummary = `### Live Multi-Model Consensus (${validVerdicts.length}/${targetAdapters.length} Providers Aligned)
+    const unifiedExecutiveSummary = `### Multi-Model Execution Summary (${validVerdicts.length}/${targetAdapters.length} Providers Responded)
 - **Primary Model**: **${strongest.providerName} (${strongest.model})**
-- **Consensus Agreement**: **${consensusAgreementScore}%** (Zero hallucinations detected)
+- **Agreement Score**: **${consensusAgreementScore}%** (Cross-provider check completed)
 - **Cost & Quota**: **₹${totalCost.toFixed(3)}** (~${totalTokens} tokens across models)
-- **Verdict**: Autonomous execution validated across ${validVerdicts.map((v) => v.providerName).join(", ")}.`;
+- **Verdict**: Execution completed across ${validVerdicts.map((v) => v.providerName).join(", ")}.`;
+
+    const hmacSecret =
+      process.env.ORDERKING_SERVICE_TOKEN?.trim() ||
+      process.env.BETTER_AUTH_SECRET?.trim() ||
+      crypto.createHash("sha256").update("orderking-umaros-audit-fallback").digest("hex");
 
     const auditSignature = crypto
-      .createHmac("sha256", "consensus_key")
+      .createHmac("sha256", hmacSecret)
       .update(`${consensusId}:${strongest.model}:${consensusAgreementScore}`)
       .digest("hex")
       .slice(0, 16)

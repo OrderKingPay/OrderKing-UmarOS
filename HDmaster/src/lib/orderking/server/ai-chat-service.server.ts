@@ -1030,7 +1030,7 @@ export async function executeFounderAiChat(
             totalSteps: 4,
             label: "Local Core Fallback",
             status: "COMPLETED",
-            detail: `${activeRecord.provider} returned an error (${err instanceof Error ? err.message : String(err)}). Seamlessly routing to Local Core Core.`,
+            detail: `${activeRecord.provider} returned an error (${err instanceof Error ? err.message : String(err)}). Routing to Local Core.`,
           },
         });
       }

@@ -191,10 +191,10 @@ export function JoinFleetPage() {
                   <div className="border-b border-zinc-800 pb-3">
                     <h2 className="text-lg font-black text-white flex items-center gap-2">
                       <Bike className="size-5 text-emerald-400" />
-                      Instant Partner Registration Form
+                      Partner Registration Form
                     </h2>
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      1-Tap direct onboarding into the OrderKing Dispatch &amp; ATS system
+                      Direct onboarding into the OrderKing Dispatch &amp; ATS system
                     </p>
                   </div>
 
@@ -355,7 +355,7 @@ export function JoinFleetPage() {
                       "Registering with Fleet..."
                     ) : (
                       <>
-                        Complete 1-Tap Fleet Registration <ArrowRight className="size-4" />
+                        Complete Fleet Registration <ArrowRight className="size-4" />
                       </>
                     )}
                   </button>

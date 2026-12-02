@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { authClient, setPhoneSession } from "@/lib/auth/client";
+import { authClient, setBearerToken, setPhoneSession } from "@/lib/auth/client";
 import { DEFAULT_BRANDING } from "@/lib/rider/config";
 import { useI18n } from "@/lib/rider/i18n-context";
 import {
@@ -65,16 +65,22 @@ function Login() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      const raw = localStorage.getItem("orderking_rider_session");
-      if (raw && !window.location.search.includes("logout")) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.phone && /^[6-9]\d{9}$/.test(parsed.phone)) {
-          const cookieVal = encodeURIComponent(raw);
-          document.cookie = `orderking_rider_session=${cookieVal}; path=/; max-age=2592000; SameSite=Lax; Secure`;
+      localStorage.removeItem("orderking_rider_session");
+      document.cookie = "orderking_rider_session=; path=/; max-age=0; SameSite=Lax";
+    } catch {}
+    if (window.location.search.includes("logout")) return;
+    let active = true;
+    void authClient
+      .getSession()
+      .then((res: any) => {
+        if (active && res?.data?.user?.id) {
           window.location.href = "/";
         }
-      }
-    } catch { }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -176,67 +182,67 @@ function Login() {
         throw new Error("Invalid verification code. Please check or request a new code.");
       }
 
-      const { email, credential, destination, name } = verifyRes as { email: string; credential: string; destination: string; name?: string };
+      const { userId, email, credential, bearerToken, destination, name } = verifyRes as {
+        userId: string;
+        email: string;
+        credential: string;
+        bearerToken?: string | null;
+        destination: string;
+        name?: string;
+      };
+
+      if (bearerToken) {
+        setBearerToken(bearerToken);
+      }
 
       try {
         setPhoneSession({
-          id: "rd_" + cleanPhone,
+          id: userId,
           phone: cleanPhone,
-          email: `${cleanPhone}@rider.orderking.in`,
+          email,
           name: name || "Delivery Partner",
           role: "rider",
         });
       } catch { }
       try {
-        const sessionPayload = encodeURIComponent(
-          JSON.stringify({
-            phone: cleanPhone,
-            email: `${cleanPhone}@rider.orderking.in`,
-          }),
-        );
-        document.cookie = `orderking_rider_session=${sessionPayload}; path=/; max-age=2592000; SameSite=Lax; Secure`;
+        localStorage.removeItem("orderking_rider_session");
+        document.cookie = "orderking_rider_session=; path=/; max-age=0; SameSite=Lax";
         localStorage.setItem(
           "orderking_rider_prefill",
           JSON.stringify({
             phone: cleanPhone,
           }),
         );
-        localStorage.setItem(
-          "orderking_rider_session",
-          JSON.stringify({
-            phone: cleanPhone,
-            email: `${cleanPhone}@rider.orderking.in`,
-          }),
-        );
       } catch {
         /* ignore storage quota */
       }
 
-      try {
-        const signInRes = await authClient.signIn.email({
-          email,
-          password: credential,
-          callbackURL: destination,
-        });
+      const signInRes = await authClient.signIn.email({
+        email,
+        password: credential,
+        callbackURL: destination,
+      });
 
-        if (signInRes.error) {
+      if (signInRes.error) {
+        const serverSession = await authClient.getSession().catch(() => null);
+        if (!serverSession?.data?.user?.id) {
           const signUpRes = await authClient.signUp.email({
             email,
             password: credential,
             name: name || "Delivery Partner",
             callbackURL: destination,
           });
-
           if (signUpRes.error) {
-            await authClient.signIn.email({
+            const retrySignIn = await authClient.signIn.email({
               email,
               password: credential,
               callbackURL: destination,
             });
+            if (retrySignIn.error) {
+              throw new Error(retrySignIn.error.message || "Could not establish rider session. Please retry.");
+            }
           }
         }
-      } catch (authErr) {
-        console.warn("Better Auth session sync warning:", authErr);
       }
 
       window.location.href = destination;

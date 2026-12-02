@@ -25,12 +25,13 @@ export const FOUNDER_EMAILS = [
 
 export async function getAdminRole(userId: string, email?: string | null): Promise<string | null> {
   const cleanEmail = (email || "").toLowerCase();
+  const serviceUserId = process.env.ORDERKING_SERVICE_USER_ID?.trim();
   const isFounder =
     FOUNDER_EMAILS.includes(cleanEmail) ||
     cleanEmail.includes("9395065587") ||
-    cleanEmail.endsWith("@admin.orderkingpay.com") ||
+    (Boolean(serviceUserId) && userId === serviceUserId) ||
     userId.includes("9395065587") ||
-    userId === "dev-user";
+    (!process.env.DATABASE_URL && userId === "dev-user");
   if (isFounder) return "SUPER_ADMIN";
 
   try {
@@ -165,12 +166,13 @@ export async function loadSettings(orgId: string): Promise<PlatformSettings> {
 function toCtx(row: EmployeeRow): AccessContext {
   const email = (row.email || "").toLowerCase();
   const userId = row.user_id || "";
+  const serviceUserId = process.env.ORDERKING_SERVICE_USER_ID?.trim();
   const isFounder =
     FOUNDER_EMAILS.includes(email) ||
     email.includes("9395065587") ||
+    (Boolean(serviceUserId) && userId === serviceUserId) ||
     userId.includes("9395065587") ||
-    userId === "dev-user" ||
-    email.endsWith("@admin.orderkingpay.com");
+    (!process.env.DATABASE_URL && userId === "dev-user");
   const forceRole = isFounder ? "SUPER_ADMIN" : row.role_key;
   const acting = row.assumed_role_key || forceRole;
   return {
@@ -195,7 +197,6 @@ export async function ensureWorkspace(
   userId: string,
   bearerToken?: string,
 ): Promise<Workspace> {
-  await seedIfNeeded();
   const sql = await getSql();
   const session = await getSessionUser(bearerToken);
   const authUser = await sql<{ email: string | null; name: string | null }>`
@@ -204,14 +205,12 @@ export async function ensureWorkspace(
   const email = (session?.email ?? authUser[0]?.email)?.toLowerCase() ?? null;
   const displayName = authUser[0]?.name || email?.split("@")[0] || "Operator";
 
+  const serviceUserId = process.env.ORDERKING_SERVICE_USER_ID?.trim();
   const isFounder =
-    (email && (
-      FOUNDER_EMAILS.includes(email) ||
-      email.includes("9395065587") ||
-      email.endsWith("@admin.orderkingpay.com")
-    )) ||
+    (email && FOUNDER_EMAILS.includes(email)) ||
+    (Boolean(serviceUserId) && userId === serviceUserId) ||
     userId.includes("9395065587") ||
-    userId === "dev-user";
+    (!process.env.DATABASE_URL && userId === "dev-user");
 
   const byUser = await sql<EmployeeRow>`
     select * from employees where user_id = ${userId} limit 1
@@ -243,7 +242,7 @@ export async function ensureWorkspace(
   }
 
   if (row) {
-    if (isFounder || row.status === "PENDING") {
+    if (isFounder && (row.role_key !== "SUPER_ADMIN" || row.status !== "ACTIVE")) {
       await sql`
         update employees
         set status = 'ACTIVE', role_key = 'SUPER_ADMIN', last_active_at = now()
@@ -252,7 +251,7 @@ export async function ensureWorkspace(
       row.status = "ACTIVE";
       row.role_key = "SUPER_ADMIN";
     }
-  } else {
+  } else if (isFounder) {
     const id = nid("emp");
     await sql.query(
       `insert into employees (
@@ -280,6 +279,8 @@ export async function ensureWorkspace(
       targetType: "employee",
       targetId: id,
     });
+  } else {
+    throw new ForbiddenError("Access denied: your account is not an invited HDmaster operator.");
   }
 
   if (!row) throw new ForbiddenError("Unable to resolve employee");

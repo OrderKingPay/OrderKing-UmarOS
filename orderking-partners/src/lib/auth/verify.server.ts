@@ -61,34 +61,6 @@ export async function getSessionUser(
   if (!request) return null;
   const headers = new Headers(request.headers);
 
-  // 1. Check verified OrderKing Partner session cookie first for instant edge resolution
-  const cookieHeader = headers.get("cookie") || "";
-  const partnerCookieMatch = cookieHeader.match(/orderking_partner_session=([^;]+)/);
-  if (partnerCookieMatch) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(partnerCookieMatch[1]));
-      if (parsed && (parsed.phone || parsed.id)) {
-        const id = String(parsed.id || parsed.phone);
-        return { id, email: parsed.email || `${parsed.phone || id}@partner.orderkingpay.com` };
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-
-  // 2. Check bearer token for phone session token
-  if (bearerToken) {
-    if (bearerToken.startsWith("ok_tok_prt_") || bearerToken.startsWith("ok_tok_")) {
-      const id = bearerToken.replace(/^ok_tok_/, "");
-      const cleanPhone = id.replace(/\D/g, "").slice(-10);
-      return { id, email: `${cleanPhone || id}@partner.orderkingpay.com` };
-    }
-    if (bearerToken.startsWith("prt_")) {
-      const cleanPhone = bearerToken.replace(/\D/g, "").slice(-10);
-      return { id: bearerToken, email: `${cleanPhone || bearerToken}@partner.orderkingpay.com` };
-    }
-  }
-
   if (!authConfigured && !gateIdentityEnabled()) return null;
   if (!headers.get("host")) {
     headers.set("host", "partner.orderkingpay.com");
@@ -96,8 +68,9 @@ export async function getSessionUser(
   if (!headers.get("x-forwarded-proto")) {
     headers.set("x-forwarded-proto", "https");
   }
-  if (bearerToken) {
-    headers.set("Authorization", `Bearer ${bearerToken}`);
+  const cleanBearer = bearerToken?.trim();
+  if (cleanBearer && !cleanBearer.startsWith("ok_tok_") && !cleanBearer.startsWith("prt_")) {
+    headers.set("Authorization", `Bearer ${cleanBearer}`);
   }
   try {
     const session = await auth.api.getSession({ headers });

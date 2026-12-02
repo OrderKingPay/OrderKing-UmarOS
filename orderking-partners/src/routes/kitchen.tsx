@@ -8,7 +8,9 @@ import { Card } from "@/components/ui/card";
 import { useT } from "@/components/use-t";
 import { useVendor } from "@/components/use-vendor";
 import { useClientState } from "@/lib/client-state";
-import { acceptOrder, listOrders, markReady, quickThrottleKitchen } from "@/lib/server/api-orders";
+import { getOperatingSnapshot, listOrders, quickThrottleKitchen } from "@/lib/server/api-orders";
+import { transitionOrderViaHDmaster } from "@/lib/server/hdmaster-order-transition";
+import { can } from "@/lib/rbac";
 import { isFeatureEnabled, type AppLanguage } from "@/lib/platform-config";
 import { INDIAN_LANGUAGE_CATALOG } from "@/lib/i18n";
 import { supabaseCloud, isSupabaseConfigured } from "@/lib/db-cloud";
@@ -269,13 +271,24 @@ export function KitchenPage({
   };
 
   const handleBumpKdsOrder = async (orderId: string) => {
-    if (!vendor.restaurantId || !isSupabaseConfigured) return;
+    if (!vendor.restaurantId) return;
     const target = allOrders.find((o: any) => o.id === orderId);
     try {
-      if (target && ["PLACED", "PENDING", "ACCEPTED", "CONFIRMED"].includes(String(target.state))) {
-        await acceptOrder({ data: { restaurantId: vendor.restaurantId, orderId } });
+      const st = String(target?.state ?? "");
+      const nonce = Date.now();
+      if (["PLACED", "PENDING", "CREATED"].includes(st)) {
+        await transitionOrderViaHDmaster({
+          data: { restaurantId: vendor.restaurantId, orderId, action: "accept", idempotencyKey: `kds_acc_${orderId}_${nonce}` },
+        });
       }
-      await markReady({ data: { restaurantId: vendor.restaurantId, orderId } });
+      if (["PLACED", "PENDING", "CREATED", "ACCEPTED", "CONFIRMED"].includes(st)) {
+        await transitionOrderViaHDmaster({
+          data: { restaurantId: vendor.restaurantId, orderId, action: "preparing", idempotencyKey: `kds_prep_${orderId}_${nonce}` },
+        });
+      }
+      await transitionOrderViaHDmaster({
+        data: { restaurantId: vendor.restaurantId, orderId, action: "ready", idempotencyKey: `kds_ready_${orderId}_${nonce}` },
+      });
       toast.success(`Order #${target?.orderNumber ?? orderId.slice(-4)} marked Ready for Rider Pickup.`);
       void qc.invalidateQueries({ queryKey: ["orders"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
@@ -292,7 +305,8 @@ export function KitchenPage({
   });
 
   useEffect(() => {
-    if (!vendor.restaurantId || !isSupabaseConfigured) return;
+    if (!vendor.restaurantId) return;
+    if (!isSupabaseConfigured) return;
     const channel = supabaseCloud
       .channel(`orders-${vendor.restaurantId}`)
       .on(
@@ -313,6 +327,22 @@ export function KitchenPage({
       void supabaseCloud.removeChannel(channel);
     };
   }, [vendor.restaurantId, qc]);
+
+  const opQ = useQuery({
+    queryKey: ["operatingSnapshot", vendor.restaurantId],
+    queryFn: () => getOperatingSnapshot({ data: { restaurantId: vendor.restaurantId } }),
+    enabled: Boolean(vendor.restaurantId && (!vendor.role || can(vendor.role, "hours.edit"))),
+  });
+
+  useEffect(() => {
+    const rest = opQ.data?.restaurant;
+    if (!rest) return;
+    const dbPaused = Boolean(rest.emergency_closed || rest.vacation_mode);
+    const dbPrep = Number(rest.prep_minutes ?? 20);
+    const dbBuffer = dbPrep >= 35 ? 15 : dbPrep >= 30 ? 10 : 0;
+    setKitchenPaused(dbPaused);
+    setThrottleBuffer(dbBuffer);
+  }, [opQ.data]);
 
   const allOrders = q.data?.orders ?? [];
   const pending = allOrders.filter((o: any) => matchesColumn(String(o.state), "PLACED")).length;
@@ -540,7 +570,7 @@ export function KitchenPage({
               variant="secondary"
               onClick={() => {
                 playKitchenBell();
-                speakKitchenOrder("KOT-8421", 45000, testVoiceLang);
+                speakKitchenOrder("TEST-101", 45000, testVoiceLang);
                 toast.info(`Voice alert played in ${testVoiceLang.toUpperCase()} (${getVoiceBcp47(testVoiceLang)})`);
               }}
               className="text-xs border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800"

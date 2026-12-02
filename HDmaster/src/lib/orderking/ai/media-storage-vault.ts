@@ -85,7 +85,7 @@ class MediaStorageVaultService {
   addItem(item: Omit<VaultMediaItem, "id" | "createdAt">): VaultMediaItem {
     const newItem: VaultMediaItem = {
       ...item,
-      id: `media-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: `media-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
       createdAt: new Date().toISOString(),
     };
     this.items.unshift(newItem);

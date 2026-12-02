@@ -25,7 +25,7 @@ export const executeConversationalCommand = createServerFn({ method: 'POST' })
     const context = {
       userId,
       role: userRole,
-      requestId: `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      requestId: `req_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`,
       timestamp: new Date().toISOString(),
     };
 

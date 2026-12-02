@@ -52,41 +52,28 @@ export async function getSessionUser(
   try {
     const request = getRequest();
     if (!request) return null;
-    let headers = request.headers;
-
-    // 1. Check verified OrderKing Rider session cookie first for instant edge resolution
-    const cookieHeader = headers.get("cookie") || "";
-    const match = cookieHeader.match(/orderking_rider_session=([^;]+)/);
-    if (match) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(match[1]));
-        if (parsed && parsed.phone) {
-          return { id: String(parsed.phone), email: parsed.email || `${parsed.phone}@rider.orderking.in` };
-        }
-      } catch {
-        /* ignore */
-      }
-    }
 
     if (!authConfigured && !gateIdentityEnabled()) return null;
+
+    // Clone request headers before adding safe defaults (incoming Headers may be immutable in Workers)
+    const headers = new Headers(request.headers);
     if (!headers.get("host")) {
-      headers.set("host", "rider.orderkingpay.com");
+      headers.set("host", headers.get("x-forwarded-host") || "rider.orderkingpay.com");
     }
     if (!headers.get("x-forwarded-proto")) {
-      headers.set("x-forwarded-proto", "https");
+      const host = headers.get("host") || "";
+      headers.set("x-forwarded-proto", host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
     }
-
-    // 2. Fall back to Better Auth standard session
     if (bearerToken) {
-      headers = new Headers(request.headers);
       headers.set("Authorization", `Bearer ${bearerToken}`);
     }
+
     const session = await auth.api.getSession({ headers });
     if (session?.user) {
       return { id: session.user.id, email: session.user.email ?? null };
     }
     return null;
-  } catch (error) {
+  } catch {
     return null;
   }
 }

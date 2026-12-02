@@ -566,7 +566,7 @@ export async function executeTool(
       const newRiderId = nid("rdr");
       const phoneMasked = `XXXXXX${phoneRaw.slice(-4)}`;
       const inserted = await sql.query<{ id: string }>(
-        `INSERT INTO riders (id, org_id, city_id, zone_id, name, phone_masked, vehicle, kyc_status, status, online, data_mode)
+        `INSERT INTO riders (id, org_id, city_id, zone_id, full_name, phone, vehicle_type, kyc_status, status, online, data_mode)
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'PENDING', 'PENDING', 0, $8)
          RETURNING id`,
         [
@@ -1882,9 +1882,9 @@ export async function executeTool(
       const totalPlatformProfitPaise = contracts.reduce((sum, c) => sum + c.monthlyPlatformProfitPaise, 0);
 
       return {
-        status: "CORPORATE_CATERING_CONTRACTS_DISPATCHED",
+        status: "CORPORATE_CATERING_DRAFTS_PREPARED",
         timestamp: new Date().toISOString(),
-        dispatchedContractsCount: contracts.length,
+        preparedContractsCount: contracts.length,
         totalMonthlyContractVolumeInr: `₹${(totalContractVolumePaise / 100).toLocaleString("en-IN")}`,
         totalMonthlyPlatformProfitInr: `₹${(totalPlatformProfitPaise / 100).toLocaleString("en-IN")}`,
         platformMargin: "15.0% Target Contract Margin",
@@ -1897,7 +1897,7 @@ export async function executeTool(
           monthlyProfitInr: `₹${(c.monthlyPlatformProfitPaise / 100).toLocaleString("en-IN")}`,
           rfpLetterPreview: c.rfpProposalLetter.slice(0, 300) + "...",
         })),
-        verdict: "Institutional corporate catering RFP drafts prepared for NIT Silchar, Assam University, DC Office, Karimganj Civil Hospital, and Banking Hubs with 15% target platform margin.",
+        verdict: "Corporate catering RFP drafts prepared for NIT Silchar, Assam University, DC Office, Karimganj Civil Hospital, and Banking Hubs with 15% target platform margin (requires manual external dispatch).",
       };
     }
 

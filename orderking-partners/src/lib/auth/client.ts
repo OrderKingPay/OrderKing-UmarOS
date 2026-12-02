@@ -34,6 +34,12 @@ const _rawAuthClient = createAuthClient({
       if (token) ctx.headers.set("Authorization", `Bearer ${token}`);
       return ctx;
     },
+    onResponse(ctx) {
+      const nextToken = ctx.response.headers.get("set-auth-token");
+      if (nextToken) {
+        setBearerToken(nextToken);
+      }
+    },
   },
 });
 
@@ -61,21 +67,33 @@ export function getBearerToken(): string | null {
   if (typeof window === "undefined") return null;
   try {
     const grokToken = window.sessionStorage.getItem(BEARER_KEY);
-    if (grokToken) return grokToken;
+    if (grokToken && !grokToken.startsWith("ok_tok_") && !grokToken.startsWith("prt_")) {
+      return grokToken;
+    }
     const phoneSession = getPhoneSession();
-    if (phoneSession?.session?.token) return phoneSession.session.token;
-    if (phoneSession?.user?.id) return "ok_tok_" + phoneSession.user.id;
+    const fallbackToken = phoneSession?.session?.token;
+    if (
+      fallbackToken &&
+      typeof fallbackToken === "string" &&
+      !fallbackToken.startsWith("ok_tok_") &&
+      !fallbackToken.startsWith("prt_")
+    ) {
+      return fallbackToken;
+    }
     return null;
   } catch {
     return null;
   }
 }
 
-function setBearerToken(token: string | null): void {
+export function setBearerToken(token: string | null): void {
   if (typeof window === "undefined") return;
   try {
-    if (token) window.sessionStorage.setItem(BEARER_KEY, token);
-    else window.sessionStorage.removeItem(BEARER_KEY);
+    if (token && !token.startsWith("ok_tok_") && !token.startsWith("prt_")) {
+      window.sessionStorage.setItem(BEARER_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(BEARER_KEY);
+    }
   } catch {
     /* storage unavailable — ignore */
   }
@@ -241,7 +259,10 @@ export async function signOut(redirectTo = "/"): Promise<void> {
       const { error } = await authClient.signOut();
       if (error) throw new Error(error.message ?? "Sign-out failed");
     },
-    clearToken: () => { setBearerToken(null); try { window.localStorage.removeItem("orderking.phone.session"); window.localStorage.removeItem("orderking_user"); window.dispatchEvent(new Event("orderking-auth-updated")); } catch {} },
+    clearToken: () => {
+      setBearerToken(null);
+      setPhoneSession(null);
+    },
     redirect: () => {
       window.location.href = redirectTo;
     },
@@ -270,6 +291,7 @@ export function setPhoneSession(
     email: string;
     name: string;
     role?: string;
+    token?: string | null;
   } | null
 ): void {
   if (typeof window === "undefined") return;
@@ -282,7 +304,14 @@ export function setPhoneSession(
       document.cookie = `orderking_partner_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${sec}`;
     } else {
       const now = new Date().toISOString();
-      const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+      const expiresAt = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+      const verifiedToken =
+        profile.token && !profile.token.startsWith("ok_tok_") && !profile.token.startsWith("prt_")
+          ? profile.token
+          : getBearerToken();
+      if (verifiedToken) {
+        setBearerToken(verifiedToken);
+      }
       const sessionPayload = {
         user: {
           id: profile.id,
@@ -299,7 +328,7 @@ export function setPhoneSession(
         session: {
           id: "sess_" + profile.id,
           userId: profile.id,
-          token: "ok_tok_" + profile.id,
+          token: verifiedToken ?? null,
           expiresAt,
           createdAt: now,
           updatedAt: now,
@@ -307,8 +336,6 @@ export function setPhoneSession(
       };
       window.localStorage.setItem(PHONE_SESSION_KEY, JSON.stringify(sessionPayload));
       window.localStorage.setItem("orderking_user", JSON.stringify(sessionPayload.user));
-      const cookieVal = encodeURIComponent(JSON.stringify(profile));
-      document.cookie = `orderking_partner_session=${cookieVal}; path=/; max-age=2592000; SameSite=Lax${sec}`;
     }
     window.dispatchEvent(new Event("orderking-auth-updated"));
   } catch {}
@@ -316,8 +343,12 @@ export function setPhoneSession(
 export function useOrderKingSession(...args: any[]) {
   const origFn = (_rawAuthClient as any).useSession;
   const res = origFn ? origFn.apply(_rawAuthClient, args) : { data: null, isPending: false, error: null };
+  if (res?.data?.user) {
+    return res;
+  }
   const fallback = getPhoneSession();
-  if (fallback && fallback.user) {
+  const hasRealToken = Boolean(getBearerToken());
+  if (res?.isPending && fallback?.user && hasRealToken) {
     return {
       ...res,
       data: fallback,
@@ -328,13 +359,11 @@ export function useOrderKingSession(...args: any[]) {
   return res;
 }
 export async function getOrderKingSession(...args: any[]) {
-  const fallback = getPhoneSession();
   try {
     const origFn = (_rawAuthClient as any).getSession;
     const res = origFn ? await origFn.apply(_rawAuthClient, args) : null;
     if (res && (res as any).data && (res as any).data.user) return res;
   } catch {}
-  if (fallback && fallback.user) return { data: fallback, error: null };
   return { data: null, error: null };
 }
 export const authClient: typeof _rawAuthClient = new Proxy(_rawAuthClient, {

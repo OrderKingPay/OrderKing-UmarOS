@@ -458,12 +458,11 @@ Click **"1-Click Purge All Junk"** below or in the Purifier Cockpit to clear cac
       .replace(/make (an )?image (of )?/i, "")
       .trim() || "Professional Indian culinary restaurant packaging and dish presentation, high-resolution commercial food photography";
 
-    const seed = Math.floor(Math.random() * 999999);
+    const seed = globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 999999;
     // @ts-ignore
     const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(String(
-      // @ts-ignore
-      rawPrompt + ", 8k resolution, cinematic lighting, photorealistic, commercial grade, award winning"
-      ?? ""))}?width=1024&height=1024&nologo=true&seed=${seed}`;
+      rawPrompt + ", natural lighting, photorealistic food photography"
+    ))}?width=1024&height=1024&nologo=true&seed=${seed}`;
 
     // Auto-save to Media Storage Vault
     mediaStorageVault.addItem({
@@ -471,7 +470,7 @@ Click **"1-Click Purge All Junk"** below or in the Purifier Cockpit to clear cac
       title: rawPrompt.slice(0, 45),
       prompt: rawPrompt,
       url: imageUrl,
-      sizeBytes: 2150000,
+      sizeBytes: 0,
       mimeType: "image/jpeg",
     });
 

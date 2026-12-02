@@ -309,7 +309,7 @@ async function seedV1(): Promise<void> {
     const z = ZONE_DEFS.find((x) => x.id === zoneId) ?? ZONE_DEFS[0]!;
     await exec(
       `insert into riders (
-        id, org_id, city_id, zone_id, name, phone_masked, vehicle, kyc_status, status,
+        id, org_id, city_id, zone_id, full_name, phone, vehicle_type, kyc_status, status,
         online, lat, lng, rating_x10, cash_collected_paise, cash_reconciled_paise, data_mode
       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'ACTUAL')
       on conflict (id) do nothing`,
@@ -695,7 +695,7 @@ async function seedV1(): Promise<void> {
     ["MEDIUM", "restaurant_downtime", "Green Leaf Veg Kitchen paused by operator"],
     ["HIGH", "refund_spike", "Refund rate above 8% in the last 3 hours (ACTUAL)"],
     ["LOW", "payment_failures", "2 UPI authorizations pending confirmation"],
-    ["INFORMATION", "seed", "Marketplace seed loaded. All figures are ACTUAL until Window 5 connects."],
+    ["INFORMATION", "seed", "Sandbox reference dataset loaded for offline verification."],
   ];
   for (let i = 0; i < alerts.length; i++) {
     const a = alerts[i]!;

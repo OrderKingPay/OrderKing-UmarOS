@@ -562,7 +562,7 @@ export async function executeUmarAiExecutiveAction(
   payload?: Record<string, any>,
   founderAuthToken?: string
 ): Promise<{ success: boolean; message: string; receiptId: string }> {
-  const receiptId = `UMAR_EXEC_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+  const receiptId = `UMAR_EXEC_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 
   try {
     switch (actionId) {

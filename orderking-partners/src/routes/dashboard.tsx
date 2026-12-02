@@ -7,14 +7,11 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/components/use-t";
 import { useVendor } from "@/components/use-vendor";
 import {
-  acceptOrder,
   getDashboard,
   listOrders,
-  markPreparing,
-  markReady,
   quickThrottleKitchen,
-  rejectOrder,
 } from "@/lib/server/api-orders";
+import { transitionOrderViaHDmaster } from "@/lib/server/hdmaster-order-transition";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useKitchenRushStore } from "@/lib/orders/kitchen-rush";
@@ -132,21 +129,24 @@ function DashboardPage() {
     if (!vendor.restaurantId) return;
     setOrderActionBusy(`${orderId}:${action}`);
     try {
-      if (action === "ACCEPT") {
-        await acceptOrder({ data: { restaurantId: vendor.restaurantId, orderId } });
-      } else if (action === "PREPARING") {
-        await markPreparing({ data: { restaurantId: vendor.restaurantId, orderId } });
-      } else if (action === "READY") {
-        await markReady({ data: { restaurantId: vendor.restaurantId, orderId } });
-      } else if (action === "REJECT") {
-        await rejectOrder({
-          data: {
-            restaurantId: vendor.restaurantId,
-            orderId,
-            reason: "Item unavailable / Kitchen capacity reached",
-          },
-        });
-      }
+      const mappedAction =
+        action === "ACCEPT"
+          ? "accept"
+          : action === "PREPARING"
+          ? "preparing"
+          : action === "READY"
+          ? "ready"
+          : "reject";
+      const idempotencyKey = `dash_${orderId}_${mappedAction}_${Date.now()}`;
+      await transitionOrderViaHDmaster({
+        data: {
+          restaurantId: vendor.restaurantId,
+          orderId,
+          action: mappedAction,
+          reason: action === "REJECT" ? "kitchen_overloaded" : undefined,
+          idempotencyKey,
+        },
+      });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["orders"] }),
         qc.invalidateQueries({ queryKey: ["dashboard"] }),

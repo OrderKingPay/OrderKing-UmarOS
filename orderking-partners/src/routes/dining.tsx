@@ -251,7 +251,7 @@ function DiningPage() {
                 ₹{totalNetPayable.toLocaleString("en-IN")}
               </div>
               <div className="text-[11px] text-indigo-700">
-                100% credited against dine-in table bills
+                Net booking credit applied to guest table bills
               </div>
             </div>
           </div>
@@ -261,7 +261,7 @@ function DiningPage() {
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
               <span>
-                <strong className="text-emerald-800">Table Reservations:</strong> {dineInCommissionDisplay} commission on all dine-in reservations. You retain 100% of guest food &amp; beverage bills.
+                <strong className="text-emerald-800">Table Reservations:</strong> {dineInCommissionDisplay} commission on dine-in reservations. Cover charges and table bills settle directly per your outlet agreement.
               </span>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-medium text-gray-500 shrink-0">
@@ -327,7 +327,7 @@ function DiningPage() {
                     <input
                       type="tel"
                       required
-                      placeholder="+91 98301 00000"
+                      placeholder="10-digit guest mobile number"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 focus:border-emerald-400 focus:outline-none"

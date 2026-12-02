@@ -2,14 +2,12 @@ import { sha256Hex, safeRandomBytesHex, safeTimingSafeEqual } from "./crypto-uti
 
 export function generateOtp(length = 6): string {
   const n = 10 ** length;
-  let val = 0;
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-    const arr = new Uint32Array(1);
-    crypto.getRandomValues(arr);
-    val = arr[0] % n;
-  } else {
-    val = Math.floor(Math.random() * n);
+  if (typeof crypto === "undefined" || !crypto.getRandomValues) {
+    throw new Error("Secure Web Crypto CSPRNG is required for OTP generation");
   }
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  const val = arr[0] % n;
   return String(val).padStart(length, "0");
 }
 

@@ -9,23 +9,34 @@ export type ChannelStatus = {
 };
 
 export function notificationChannelStatus(): ChannelStatus[] {
+  const hasWhatsapp = Boolean(
+    process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()
+  );
+  const hasSms = Boolean(
+    process.env.FAST2SMS_API_KEY?.trim() ||
+      process.env.TWOFACTOR_API_KEY?.trim() ||
+      process.env.OTP_2FACTOR_API_KEY?.trim()
+  );
+  const hasEmail = Boolean(
+    process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST?.trim()
+  );
   return [
     { channel: "in_app", connected: true, provider: "platform" },
     {
       channel: "whatsapp",
-      connected: true,
+      connected: hasWhatsapp,
       provider:
         platformConfig.notifications.whatsappProvider || "KingAI-Meta-Business-API",
     },
     {
       channel: "sms",
-      connected: true,
+      connected: hasSms,
       provider:
         platformConfig.notifications.smsProvider || "KingAI-DLT-Emergency-SMS",
     },
     {
       channel: "email",
-      connected: true,
+      connected: hasEmail,
       provider: "KingAI-Tax-Mailer",
     },
     {
@@ -153,14 +164,41 @@ export async function dispatchKingAiWhatsappShiftReport(
   payload: WhatsappShiftReportPayload,
 ): Promise<{ success: boolean; channel: "whatsapp"; summary: string }> {
   const message = buildWhatsappShiftReportMessage(payload);
-  // Log message payload for serverless/worker execution
-  if (process.env.NODE_ENV !== "test") {
-    console.info(`[King AI WhatsApp Engine] Dispatched shift report to ${payload.destinationPhone}:`, message);
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  if (!token || !phoneNumberId) {
+    return {
+      success: false,
+      channel: "whatsapp",
+      summary: `WhatsApp Cloud API is not configured. Shift summary for ${payload.destinationPhone} (${payload.orderCount} orders, Net ${formatINR(payload.netPayoutPaise)}) was recorded in the in-app notification feed only.`,
+    };
+  }
+  const cleanDigits = payload.destinationPhone.replace(/\D/g, "");
+  const to = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+  const res = await fetch(`https://graph.facebook.com/v20.0/${phoneNumberId}/messages`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to,
+      type: "text",
+      text: { body: message },
+    }),
+  });
+  if (!res.ok) {
+    return {
+      success: false,
+      channel: "whatsapp",
+      summary: `WhatsApp delivery failed (HTTP ${res.status}) for ${payload.destinationPhone}.`,
+    };
   }
   return {
     success: true,
     channel: "whatsapp",
-    summary: `King AI WhatsApp shift report successfully sent to ${payload.destinationPhone} (${payload.orderCount} orders, Net ${formatINR(payload.netPayoutPaise)}).`,
+    summary: `King AI WhatsApp shift report sent to ${payload.destinationPhone} (${payload.orderCount} orders, Net ${formatINR(payload.netPayoutPaise)}).`,
   };
 }
 export const dispatchUmarOsWhatsappShiftReport = dispatchKingAiWhatsappShiftReport;
@@ -172,8 +210,36 @@ export async function dispatchKingAiSmsEmergency(
   payload: SmsKitchenEmergencyPayload,
 ): Promise<{ success: boolean; channel: "sms"; summary: string }> {
   const message = buildSmsKitchenEmergencyMessage(payload);
-  if (process.env.NODE_ENV !== "test") {
-    console.info(`[King AI SMS Emergency Gateway] Dispatched alert to ${payload.destinationPhone}:`, message);
+  const fast2smsKey = process.env.FAST2SMS_API_KEY?.trim();
+  if (!fast2smsKey) {
+    return {
+      success: false,
+      channel: "sms",
+      summary: `SMS gateway key not configured. Alert (${payload.alertType}) logged to in-app feed only for ${payload.destinationPhone}.`,
+    };
+  }
+  const cleanPhone = payload.destinationPhone.replace(/\D/g, "").slice(-10);
+  const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
+    method: "POST",
+    headers: {
+      authorization: fast2smsKey,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      route: "q",
+      message,
+      language: "english",
+      flash: 0,
+      numbers: cleanPhone,
+    }),
+  });
+  if (!res.ok) {
+    return {
+      success: false,
+      channel: "sms",
+      summary: `SMS gateway HTTP ${res.status} while alerting ${payload.destinationPhone}.`,
+    };
   }
   return {
     success: true,
@@ -190,8 +256,33 @@ export async function dispatchKingAiEmailTaxDocument(
   payload: EmailTaxDocumentPayload,
 ): Promise<{ success: boolean; channel: "email"; summary: string }> {
   const { subject, body } = buildEmailTaxInvoiceMessage(payload);
-  if (process.env.NODE_ENV !== "test") {
-    console.info(`[King AI Tax Mailer] Dispatched ${payload.documentType} to ${payload.destinationEmail}:`, subject);
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (!resendKey) {
+    return {
+      success: false,
+      channel: "email",
+      summary: `Email transport not configured. ${payload.documentType === "TAX_INVOICE" ? "Tax invoice" : payload.documentType === "FORM_16A" ? "Form 16A TDS certificate" : "Monthly statement"} for ${payload.period} logged to in-app feed for ${payload.destinationEmail}.`,
+    };
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${resendKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      from: process.env.MAIL_FROM || `Order King Finance <finance@${platformConfig.brand.domain}>`,
+      to: [payload.destinationEmail],
+      subject,
+      text: body,
+    }),
+  });
+  if (!res.ok) {
+    return {
+      success: false,
+      channel: "email",
+      summary: `Email dispatch failed (HTTP ${res.status}) for ${payload.destinationEmail}.`,
+    };
   }
   return {
     success: true,

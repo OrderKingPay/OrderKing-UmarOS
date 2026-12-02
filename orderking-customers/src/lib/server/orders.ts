@@ -51,7 +51,7 @@ async function writeEvent(
   note?: string
 ) {
   const sql = await getSql();
-  await sql`insert into order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note) values (${newId("oev")}, ${orderId}, ${fromStatus}, ${toStatus}, ${actorUserId}, ${actorRole}, ${note ?? null})`;
+  await sql`insert into order_events (id, order_id, from_status, to_status, previous_state, new_state, action, actor_user_id, actor_role, actor, note) values (${newId("oev")}, ${orderId}, ${fromStatus}, ${toStatus}, ${fromStatus}, ${toStatus}, ${"ORDER_STATUS_CHANGE"}, ${actorUserId}, ${actorRole}, ${actorUserId}, ${note ?? null})`;
 }
 
 export const getCheckoutContext = createServerFn({ method: "GET" })
@@ -77,24 +77,35 @@ export const getCheckoutContext = createServerFn({ method: "GET" })
         SELECT id, active FROM restaurants WHERE id = ${data.restaurantId} LIMIT 1
       `;
       const outletRows = await sql<{ id: string; active: boolean; open_override: boolean | null }>`
-        SELECT id, active, open_override FROM restaurant_outlets WHERE restaurant_id = ${data.restaurantId} AND active = true LIMIT 1
+        SELECT id, active, open_override FROM restaurant_outlets WHERE restaurant_id = ${data.restaurantId} AND active = true
       `;
       const rst = rstRows[0];
-      const outlet = outletRows[0];
-      if (!rst || !rst.active || !outlet || !outlet.active) {
+      if (!rst || !rst.active || outletRows.length === 0) {
         restaurantOpen = false;
-      } else if (outlet.open_override != null) {
-        restaurantOpen = Boolean(outlet.open_override);
       } else {
-        const hourRows = await sql<{ weekday: number; open_minute: number; close_minute: number }>`
-          SELECT weekday, open_minute, close_minute FROM restaurant_hours WHERE outlet_id = ${outlet.id}
-        `;
-        const hours: HourWindow[] = hourRows.map((h) => ({
-          weekday: h.weekday,
-          openMinute: h.open_minute,
-          closeMinute: h.close_minute,
-        }));
-        restaurantOpen = isOpenNow(hours, cfg.business.timezone);
+        let anyOpen = false;
+        for (const outlet of outletRows) {
+          if (outlet.open_override != null) {
+            if (Boolean(outlet.open_override)) {
+              anyOpen = true;
+              break;
+            }
+          } else {
+            const hourRows = await sql<{ weekday: number; open_minute: number; close_minute: number }>`
+              SELECT weekday, open_minute, close_minute FROM restaurant_hours WHERE outlet_id = ${outlet.id}
+            `;
+            const hours: HourWindow[] = hourRows.map((h) => ({
+              weekday: h.weekday,
+              openMinute: h.open_minute,
+              closeMinute: h.close_minute,
+            }));
+            if (isOpenNow(hours, cfg.business.timezone)) {
+              anyOpen = true;
+              break;
+            }
+          }
+        }
+        restaurantOpen = anyOpen;
       }
     }
 
@@ -324,10 +335,25 @@ export const placeOrder = createServerFn({ method: "POST" })
     if (cfg.marketplace.launchMode === "live") {
       const { hdmasterConfig } = await import("./hdmaster-orders");
       const { baseUrl, token } = hdmasterConfig();
+      let resolvedCityId = "";
+      try {
+        const szRows = await sql<{ city_id: string }>`select city_id from service_zones where id = ${built.zoneId} limit 1`;
+        resolvedCityId = szRows[0]?.city_id ?? "";
+      } catch {}
+      if (!resolvedCityId) {
+        try {
+          const zRows = await sql<{ city_id: string }>`select city_id from zones where id = ${built.zoneId} limit 1`;
+          resolvedCityId = zRows[0]?.city_id ?? "";
+        } catch {}
+      }
+      if (!resolvedCityId) {
+        const rstCityRows = await sql<{ city_id: string | null }>`select city_id from restaurants where id = ${built.restaurantId} limit 1`.catch(() => []);
+        resolvedCityId = rstCityRows[0]?.city_id ?? "del";
+      }
       const payload = {
         customerRef: context.userId,
         restaurantId: built.restaurantId,
-        cityId: "city_1",
+        cityId: resolvedCityId,
         zoneId: built.zoneId,
         paymentMethod: method,
         foodPaise: q.foodSubtotalPaise,
@@ -336,10 +362,14 @@ export const placeOrder = createServerFn({ method: "POST" })
         deliveryFeePaise: q.deliveryFeePaise,
         serviceFeePaise: q.serviceFeePaise,
         taxPaise: q.taxPaise,
+        packagingPaise: q.packagingPaise,
+        tipPaise: tip,
+        donationPaise: donation,
         totalPaise: finalTotalPaise,
         commissionPaise: q.commissionPaise,
         address: data.address,
         notes: data.notes,
+        razorpayPayment: method === "RAZORPAY_ONLINE" ? data.razorpayPayment : undefined,
         lines: built.pricedLines.map((l) => ({ itemId: l.itemId, name: l.name, qty: l.quantity, unitPaise: l.unitPaise })),
       };
       const res = await fetch(baseUrl + "/v1/admin/customer-orders", {
@@ -405,9 +435,10 @@ export const placeOrder = createServerFn({ method: "POST" })
         await tx`INSERT INTO kingpay_transactions (id, user_id, amount_paise, type, description) VALUES (${newId("kpt")}, ${context.userId}, ${finalTotalPaise}, 'DEBIT', ${`Order payment for #${publicId}`})`;
       }
 
-      await tx`insert into orders (id, public_id, user_id, restaurant_id, outlet_id, zone_id, address_snapshot, status, payment_method, payment_status, idempotency_key, food_subtotal_paise, restaurant_discount_paise, platform_discount_paise, delivery_fee_paise, service_fee_paise, tax_paise, packaging_paise, total_paise, commission_bps, commission_paise, restaurant_payable_paise, promotion_id, notes, delivery_otp, data_label) values (${orderId}, ${publicId}, ${context.userId}, ${built.restaurantId}, ${built.outletId}, ${built.zoneId}, ${addressSnapshot}, ${initialOrderStatus}, ${method}, ${paymentStatus}, ${data.idempotencyKey}, ${q.foodSubtotalPaise}, ${q.restaurantDiscountPaise}, ${q.platformDiscountPaise}, ${q.deliveryFeePaise}, ${q.serviceFeePaise}, ${q.taxPaise}, ${q.packagingPaise}, ${finalTotalPaise}, ${q.commissionBps}, ${q.commissionPaise}, ${q.restaurantPayablePaise}, ${built.promo?.id ?? null}, ${(data.notes ?? "").slice(0, 240)}, ${otp}, ${built.dataLabel})`;
+      const orderDataMode = built.dataLabel === "SIMULATED" ? "SIMULATED" : "LIVE";
+      await tx`insert into orders (id, public_id, order_number, user_id, customer_ref, restaurant_id, outlet_id, zone_id, address_snapshot, delivery_address_json, delivery_lat, delivery_lng, status, state, payment_method, payment_status, is_cod, idempotency_key, food_subtotal_paise, food_paise, restaurant_discount_paise, platform_discount_paise, delivery_fee_paise, service_fee_paise, tax_paise, packaging_paise, total_paise, customer_total_paise, commission_bps, commission_paise, restaurant_payable_paise, promotion_id, notes, delivery_otp, data_label, data_mode) values (${orderId}, ${publicId}, ${publicId}, ${context.userId}, ${context.userId}, ${built.restaurantId}, ${built.outletId}, ${built.zoneId}, ${addressSnapshot}, ${addressSnapshot}, ${data.lat}, ${data.lng}, ${initialOrderStatus}, ${initialOrderStatus}, ${method}, ${paymentStatus}, ${method === "COD"}, ${data.idempotencyKey}, ${q.foodSubtotalPaise}, ${q.foodSubtotalPaise}, ${q.restaurantDiscountPaise}, ${q.platformDiscountPaise}, ${q.deliveryFeePaise}, ${q.serviceFeePaise}, ${q.taxPaise}, ${q.packagingPaise}, ${finalTotalPaise}, ${finalTotalPaise}, ${q.commissionBps}, ${q.commissionPaise}, ${q.restaurantPayablePaise}, ${built.promo?.id ?? null}, ${(data.notes ?? "").slice(0, 240)}, ${otp}, ${built.dataLabel}, ${orderDataMode})`;
       for (const line of built.pricedLines) {
-        await tx`insert into order_items (id, order_id, item_id, variant_id, name_snapshot, quantity, unit_price_paise, addons_snapshot, instructions, line_total_paise) values (${newId("oit")}, ${orderId}, ${line.itemId}, ${line.variantId}, ${line.name}, ${line.quantity}, ${line.unitPaise}, ${JSON.stringify(line.addons)}, ${line.instructions || null}, ${line.unitPaise * line.quantity})`;
+        await tx`insert into order_items (id, order_id, item_id, menu_item_id, restaurant_id, variant_id, name_snapshot, name, item_name, quantity, qty, unit_price_paise, unit_paise, addons_snapshot, instructions, line_total_paise) values (${newId("oit")}, ${orderId}, ${line.itemId}, ${line.itemId}, ${built.restaurantId}, ${line.variantId}, ${line.name}, ${line.name}, ${line.name}, ${line.quantity}, ${line.quantity}, ${line.unitPaise}, ${line.unitPaise}, ${JSON.stringify(line.addons)}, ${line.instructions || null}, ${line.unitPaise * line.quantity})`;
       }
       for (let i = 0; i < q.lines.length; i++) {
         const line = q.lines[i]!;
@@ -458,7 +489,7 @@ export const placeOrder = createServerFn({ method: "POST" })
                   directUpi: true,
                   payeeVpa: "orderking@ybl",
                   surchargePaise: 0,
-                  note: "Direct 1-Tap UPI transfer to verified merchant/founder VPA with 0 platform surcharge",
+                  note: "Direct UPI transfer to OrderKing verified merchant VPA (orderking@ybl)",
                 })
               : method === "UPI_SANDBOX"
                 ? JSON.stringify({ sandbox: true, note: "Not a real UPI transfer" })
@@ -481,7 +512,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       `;
     });
 
-    await writeEvent(orderId, null, "PLACED", context.userId, "customer", "Order placed");
+    await writeEvent(orderId, null, initialOrderStatus, context.userId, "customer", "Order placed");
     const paymentConfirmedNote =
       method === "COD"
         ? "Pay on delivery (cash or verified rider UPI)."
@@ -489,7 +520,9 @@ export const placeOrder = createServerFn({ method: "POST" })
           ? "Paid via KingPay wallet."
           : method === "RAZORPAY_ONLINE"
             ? "Verified online payment received."
-            : "Marked sandbox-paid.";
+            : method === "DIRECT_UPI"
+              ? "Order placed; awaiting direct UPI confirmation to orderking@ybl."
+              : "Marked sandbox-paid.";
     await sql`insert into notifications (id, user_id, title, body, kind, entity_id) values (${newId("ntf")}, ${context.userId}, ${"Order confirmed"}, ${`Order ${publicId} is confirmed. ${paymentConfirmedNote}`}, ${"ORDER_PLACED"}, ${orderId})`;
     await sql`insert into notification_outbox (id, channel, status, payload) values (${newId("nbox")}, ${"sms"}, ${"pending"}, ${JSON.stringify({ reason: "provider_not_connected", event: "ORDER_PLACED", orderId })})`;
     await sql`insert into audit_logs (id, actor_user_id, actor_role, action, entity, entity_id, metadata) values (${newId("aud")}, ${context.userId}, ${"customer"}, ${"order.place"}, ${"order"}, ${orderId}, ${JSON.stringify({ publicId, method })})`;
@@ -545,13 +578,16 @@ export async function createOrder(
         ? "wallet_paid"
         : method === "RAZORPAY_ONLINE"
           ? "paid"
-          : "sandbox_paid");
+          : method === "DIRECT_UPI"
+            ? "awaiting_verification"
+            : "sandbox_paid");
 
   const totalPaise = params.totalPaise ?? params.foodSubtotalPaise ?? 15000;
   const foodSubtotalPaise = params.foodSubtotalPaise ?? totalPaise;
   const deliveryFeePaise = params.deliveryFeePaise ?? 0;
   const zoneId = params.zoneId || "zone_cp";
   const dataLabel = params.dataLabel || "REAL";
+  const dataMode = dataLabel === "SIMULATED" ? "SIMULATED" : "LIVE";
   const idempotencyKey = params.idempotencyKey || newId("idk");
 
   let resolvedOutletId = params.outletId ?? null;
@@ -580,38 +616,42 @@ export async function createOrder(
   await sql.transaction(async (tx) => {
     await tx`
       INSERT INTO orders (
-        id, public_id, user_id, restaurant_id, outlet_id, zone_id,
-        address_snapshot, status, payment_method, payment_status,
-        idempotency_key, food_subtotal_paise, restaurant_discount_paise,
+        id, public_id, order_number, user_id, customer_ref, restaurant_id, outlet_id, zone_id,
+        address_snapshot, delivery_address_json, status, state, payment_method, payment_status, is_cod,
+        idempotency_key, food_subtotal_paise, food_paise, restaurant_discount_paise,
         platform_discount_paise, delivery_fee_paise, service_fee_paise,
-        tax_paise, packaging_paise, total_paise, commission_bps,
+        tax_paise, packaging_paise, total_paise, customer_total_paise, commission_bps,
         commission_paise, restaurant_payable_paise, notes, delivery_otp,
-        data_label, placed_at, updated_at
+        data_label, data_mode, placed_at, updated_at
       ) VALUES (
-        ${orderId}, ${publicId}, ${userId}, ${params.restaurantId ?? null}, ${resolvedOutletId}, ${zoneId},
-        ${addressSnapshot}, ${'CREATED'}, ${method}, ${paymentStatus},
-        ${idempotencyKey}, ${foodSubtotalPaise}, ${0},
+        ${orderId}, ${publicId}, ${publicId}, ${userId}, ${userId}, ${params.restaurantId ?? null}, ${resolvedOutletId}, ${zoneId},
+        ${addressSnapshot}, ${addressSnapshot}, ${'CREATED'}, ${'CREATED'}, ${method}, ${paymentStatus}, ${method === 'COD'},
+        ${idempotencyKey}, ${foodSubtotalPaise}, ${foodSubtotalPaise}, ${0},
         ${0}, ${deliveryFeePaise}, ${0},
-        ${0}, ${0}, ${totalPaise}, ${0},
+        ${0}, ${0}, ${totalPaise}, ${totalPaise}, ${0},
         ${0}, ${totalPaise}, ${(params.notes ?? "").slice(0, 240)}, ${deliveryOtp},
-        ${dataLabel}, NOW(), NOW()
+        ${dataLabel}, ${dataMode}, NOW(), NOW()
       )
     `;
 
     const items =
       params.items ||
       (params.lines as any[]) || [
-        { itemId: "itm_default", name: "Chef Special Combo", quantity: 1, unitPricePaise: totalPaise },
+        { itemId: "itm_default", name: "Order Item", quantity: 1, unitPricePaise: totalPaise },
       ];
     for (const item of items) {
-      const lineTotal = (item.unitPricePaise ?? totalPaise) * (item.quantity ?? 1);
+      const unitPaise = item.unitPricePaise ?? totalPaise;
+      const qty = item.quantity ?? 1;
+      const itemName = item.name || "Food Item";
+      const lineTotal = unitPaise * qty;
+      const itemId = item.itemId ?? newId("itm");
       await tx`
         INSERT INTO order_items (
-          id, order_id, item_id, variant_id, name_snapshot, quantity,
-          unit_price_paise, addons_snapshot, instructions, line_total_paise
+          id, order_id, item_id, menu_item_id, restaurant_id, variant_id, name_snapshot, name, item_name, quantity, qty,
+          unit_price_paise, unit_paise, addons_snapshot, instructions, line_total_paise
         ) VALUES (
-          ${newId("oit")}, ${orderId}, ${item.itemId ?? newId("itm")}, ${null},
-          ${item.name || "Food Item"}, ${item.quantity ?? 1}, ${item.unitPricePaise ?? totalPaise},
+          ${newId("oit")}, ${orderId}, ${itemId}, ${itemId}, ${params.restaurantId ?? null}, ${null},
+          ${itemName}, ${itemName}, ${itemName}, ${qty}, ${qty}, ${unitPaise}, ${unitPaise},
           ${"[]"}, ${item.instructions || null}, ${lineTotal}
         )
       `;
@@ -620,9 +660,9 @@ export async function createOrder(
     // Write initial canonical row to order_events
     await tx`
       INSERT INTO order_events (
-        id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at
+        id, order_id, from_status, to_status, previous_state, new_state, action, actor_user_id, actor_role, actor, note, created_at
       ) VALUES (
-        ${newId("oev")}, ${orderId}, ${null}, ${'CREATED'}, ${userId}, ${'customer'},
+        ${newId("oev")}, ${orderId}, ${null}, ${'CREATED'}, ${null}, ${'CREATED'}, ${'ORDER_PLACED'}, ${userId}, ${'customer'}, ${userId},
         ${'Order created in canonical connected ecosystem'}, NOW()
       )
     `;
@@ -663,7 +703,17 @@ async function getOwnedOrder(userId: string, orderId: string) {
     delivery_otp: string | null;
     address_snapshot: string;
     data_label: string;
-  }>`select id, public_id, user_id, restaurant_id, category, status, payment_method, payment_status, total_paise, placed_at::text as placed_at, notes, delivery_otp, address_snapshot, data_label from orders where id = ${orderId} and user_id = ${userId}`;
+  }>`
+    select o.id, o.public_id, o.user_id, o.restaurant_id, o.category,
+           coalesce(o.status, o.state) as status,
+           o.payment_method, o.payment_status, o.total_paise,
+           o.placed_at::text as placed_at, o.notes, o.delivery_otp, o.address_snapshot, o.data_label
+    from orders o
+    left join customers c on c.id = o.customer_id
+    where o.id = ${orderId}
+      and (o.user_id = ${userId} or o.customer_ref = ${userId} or c.display_ref = ${userId})
+    limit 1
+  `;
   return rows[0] ?? null;
 }
 
@@ -695,7 +745,19 @@ export const listMyOrders = createServerFn({ method: "GET" })
         restaurant_name: string;
         restaurant_slug: string;
         preview: string | null;
-      }>`select o.id, o.public_id, o.status, o.restaurant_id, o.category, o.total_paise, o.placed_at::text as placed_at, o.data_label, coalesce(r.name, case when o.category = 'CAB' then 'OrderKing Cab' when o.category = 'PARCEL' then 'OrderKing Courier' else 'OrderKing' end) as restaurant_name, coalesce(r.slug, lower(coalesce(o.category, 'order'))) as restaurant_slug, (select string_agg(name_snapshot, ', ') from (select name_snapshot from order_items where order_id = o.id limit 3) s) as preview from orders o left join restaurants r on r.id = o.restaurant_id where o.user_id = ${context.userId} order by o.placed_at desc limit 50`;
+      }>`
+        select o.id, o.public_id, coalesce(o.status, o.state) as status, o.restaurant_id, o.category,
+               o.total_paise, o.placed_at::text as placed_at, o.data_label,
+               coalesce(r.name, case when o.category = 'CAB' then 'OrderKing Cab' when o.category = 'PARCEL' then 'OrderKing Courier' else 'OrderKing' end) as restaurant_name,
+               coalesce(r.slug, lower(coalesce(o.category, 'order'))) as restaurant_slug,
+               (select string_agg(name_snapshot, ', ') from (select name_snapshot from order_items where order_id = o.id limit 3) s) as preview
+        from orders o
+        left join restaurants r on r.id = o.restaurant_id
+        left join customers c on c.id = o.customer_id
+        where o.user_id = ${context.userId} or o.customer_ref = ${context.userId} or c.display_ref = ${context.userId}
+        order by o.placed_at desc
+        limit 50
+      `;
       const orders: OrderSummary[] = rows.map((r) => ({
         id: r.id,
         publicId: r.public_id,
@@ -731,17 +793,63 @@ export const getMyOrder = createServerFn({ method: "GET" })
         if (!res.ok) throw new Error("Failed to fetch order from HDmaster");
         const payload = await res.json();
         const orderData = payload.data.order;
+        const { buildItemizedOrderLines } = await import("./hdmaster-order-read");
+        let dbPriceLines: Array<{
+          code: string;
+          name: string;
+          amount_paise: number;
+          source: string;
+          funded_by: string | null;
+          reason: string;
+        }> = [];
+        let dbOrder: Record<string, number | null> | null = null;
+        try {
+          const sql = await getSql();
+          dbPriceLines = await sql`
+            select code, name, amount_paise, source, funded_by, reason
+            from order_price_lines
+            where order_id = ${orderData.id}
+            order by sort_order
+          `;
+          if (dbPriceLines.length === 0) {
+            const ordRows = await sql<Record<string, number | null>>`
+              select food_subtotal_paise, food_paise, restaurant_discount_paise, platform_discount_paise,
+                     packaging_paise, packing_paise, delivery_fee_paise, service_fee_paise, platform_fee_paise,
+                     tax_paise, total_paise, customer_total_paise
+              from orders
+              where id = ${orderData.id}
+              limit 1
+            `;
+            dbOrder = ordRows[0] ?? null;
+          }
+        } catch {
+          // Non-blocking fallback to HDmaster response breakdown
+        }
+        const itemizedLines = buildItemizedOrderLines({
+          items: (orderData.items ?? []).map((i: any) => ({
+            name: String(i.name ?? "Item"),
+            qty: Number(i.quantity ?? i.qty ?? 1),
+            unit_paise:
+              Number(i.quantity ?? i.qty ?? 1) > 0
+                ? Math.round(Number(i.lineTotalPaise ?? 0) / Number(i.quantity ?? i.qty ?? 1))
+                : Number(i.unit_paise ?? 0),
+          })),
+          totalPaise: Number(orderData.totalPaise ?? 0),
+          dbPriceLines,
+          dbOrder,
+          rowMoney: orderData,
+        });
         return {
           order: {
             summary: {
               id: orderData.id,
-              publicId: orderData.id,
+              publicId: orderData.publicId ?? orderData.orderNumber ?? orderData.id,
               status: orderData.status,
               restaurantName: orderData.restaurantName,
               restaurantSlug: orderData.restaurantSlug,
               totalPaise: orderData.totalPaise,
               placedAt: orderData.placedAt,
-              itemPreview: orderData.items.map((i: any) => i.name).join(", "),
+              itemPreview: (orderData.items ?? []).map((i: any) => i.name).join(", "),
               dataLabel: orderData.dataMode,
             },
             status: orderData.status,
@@ -749,12 +857,15 @@ export const getMyOrder = createServerFn({ method: "GET" })
             paymentStatus: orderData.paymentStatus,
             deliveryOtp: orderData.deliveryOtp,
             notes: orderData.notes,
-            address: orderData.addressSnapshot,
-            lines: [],
+            address:
+              typeof orderData.addressSnapshot === "string"
+                ? orderData.addressSnapshot
+                : JSON.stringify(orderData.addressSnapshot ?? {}),
+            lines: itemizedLines,
             items: orderData.items,
             events: orderData.events,
             restaurantSimulated: orderData.dataMode === "SIMULATED",
-            canCancel: ["PENDING", "CONFIRMED"].includes(orderData.status),
+            canCancel: ["PENDING", "CONFIRMED", "PLACED", "CREATED"].includes(orderData.status),
           } as OrderDetail,
         };
       }
@@ -841,7 +952,7 @@ export const cancelMyOrder = createServerFn({ method: "POST" })
     const nextStatus = "CANCELLED_BY_CUSTOMER";
     const totalRefundPaise = order.total_paise;
 
-    await sql`update orders set status = ${nextStatus}, payment_status = ${"refunded"}, updated_at = now() where id = ${order.id} and user_id = ${context.userId}`;
+    await sql`update orders set status = ${nextStatus}, state = ${nextStatus}, payment_status = ${"refunded"}, cancel_reason = ${data.reason || "Cancelled by customer within grace window"}, cancelled_at = now(), updated_at = now() where id = ${order.id}`;
     await writeEvent(order.id, order.status, nextStatus, context.userId, "customer", data.reason || "Cancelled by customer within grace window");
 
     // Full refund to KingPay wallet for prepaid orders

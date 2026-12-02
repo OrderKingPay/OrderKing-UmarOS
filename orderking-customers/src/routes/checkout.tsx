@@ -1023,7 +1023,7 @@ function CheckoutPage() {
                             KingPay Wallet
                           </span>
                           <span className="rounded-full bg-orange-500/30 border border-orange-500/40 px-2 py-0.2 text-[9px] font-black uppercase tracking-wider text-orange-950 dark:text-orange-200">
-                            Instant 1-Click
+                            Wallet Pay
                           </span>
                         </div>
 
@@ -1477,7 +1477,7 @@ function CheckoutPage() {
                           totalPaise: totalPayable,
                           deliveryAddress: location.line1 || "Customer Delivery Location",
                           deliveryInstructions: notes,
-                          paymentMethod: method === "DIRECT_UPI" ? "0% NPCI UPI Intent" : method,
+                          paymentMethod: method === "DIRECT_UPI" ? "NPCI Direct UPI (orderking@ybl)" : method,
                           coordinates: location.lat && location.lng ? { lat: location.lat, lng: location.lng } : null,
                         });
                         setWhatsappDispatched(true);

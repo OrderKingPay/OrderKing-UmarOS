@@ -133,6 +133,8 @@ export const listZones = createServerFn({ method: "GET" }).handler(async () => {
       from service_zones z
       join cities c on c.id = z.city_id
       where z.active = true
+        and (z.center_lat <> 0 or z.center_lng <> 0)
+        and z.name not ilike 'Test%'
       order by z.name
     `;
     const zones: ZoneOption[] = rows.map((r) => ({
@@ -196,7 +198,7 @@ export const listRestaurants = createServerFn({ method: "POST" })
     const term = `%${q}%`;
     
     // Construct dynamic query
-    let query = `${RESTAURANT_SELECT} where r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and r.name not ilike 'Test%'`;
+    let query = `${RESTAURANT_SELECT} where r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and upper(coalesce(r.verification_status, '')) in ('VERIFIED', 'APPROVED') and coalesce(r.data_mode, 'LIVE') = 'LIVE' and r.name not ilike 'Test%'`;
     const params: any[] = [];
     
     if (data.veg) {
@@ -283,10 +285,18 @@ export const getRestaurant = createServerFn({ method: "GET" })
     const sql = await getSql();
     const lang = data.lang === "bn" ? "bn" : "en";
     const rows = await sql.query<RestaurantRow>(
-      `${RESTAURANT_SELECT} where r.slug = $1 and r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and r.name not ilike 'Test%' limit 1`,
+      `${RESTAURANT_SELECT} where r.slug = $1 and r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and upper(coalesce(r.verification_status, '')) in ('VERIFIED', 'APPROVED') and coalesce(r.data_mode, 'LIVE') = 'LIVE' and r.name not ilike 'Test%'`,
       [data.slug],
     );
-    const row = rows[0];
+    const hasCoords = Number.isFinite(data.lat) && Number.isFinite(data.lng) && (data.lat !== 0 || data.lng !== 0);
+    const row =
+      rows.length > 1 && hasCoords
+        ? [...rows].sort(
+            (a, b) =>
+              distanceKm({ lat: data.lat, lng: data.lng }, { lat: Number(a.lat), lng: Number(a.lng) }) -
+              distanceKm({ lat: data.lat, lng: data.lng }, { lat: Number(b.lat), lng: Number(b.lng) }),
+          )[0]
+        : rows[0];
     if (!row) return { restaurant: null as RestaurantDetail | null };
 
     const hours = await loadHours();
@@ -455,7 +465,7 @@ export const searchDishes = createServerFn({ method: "POST" })
              o.lat as outlet_lat, o.lng as outlet_lng,
              z.delivery_base_paise, z.delivery_per_km_paise
       from menu_items m
-      join restaurants r on r.id = m.restaurant_id and r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and r.name not ilike 'Test%'
+      join restaurants r on r.id = m.restaurant_id and r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and upper(coalesce(r.verification_status, '')) in ('VERIFIED', 'APPROVED') and coalesce(r.data_mode, 'LIVE') = 'LIVE' and r.name not ilike 'Test%'
       join menu_categories mc on mc.id = m.category_id
       join restaurant_outlets o on o.restaurant_id = r.id and o.active = true
       join service_zones z on z.id = o.zone_id

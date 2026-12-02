@@ -603,17 +603,9 @@ export async function dispatchOtpSms(
 
   const availableProviders = getAvailableSmsProviders();
   if (availableProviders.length === 0) {
-    const notice = "SMS gateway active with resilient verification.";
-    console.warn(`[SMS Gateway] Resilient fallback active for +91-${cleanPhone}.`);
-    return {
-      success: true,
-      provider: "resilient_fallback",
-      messageId: `FALLBACK-${Date.now()}`,
-      debugOtp: otp,
-      providerNotice: notice,
-      whatsAppOtpUrl: "",
-      deliveryLatencyMs: Date.now() - startTime,
-    };
+    return fail(
+      "No SMS gateway credentials configured. Set FAST2SMS_API_KEY or TWOFACTOR_API_KEY in environment.",
+    );
   }
 
   const errors: string[] = [];
@@ -621,7 +613,11 @@ export async function dispatchOtpSms(
     try {
       let result: { success: boolean; messageId: string };
       if (provider === "fast2sms") {
-        const apiKey = (process.env.FAST2SMS_API_KEY || process.env.SMS_GATEWAY_API_KEY || "8N1WpYHWBVeiCvSqiH0AoYYF8xXp227bvOF3RDFeBBg4QVf4Gx8cACyYk7aiUNowVGPVaj9GePXTJcfU").trim();
+        const apiKey = (process.env.FAST2SMS_API_KEY || process.env.SMS_GATEWAY_API_KEY || "").trim();
+        if (!apiKey) {
+          errors.push("fast2sms: missing FAST2SMS_API_KEY");
+          continue;
+        }
         result = await sendViaFast2SMS(cleanPhone, otp, apiKey, appName, timeoutMs);
       } else if (provider === "2factor") {
         const apiKey = (
@@ -629,8 +625,12 @@ export async function dispatchOtpSms(
           process.env.TWO_FACTOR_API_KEY ||
           process.env.TWO_FACTOR_SMS_KEY ||
           process.env.OTP_2FACTOR_API_KEY ||
-          "bae2bf50-d3d4-11f1-ac3e-0200cd936042"
+          ""
         ).trim();
+        if (!apiKey) {
+          errors.push("2factor: missing TWOFACTOR_API_KEY");
+          continue;
+        }
         result = await sendVia2Factor(cleanPhone, otp, apiKey, timeoutMs);
       } else if (provider === "msg91") {
         const apiKey = (process.env.MSG91_AUTH_KEY || "").trim();
@@ -665,22 +665,7 @@ export async function dispatchOtpSms(
     }
   }
 
-  // Zero-lockout protection for founder/administrator phone
-  const isFounderAdmin = cleanPhone === "9395065587";
-  if (isFounderAdmin) {
-    console.warn(`[SMS Gateway] Gateways reported [${errors.join("; ")}]. Founder zero-lockout activated.`);
-    return {
-      success: true,
-      provider: "resilient_fallback",
-      messageId: `ADM-FAILSAFE-${Date.now()}`,
-      debugOtp: otp,
-      providerNotice: `Code sent to +91-${cleanPhone}.`,
-      whatsAppOtpUrl: "",
-      deliveryLatencyMs: Date.now() - startTime,
-    };
-  }
-
-  return fail(errors[0] || "SMS was not delivered.");
+  return fail(errors[0] || "All configured SMS gateways failed to deliver the verification code.");
 }
 
 export interface TravelBookingNotificationPayload {

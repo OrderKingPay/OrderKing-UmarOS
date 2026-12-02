@@ -112,6 +112,10 @@ const PROFILE_KEYS = [
   "insuranceRef",
   "payoutUpi",
   "payoutBankLast4",
+  "pan",
+  "bankAccount",
+  "bankIfsc",
+  "bankHolder",
   "preferredZones",
   "availabilityNotes",
   "locale",
@@ -125,11 +129,12 @@ export class RiderEngine {
   }
 
   public presentOffer(offer: DispatchOffer): DispatchOffer & { aiMetrics?: any } {
+    const { deliveryOtp: _hiddenOtp, ...safeOffer } = offer;
     return {
-      ...offer,
-      expectedPayoutPaise: enforcePayoutFloor(offer.expectedPayoutPaise),
-      customer: offerCustomerView(offer.customer),
-      aiMetrics: (offer as any)._aiMetrics || undefined
+      ...safeOffer,
+      expectedPayoutPaise: enforcePayoutFloor(safeOffer.expectedPayoutPaise),
+      customer: offerCustomerView(safeOffer.customer),
+      aiMetrics: (safeOffer as any)._aiMetrics || undefined,
     };
   }
 
@@ -423,6 +428,40 @@ export class RiderEngine {
         (clean as Record<string, unknown>)[key] = incoming[key];
       }
     }
+    if (!clean.licenceNumber && typeof incoming.dlNumber === "string") {
+      clean.licenceNumber = incoming.dlNumber;
+    }
+    if (!clean.vehicleRegistration && (typeof incoming.rcNumber === "string" || typeof incoming.vehicleNumber === "string")) {
+      clean.vehicleRegistration = String(incoming.rcNumber ?? incoming.vehicleNumber);
+    }
+    if (!clean.emergencyName && typeof incoming.emergencyContactName === "string") {
+      clean.emergencyName = incoming.emergencyContactName;
+    }
+    if (!clean.emergencyPhone && typeof incoming.emergencyContactPhone === "string") {
+      clean.emergencyPhone = incoming.emergencyContactPhone;
+    }
+    if (!clean.payoutUpi && typeof incoming.upiId === "string") {
+      clean.payoutUpi = incoming.upiId;
+    }
+    if (!clean.governmentIdLast4 && typeof incoming.aadhaarLast4 === "string") {
+      clean.governmentIdLast4 = incoming.aadhaarLast4;
+    }
+    if (!clean.vehicleType && typeof incoming.vehicleCategory === "string") {
+      const cat = incoming.vehicleCategory.toUpperCase();
+      clean.vehicleType = cat === "SCOOTER" ? "SCOOTER" : cat === "BIKE" ? "MOTORCYCLE" : "BICYCLE";
+    }
+    if (!clean.bankAccount && typeof incoming.bankAccountNumber === "string") {
+      clean.bankAccount = incoming.bankAccountNumber;
+    }
+    if (!clean.bankIfsc && typeof incoming.ifsc === "string") {
+      clean.bankIfsc = incoming.ifsc;
+    }
+    if (!clean.bankHolder && typeof incoming.bankAccountHolder === "string") {
+      clean.bankHolder = incoming.bankAccountHolder;
+    }
+    if (clean.bankAccount && !clean.payoutBankLast4) {
+      clean.payoutBankLast4 = clean.bankAccount.replace(/\D/g, "").slice(-4) || null;
+    }
     if (clean.riderType === "VOLUNTEER" && !cfg.volunteerEnabled) {
       throw new RiderError("FLAG_OFF", "Volunteer type is not enabled", 400);
     }
@@ -455,7 +494,10 @@ export class RiderEngine {
       a.fullName !== b.fullName ||
       a.governmentIdLast4 !== b.governmentIdLast4 ||
       a.vehicleRegistration !== b.vehicleRegistration ||
-      a.licenceNumber !== b.licenceNumber
+      a.licenceNumber !== b.licenceNumber ||
+      a.dateOfBirth !== b.dateOfBirth ||
+      a.payoutUpi !== b.payoutUpi ||
+      a.pan !== b.pan
     );
   }
 
@@ -632,13 +674,14 @@ export class RiderEngine {
   private async createDeliveryFromOffer(rider: RiderProfile, offer: DispatchOffer): Promise<Delivery> {
     const cfg = await this.cfg();
     const now = this.now();
+    const resolvedOrderId = offer.orderId ?? nid();
     const delivery: Delivery = {
       id: nid(),
       offerId: offer.id,
       riderId: rider.id,
       userId: rider.userId,
       orderCode: offer.orderCode,
-      orderId: nid(),
+      orderId: resolvedOrderId,
       state: "ACCEPTED",
       restaurant: offer.restaurant,
       customer: offer.customer,
@@ -649,7 +692,10 @@ export class RiderEngine {
       cod: offer.cod,
       codAmountPaise: offer.codAmountPaise,
       pickupVerification: cfg.pickupVerification,
-      pickupCode: generateOtp(4),
+      pickupCode:
+        offer.pickupCode && offer.pickupCode.trim().length >= 4
+          ? offer.pickupCode.trim().slice(-4)
+          : offer.orderCode.replace(/\D/g, "").slice(-4) || generateOtp(4),
       otpRequired: true,
       arrivedRestaurantAt: null,
       expectedReadyAt: null,
@@ -662,13 +708,21 @@ export class RiderEngine {
       failReason: null,
       createdAt: now,
       updatedAt: now,
-      dataMode: cfg.dataMode,
+      dataMode: offer.dataMode ?? cfg.dataMode,
       isBatched: offer.isBatched ?? false,
       batchGroupId: offer.batchGroupId ?? null,
     };
     await this.store.insertDelivery(delivery);
     await this.recordTransition(delivery, null, "ACCEPTED", "RIDER", rider.userId, "accepted offer");
-    const plainOtp = generateOtp(4);
+    const dbOtp = await (this.store as { resolveOrderOtp?: (id: string) => Promise<string | null> })
+      .resolveOrderOtp?.(resolvedOrderId)
+      .catch(() => null);
+    const plainOtp =
+      offer.deliveryOtp && /^\d{4}$/.test(offer.deliveryOtp.trim())
+        ? offer.deliveryOtp.trim()
+        : dbOtp && /^\d{4}$/.test(dbOtp)
+          ? dbOtp
+          : generateOtp(4);
     const secret = newOtpSecret(plainOtp);
     await this.store.saveOtp(
       {

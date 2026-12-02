@@ -365,8 +365,8 @@ export const RIDER_AFFILIATE_PARTNERS = {
       amenities: ["RO Drinking Water", "Fast Phone Charging", "Restroom Access", "Shaded Waiting Area"],
     },
     {
-      name: "Silchar Central Hub",
-      city: "Silchar, Assam",
+      name: "Dibrugarh Central Hub",
+      city: "Dibrugarh, Assam",
       amenities: ["RO Drinking Water", "Fast Phone Charging", "Clean Restrooms", "Partner Break Area"],
     },
   ],

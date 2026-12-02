@@ -23,8 +23,6 @@ import { can, type RestaurantRole } from "@/lib/rbac";
 import {
   formatINR,
   rupeesToPaise,
-  DELIVERY_COMMISSION_TIER_LIST,
-  DELIVERY_COMMISSION_TIERS,
 } from "@/lib/money";
 import { platformConfig } from "@/lib/platform-config";
 import { useCommissionTokens } from "@orderking/ui";
@@ -251,43 +249,7 @@ function SettingsPage() {
   const standardDeliveryBps = commissionTokens.standardDeliveryBps ?? platformConfig.commission.targetBps;
   const dineInBps = commissionTokens.dineInBps ?? 0;
   const contractedBps = r?.commission_bps ?? vendor.selected?.commissionBps ?? standardDeliveryBps;
-  const deliveryTiers =
-    commissionTokens.tiers && commissionTokens.tiers.length > 0
-      ? commissionTokens.tiers
-      : DELIVERY_COMMISSION_TIER_LIST;
-  const [negotiatedBps, setNegotiatedBps] = useState<number | null>(null);
-  const [commissionSaving, setCommissionSaving] = useState(false);
-  const [commissionMsg, setCommissionMsg] = useState<string | null>(null);
-
-  const effectiveBps = negotiatedBps !== null ? negotiatedBps : contractedBps;
-  const isAuthorizedToNegotiate =
-    vendor.role === "OWNER" ||
-    vendor.role === "MANAGER" ||
-    vendor.role === "MULTI_OUTLET_MANAGER" ||
-    Boolean(vendor.role && can(vendor.role, "settings.financial"));
-
-  async function handleSaveNegotiatedCommission() {
-    if (!vendor.restaurantId) return;
-    setCommissionSaving(true);
-    setCommissionMsg(null);
-    try {
-      await updateRestaurantProfile({
-        data: {
-          restaurantId: vendor.restaurantId,
-          commissionBps: effectiveBps,
-        },
-      });
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["restaurant"] }),
-        qc.invalidateQueries({ queryKey: ["vendor"] }),
-      ]);
-      setCommissionMsg(`Delivery commission rate of ${(effectiveBps / 100).toFixed(1)}% (${effectiveBps} bps) successfully saved for this outlet.`);
-    } catch (err) {
-      setCommissionMsg(err instanceof Error ? err.message : "Failed to update commission rate");
-    } finally {
-      setCommissionSaving(false);
-    }
-  }
+  const effectiveBps = contractedBps;
 
   const cfg = notifQ.data?.config;
   const currentWaEnabled = waEnabled ?? cfg?.whatsappShiftReport.enabled ?? true;
@@ -918,9 +880,17 @@ function SettingsPage() {
                           <MessageSquare className="size-4 text-emerald-700" />
                           <span className="font-bold text-sm text-gray-900">WhatsApp Shift Summary</span>
                         </div>
-                        <span className="text-[10px] font-mono text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded">
-                          NIGHTLY 23:00 IST
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setWaEnabled(!currentWaEnabled)}
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded border cursor-pointer ${
+                            currentWaEnabled
+                              ? "text-emerald-700 bg-emerald-500/10 border-emerald-500/30"
+                              : "text-gray-500 bg-gray-100 border-gray-300"
+                          }`}
+                        >
+                          {currentWaEnabled ? "ACTIVE · 23:00 IST" : "PAUSED"}
+                        </button>
                       </div>
 
                       <p className="text-xs text-gray-500 leading-relaxed">
@@ -980,9 +950,17 @@ function SettingsPage() {
                           <AlertTriangle className="size-4 text-orange-700" />
                           <span className="font-bold text-sm text-gray-900">SMS Rush &amp; Kitchen Alerts</span>
                         </div>
-                        <span className="text-[10px] font-mono text-orange-700 bg-orange-500/10 px-2 py-0.5 rounded">
-                          PRIORITY SMS
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSmsEnabled(!currentSmsEnabled)}
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded border cursor-pointer ${
+                            currentSmsEnabled
+                              ? "text-orange-700 bg-orange-500/10 border-orange-500/30"
+                              : "text-gray-500 bg-gray-100 border-gray-300"
+                          }`}
+                        >
+                          {currentSmsEnabled ? "PRIORITY SMS ON" : "PAUSED"}
+                        </button>
                       </div>
 
                       <p className="text-xs text-gray-500 leading-relaxed">
@@ -1042,9 +1020,17 @@ function SettingsPage() {
                           <Mail className="size-4 text-sky-700" />
                           <span className="font-bold text-sm text-gray-900">Email Tax &amp; Statements</span>
                         </div>
-                        <span className="text-[10px] font-mono text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">
-                          MONTHLY STATEMENTS
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setEmailEnabled(!currentEmailEnabled)}
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded border cursor-pointer ${
+                            currentEmailEnabled
+                              ? "text-sky-800 bg-sky-50 border-sky-200"
+                              : "text-gray-500 bg-gray-100 border-gray-300"
+                          }`}
+                        >
+                          {currentEmailEnabled ? "MONTHLY STATEMENTS" : "PAUSED"}
+                        </button>
                       </div>
 
                       <p className="text-xs text-gray-500 leading-relaxed">
@@ -1239,7 +1225,11 @@ function SettingsPage() {
                 </div>
                 {msg ? <p className="text-xs text-emerald-700">{msg}</p> : null}
               </Card>
-            ) : null}
+            ) : (
+              <Card className="border-gray-200 bg-white shadow-xs p-5 text-xs text-gray-600">
+                Staff access management is restricted to outlet Owners and Managers.
+              </Card>
+            )}
           </div>
         )}
 
