@@ -1105,7 +1105,7 @@ function SettingsPage() {
                   <Globe className="size-4 text-emerald-700" />
                   <div>
                     <h2 className="font-display text-base font-bold text-gray-900">
-                      All 22 Scheduled Languages of India + English ({ALL_INDIAN_LANGUAGES.length} Languages)
+                      Supported Languages ({ALL_INDIAN_LANGUAGES.length} Languages)
                     </h2>
                     <p className="text-xs text-gray-500">
                       Switch your partner portal, kitchen voice announcements, and partner assistant into your preferred language:

@@ -459,7 +459,7 @@ export function calculateMultiDayTouchpointProgress(
  * Evaluates active streak bonuses.
  */
 export function calculateStreakBonus(currentDayStreak: number): StreakData {
-  const longestStreak = Math.max(currentDayStreak, 7);
+  const longestStreak = Math.max(0, currentDayStreak);
   let streakBonusMultiplier = 1.0;
 
   if (currentDayStreak >= 7) {
@@ -491,11 +491,11 @@ export function calculateStreakBonus(currentDayStreak: number): StreakData {
  * Evaluates comprehensive courier quality scorecard.
  */
 export function calculateCourierPerformance(metrics?: Partial<CourierPerformance>): CourierPerformance {
-  const acceptanceRate = metrics?.acceptanceRate ?? 96.5;
-  const completionRate = metrics?.completionRate ?? 99.1;
-  const customerRating = metrics?.customerRating ?? 4.92;
-  const onTimeDeliveryRate = metrics?.onTimeDeliveryRate ?? 98.4;
-  const thermalComplianceRate = metrics?.thermalComplianceRate ?? 99.0;
+  const acceptanceRate = metrics?.acceptanceRate ?? 0;
+  const completionRate = metrics?.completionRate ?? 0;
+  const customerRating = metrics?.customerRating ?? 0;
+  const onTimeDeliveryRate = metrics?.onTimeDeliveryRate ?? 0;
+  const thermalComplianceRate = metrics?.thermalComplianceRate ?? 0;
 
   let standing: CourierPerformance["standing"] = "STANDARD";
   if (acceptanceRate >= 95 && completionRate >= 98 && customerRating >= 4.85 && onTimeDeliveryRate >= 95) {

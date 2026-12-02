@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   Utensils,
   Calendar,
-  Clock,
   ChevronRight,
   Store,
   ShieldCheck,
-  CheckCircle2,
+  MapPin,
 } from "lucide-react";
 import { CustomerShell } from "@/components/market/shell";
-import { Badge } from "@/components/ui/badge";
 import { useLocationStore } from "@/lib/stores/location";
+import type { RestaurantCard } from "@/lib/market-types";
+import { KitchenCard } from "@/components/market/restaurant-card";
 
 export const Route = createFileRoute("/dining")({
   component: DiningPage,
@@ -19,11 +20,28 @@ export const Route = createFileRoute("/dining")({
 function DiningPage() {
   const location = useLocationStore((s) => s.location);
 
+  const list = useQuery({
+    queryKey: ["dining-restaurants", location?.zoneId ?? "", location?.lat ?? 0, location?.lng ?? 0],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.set("lat", String(location?.lat ?? 0));
+      params.set("lng", String(location?.lng ?? 0));
+      if (location?.zoneId) params.set("zoneId", location.zoneId);
+      const res = await fetch(`/api/search?${params.toString()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return Array.isArray(data?.restaurants) ? (data.restaurants as RestaurantCard[]) : [];
+    },
+    staleTime: 60_000,
+  });
+
+  const restaurants = list.data ?? [];
+
   return (
     <CustomerShell>
       <div className="min-h-screen bg-gradient-to-b from-orange-500/10 via-white to-orange-50/20 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 pb-28 px-3 sm:px-6 py-6">
         <div className="max-w-5xl mx-auto space-y-6">
-          {/* Hero Banner */}
+          {/* Header Banner */}
           <div className="relative rounded-3xl overflow-hidden border border-orange-400/30 bg-zinc-950 text-white shadow-xl p-6 sm:p-10">
             <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent z-10" />
             <img
@@ -39,25 +57,15 @@ function DiningPage() {
                   <Utensils className="size-3.5 text-orange-400" />
                   OrderKing Dining Out
                 </span>
-                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-3 py-1 text-xs font-bold text-emerald-300">
-                  Partner Network
-                </span>
               </div>
               <h1 className="font-display text-2xl sm:text-4xl font-black text-white tracking-tight">
                 Book a table
               </h1>
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                Reserve tables at top dining restaurants in your city.
+                Choose a restaurant in {location?.zoneName || location?.cityName || "your area"} to request a dine-in table.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/"
-                  className="rounded-xl bg-gradient-to-r from-orange-400 to-orange-400 text-zinc-950 font-black shadow-md hover:scale-105 transition px-4 py-2 text-xs inline-flex items-center"
-                >
-                  <Calendar className="size-4 mr-1.5" />
-                  Select Restaurant to Reserve Table
-                </Link>
                 <Link
                   to="/"
                   className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 py-2 text-xs font-bold transition backdrop-blur-md inline-flex items-center"
@@ -68,93 +76,65 @@ function DiningPage() {
             </div>
           </div>
 
-          {/* Genuine Status & Partner Onboarding Card */}
-          <div className="rounded-3xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 pb-5">
+          {/* Live Restaurants Available for Table Requests */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-50">
-                    Restaurant Partner Onboarding Active
-                  </h2>
-                  <Badge className="bg-orange-500/15 text-orange-700 dark:text-orange-300 font-bold border-orange-400/30">
-                    Phase 1 Network
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted mt-1">
-                  We are actively onboarding verified dine-in restaurants across {location.cityName || "your city"}.
+                <h2 className="font-display text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-50">
+                  Available Restaurants
+                </h2>
+                <p className="text-xs text-muted flex items-center gap-1 mt-0.5">
+                  <MapPin className="size-3.5 text-orange-600" />
+                  <span>{location?.zoneName || location?.cityName || "Select a location to view nearby restaurants"}</span>
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="size-4" />
-                <span>Direct Venue Confirmation</span>
-              </div>
+              <span className="text-xs font-semibold text-muted">{restaurants.length} listed</span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-border/80 bg-surface-2/50 p-5 space-y-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-400/20 text-orange-700 dark:text-orange-300 font-bold">
-                  <Store className="size-5" />
-                </div>
-                <h3 className="text-sm font-bold text-fg">For Restaurant Partners</h3>
-                <p className="text-xs text-muted leading-relaxed">
-                  List your dine-in seating and accept table requests directly through the partner portal.
+            {list.isPending ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <div key={i} className="h-56 rounded-2xl border border-stone-200 bg-white animate-pulse" />
+                ))}
+              </div>
+            ) : restaurants.length > 0 ? (
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
+                {restaurants.map((restaurant) => (
+                  <KitchenCard key={restaurant.id} restaurant={restaurant} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-border bg-surface p-6 text-center space-y-3">
+                <Calendar className="size-7 text-orange-600 mx-auto" />
+                <h3 className="text-sm font-bold text-fg">No dine-in restaurants listed in this area yet</h3>
+                <p className="text-xs text-muted max-w-md mx-auto">
+                  Switch your delivery location from the top bar or browse food delivery menus.
                 </p>
-                <a
-                  href="https://partner.orderking.app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline pt-1"
-                >
-                  <span>Partner Onboarding Portal</span>
-                  <ChevronRight className="size-3" />
-                </a>
-              </div>
-
-              <div className="rounded-2xl border border-border/80 bg-surface-2/50 p-5 space-y-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">
-                  <Calendar className="size-5" />
+                <div className="flex flex-wrap justify-center gap-3 pt-1">
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:underline"
+                  >
+                    <span>Browse Food Delivery</span>
+                    <ChevronRight className="size-3" />
+                  </Link>
+                  <a
+                    href="https://partner.orderkingpay.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-fg hover:underline"
+                  >
+                    <Store className="size-3.5" />
+                    <span>Restaurant Partner Portal</span>
+                  </a>
                 </div>
-                <h3 className="text-sm font-bold text-fg">Restaurant Table Booking</h3>
-                <p className="text-xs text-muted leading-relaxed">
-                  Open any participating restaurant page to request a table directly with the venue.
-                </p>
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline pt-1"
-                >
-                  <span>Browse Restaurants</span>
-                  <ChevronRight className="size-3" />
-                </Link>
               </div>
+            )}
+          </section>
 
-              <div className="rounded-2xl border border-border/80 bg-surface-2/50 p-5 space-y-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold">
-                  <Utensils className="size-5" />
-                </div>
-                <h3 className="text-sm font-bold text-fg">Food Delivery</h3>
-                <p className="text-xs text-muted leading-relaxed">
-                  Browse live menus for doorstep food delivery from local restaurants.
-                </p>
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline pt-1"
-                >
-                  <span>Browse Delivery Menus</span>
-                  <ChevronRight className="size-3" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/60 text-xs text-muted">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
-                <span>Transparent reservations reconciled with genuine restaurant seating</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="size-4 text-orange-500 shrink-0" />
-                <span>Support desk assistance available for confirmed inquiries</span>
-              </div>
-            </div>
+          <div className="flex items-center gap-2 text-xs text-muted px-1">
+            <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
+            <span>Table requests are confirmed directly by the restaurant through the OrderKing Partner Portal.</span>
           </div>
         </div>
       </div>

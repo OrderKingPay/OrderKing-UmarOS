@@ -457,7 +457,7 @@ export function TaxDeskPage() {
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Statutory Entity" value="OrderKing Command" source="Sovereign Administration" />
+        <MetricCard label="Statutory Entity" value="Orderkingpay" source="GSTIN 18AFXPH9838M1Z9" />
         <MetricCard label="CGST Sec 9(5)" value="5.0% Fixed" source="SAC 996331" />
         <MetricCard label="TCS Sec 52" value="0.5% Net" source="CGST ACT" />
         <MetricCard label="TDS Sec 194-O" value="0.1% Gross" source="INCOME TAX ACT" />
@@ -567,10 +567,10 @@ export function RbiComplianceHubPage() {
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Escrow Vault" value="Active &amp; Balanced" source="NODAL ACCOUNT" />
-        <MetricCard label="Direct NPCI VPAs" value="orderking@ybl" source="YES BANK RAILS" />
-        <MetricCard label="Settlement Cycle" value="T+1 Merchant" source="RBI GUIDELINE" />
-        <MetricCard label="Chargeback Window" value="24 Hours SLA" source="CONSUMER RULES" />
+        <MetricCard label="Escrow Policy" value="Segregated Nodal" source="RBI PA/PG" />
+        <MetricCard label="Direct NPCI VPA" value="orderking@ybl" source="NPCI UPI" />
+        <MetricCard label="Settlement Cycle" value="T+1 Merchant" source="POLICY" />
+        <MetricCard label="Dispute Window" value="24 Hours" source="POLICY" />
       </div>
 
       <div className="rounded-[20px] border border-border bg-surface p-6 space-y-3">
@@ -609,7 +609,7 @@ export function FintechConnectorsPage() {
             <Badge className="bg-emerald-500/20 text-emerald-500 text-[10px]">ACTIVE</Badge>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            Direct UPI intent triggers to PhonePe, Google Pay, and Paytm via official sovereign settlement rails.
+            Direct UPI intent triggers to PhonePe, Google Pay, and Paytm via direct NPCI UPI.
           </p>
         </div>
 
@@ -691,7 +691,7 @@ export function EducationDeskPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Academic Solver" value="Gemini 2.5 Flash" source="STATE/CBSE ALIGNED" />
-        <MetricCard label="Hallucination Gate" value="0.00% Tolerated" source="VERIFIED ENGINE" />
+        <MetricCard label="Syllabus Alignment" value="SEBA / AHSEC / CBSE" source="CURRICULUM" />
         <MetricCard label="FSSAI Hygiene Modules" value="14-Digit FoSCoS" source="FOOD SAFETY ACT" />
         <MetricCard label="Rider Safety Academy" value="BIS Helmet Standard" source="TRAFFIC SAFETY" />
       </div>
@@ -722,36 +722,35 @@ export function EducationDeskPage() {
 }
 
 // =========================================================================
-// 11. PARTNER & RIDER ONBOARDING BOARD (EMPLOYEELESS ECOSYSTEM)
+// 11. PARTNER & RIDER ONBOARDING BOARD
 // =========================================================================
 export function JobsDeskPage() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Independent Partner &amp; Rider Network</p>
-          <h1 className="font-display text-3xl">Delivery Rider &amp; Merchant Onboarding</h1>
-          <p className="mt-1 text-sm text-muted">
-            Zero-middleman onboarding policy for independent delivery riders and partner restaurants (employeeless core platform).
-          </p>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Partner &amp; Rider Onboarding</p>
+          <h1 className="font-display text-3xl">Rider &amp; Kitchen Onboarding</h1>
         </div>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Operating Model" value="Employeeless Core" source="FOUNDER GOVERNANCE" />
-        <MetricCard label="Partner Onboarding Fee" value="₹0" source="PLATFORM POLICY" />
-        <MetricCard label="Required KYC" value="DL, RC, PAN, FSSAI" source="PRE-FLIGHT GATE" />
-        <MetricCard label="Live Queues" value="/app/kyc &amp; /app/riders" source="POSTGRES TABLES" />
+        <MetricCard label="Staffing Model" value="Direct KYC" source="NO MIDDLEMEN" />
+        <MetricCard label="Onboarding Fee" value="₹0" source="POLICY" />
+        <MetricCard label="Required Docs" value="DL, RC, PAN, FSSAI" source="KYC GATE" />
+        <MetricCard label="Queues" value="/app/kyc · /app/riders" source="POSTGRESQL" />
       </div>
 
-      <div className="rounded-[20px] border border-border bg-surface p-6 space-y-3">
-        <h3 className="font-semibold text-base text-fg flex items-center gap-2">
-          <Briefcase className="h-5 w-5 text-primary" />
-          Zero-Fee Partner &amp; Rider Onboarding Policy
-        </h3>
-        <p className="text-xs text-muted leading-relaxed">
-          OrderKing operates as an employeeless software ecosystem. Independent delivery riders and registered food business partners join directly through KYC verification with zero recruitment fees or security deposits.
-        </p>
+      <div className="flex flex-wrap gap-3">
+        <Link to="/app/$module" params={{ module: "kyc" }}>
+          <Button size="sm">Open KYC Review Queue</Button>
+        </Link>
+        <Link to="/app/$module" params={{ module: "riders" }}>
+          <Button size="sm" variant="outline">Manage Active Riders</Button>
+        </Link>
+        <Link to="/app/$module" params={{ module: "restaurants" }}>
+          <Button size="sm" variant="outline">Manage Restaurants</Button>
+        </Link>
       </div>
     </div>
   );
@@ -788,7 +787,7 @@ export function PosTerminalsDeskPage() {
     const header = encoder.encode("ORDERKING KITCHEN TICKET #101\n================================\n");
     const cutPaper = new Uint8Array([0x1D, 0x56, 0x42, 0x00]); // GS V 66 0: Full cut
     const totalBytes = initCmd.length + boldOn.length + centerAlign.length + header.length + cutPaper.length;
-    toast.success(`Generated ${totalBytes} bytes ESC/POS binary bytecode (58mm/80mm spooled)`);
+    toast.info(`Prepared ${totalBytes} bytes ESC/POS sample payload (connect a partner WebUSB/Bluetooth printer to print)`);
   };
 
   return (

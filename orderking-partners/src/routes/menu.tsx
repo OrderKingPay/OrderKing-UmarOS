@@ -2466,11 +2466,11 @@ function MenuPage() {
                         Dish Photo Studio
                       </span>
                       <span className="rounded-md bg-orange-50 border border-orange-200 px-1.5 py-0.5 text-[9px] font-mono text-orange-800">
-                        4:3 Studio Grade
+                        4:3 Aspect Ratio
                       </span>
                     </div>
                     <p className="text-[11px] text-gray-700 mt-0.5">
-                      1-Tap automated studio culinary photography calibrated for Indian restaurant menus. Eliminates the need for expensive photo shoots.
+                      Format dish photos in 4:3 framing for your menu listing.
                     </p>
                   </div>
 
@@ -2533,7 +2533,7 @@ function MenuPage() {
                         { id: "warm_tandoor", label: "Warm Tandoor", sub: "3500K Embers" },
                         { id: "fine_dining", label: "Dark Slate", sub: "Fine Dining" },
                         { id: "fresh_garden", label: "Daylight", sub: "Fresh Garden" },
-                        { id: "royal_handi", label: "Royal Handi", sub: "Golden Sheen" },
+                        { id: "royal_handi", label: "Copper Handi", sub: "Golden Sheen" },
                       ] as const
                     ).map((styleOpt) => {
                       const isSelected = (editor.studioStyle || activeStudioStyle) === styleOpt.id;
@@ -2783,7 +2783,7 @@ function MenuPage() {
                           Dish Photo Presentation
                         </span>
                         <span className="text-gray-700 block leading-relaxed">
-                          This studio visual has been calibrated to portion sizes and standard culinary presentation. Ready for catalog publishing.
+                          This dish image has been formatted to 4:3 aspect ratio. Make sure the photo accurately represents your actual dish before publishing.
                         </span>
                       </div>
                     </div>

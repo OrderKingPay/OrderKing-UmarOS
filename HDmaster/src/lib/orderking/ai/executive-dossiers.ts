@@ -79,9 +79,9 @@ export const GOVERNMENT_GRANT_DOSSIERS: GrantDossier[] = [
     payoutMethod: "Direct RTGS to Entity Business Current Account upon milestone audit",
     statutoryEligibility: [
       "Entity registered in Assam (Karimganj / Sribhumi / Guwahati)",
-      "DPIIT Recognition Number active",
-      "Udyam (MSME) Registration Certificate active",
-      "Promotes local tech employment in Tier-2/3 Assam",
+      "DPIIT Startup Recognition application / certificate",
+      "Udyam (MSME) Registration Certificate",
+      "Local employment and merchant digitization in Assam",
     ],
     applicationSections: [
       {
@@ -103,23 +103,23 @@ export const GOVERNMENT_GRANT_DOSSIERS: GrantDossier[] = [
               "Third-party delivery aggregators charge 25-35% commissions alongside delivery fees, making online ordering unaffordable for many small kitchens and home cooks in Tier-2/3 towns.",
           },
           {
-            label: "Innovative Solution",
+            label: "Platform Overview",
             value:
-              "OrderKing is a 2G-resilient, offline-first hyperlocal food and fintech super-app. It offers 0% food price inflation (genuine dine-in prices), real 24K digital gold micro-savings on every order, and an autonomous nearest-rider cascading dispatch algorithm tailored for local road geography.",
+              "OrderKing operates hyperlocal food ordering, courier delivery, and UPI payment workflows tailored for Tier-2/3 towns.",
           },
           {
             label: "Technology Architecture",
             value:
-              "Built with edge TypeScript/Vite/Nitro architecture, embedded relational storage, automated SMS/OTP fallback for poor connectivity, and real-time GPS proximity routing.",
+              "Built with TypeScript/Vite/Nitro and PostgreSQL with OTP fallback and GPS distance calculation.",
           },
         ],
       },
       {
         sectionTitle: "3. Economic & Employment Impact in Assam",
         fields: [
-          { label: "Local Kitchens Empowered", value: "50+ local restaurants & home chefs onboarding in Phase 1; 500+ in Phase 2 across Barak Valley" },
-          { label: "Rider Jobs Created", value: "25+ active delivery riders earning ₹15,000–₹22,000/month in Karimganj" },
-          { label: "Revenue Utilization Plan", value: "40% Rider fleet acquisition & safety equipment, 30% local merchant digitization tablets, 30% tech infrastructure & local hiring" },
+          { label: "Local Kitchens", value: "Verify live count from HDmaster Restaurants registry" },
+          { label: "Delivery Riders", value: "Verify live count from HDmaster Riders registry" },
+          { label: "Planned Grant Utilization", value: "Rider onboarding safety gear, merchant tablets, and hosting infrastructure" },
         ],
       },
     ],

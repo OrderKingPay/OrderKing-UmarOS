@@ -1339,9 +1339,9 @@ export function B2BFranchiseOnboardingEngine() {
                   <h1 className="text-xl font-black text-slate-900 tracking-tight">TAX INVOICE</h1>
                   <p className="text-[10px] text-slate-500 font-mono mt-0.5">Under Section 31 of CGST Act, 2017</p>
                   <div className="mt-3 text-xs space-y-0.5">
-                    <div className="font-bold text-slate-900">OrderKing Technologies Private Limited</div>
-                    <div className="text-slate-600">OrderKing Corporate Operations Division</div>
-                    <div className="font-mono text-slate-600">GSTIN: 18AABCO1982K1Z9 | PAN: AABCO1982K</div>
+                    <div className="font-bold text-slate-900">Orderkingpay</div>
+                    <div className="text-slate-600">Assam - 788710</div>
+                    <div className="font-mono text-slate-600">GSTIN: 18AFXPH9838M1Z9 | Section 9(5) CGST</div>
                   </div>
                 </div>
 
@@ -1420,13 +1420,10 @@ export function B2BFranchiseOnboardingEngine() {
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1">
                   <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                    Bank / UPI Escrow Settlement Rails:
+                    UPI / Bank Settlement Rails:
                   </div>
-                  <div className="text-xs font-semibold text-slate-900">OrderKing Technologies Escrow</div>
-                  <div className="text-[11px] text-slate-600">Bank: HDFC Bank Limited (Commercial Branch)</div>
-                  <div className="font-mono text-[11px] text-slate-800">A/C: 50200088912345 | IFSC: HDFC0001234</div>
-                  <div className="font-mono text-[11px] text-emerald-800 font-semibold">UPI VPA: orderking@ybl</div>
-                  <div className="text-[11px] text-slate-600">Settlement Rail: Configure Bank A/C &amp; IFSC in Finance Settings</div>
+                  <div className="text-xs font-semibold text-slate-900">Orderkingpay</div>
+                  <div className="text-[11px] text-slate-600">Configure Bank A/C &amp; IFSC in Finance Settings</div>
                   <div className="font-mono text-[11px] text-emerald-800 font-semibold">UPI Settlement: orderking@ybl</div>
                 </div>
 

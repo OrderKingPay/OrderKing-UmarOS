@@ -519,7 +519,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "Best Saver",
+    badge: "23 Days",
     perks: "JioTV, JioCinema",
   },
   {
@@ -531,7 +531,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "Hero Pack",
+    badge: "28 Days",
     perks: "JioTV, JioCinema",
   },
   {
@@ -543,8 +543,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "5g",
-    badge: "🔥 True 5G Unlimited",
-    perks: "Unlimited True 5G Data, JioCinema, JioTV",
+    badge: "5G Plan",
+    perks: "Unlimited 5G Data, JioCinema, JioTV",
   },
   {
     id: "jio-666",
@@ -555,7 +555,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "5g",
-    badge: "⚡ 70 Days Value",
+    badge: "70 Days",
     perks: "Unlimited 5G Data, JioCloud",
   },
   {
@@ -568,7 +568,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     sms: "100/Day",
     category: "annual",
     badge: "365 Days Annual",
-    perks: "Full 1 Year Uncapped 5G (912.5 GB total)",
+    perks: "Full 1 Year 5G (912.5 GB total)",
   },
   {
     id: "jio-19",
@@ -605,7 +605,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "Standard Saver",
+    badge: "24 Days",
     perks: "Hellotunes, Wynk Music (Bundled)",
   },
   {
@@ -617,7 +617,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "Trending",
+    badge: "28 Days",
     perks: "Wynk Music, Hellotunes (Bundled)",
   },
   {
@@ -629,7 +629,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "5g",
-    badge: "🔥 Unlimited 5G",
+    badge: "5G Plan",
     perks: "Unlimited 5G Data, Airtel Xstream Play",
   },
   {
@@ -641,7 +641,7 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "5g",
-    badge: "⚡ 77 Days Long",
+    badge: "77 Days",
     perks: "Unlimited 5G Data, Apollo 24|7",
   },
   {
@@ -715,8 +715,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "5g",
-    badge: "🔥 Hero Unlimited",
-    perks: "Binge All Night, Weekend Rollover, Data Delight",
+    badge: "28 Days",
+    perks: "Night Data, Weekend Rollover",
   },
   {
     id: "vi-666",
@@ -727,8 +727,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "⚡ 70 Days Value",
-    perks: "Binge All Night, Weekend Rollover",
+    badge: "70 Days",
+    perks: "Night Data, Weekend Rollover",
   },
   {
     id: "vi-2999",
@@ -739,8 +739,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "annual",
-    badge: "365 Days Full Year",
-    perks: "No Daily Data Cap, Binge All Night",
+    badge: "365 Days Annual",
+    perks: "Bulk Data, Night Data",
   },
   {
     id: "vi-19",
@@ -751,8 +751,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "NA",
     sms: "NA",
     category: "addon",
-    badge: "Data Booster",
-    perks: "Instant 1GB 24hr pack",
+    badge: "Data Add-on",
+    perks: "1GB 24hr pack",
   },
 
   // BSNL Plans
@@ -765,8 +765,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "🔥 30 Days Full Month",
-    perks: "True 30-day billing cycle",
+    badge: "30 Days",
+    perks: "30-day billing cycle",
   },
   {
     id: "bsnl-299",
@@ -777,8 +777,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "Heavy Data Pack",
-    perks: "3GB/Day high-speed data",
+    badge: "3GB/Day Plan",
+    perks: "3GB/Day data",
   },
   {
     id: "bsnl-349",
@@ -789,8 +789,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "5g",
-    badge: "⚡ 54 Days Value",
-    perks: "Long validity daily data",
+    badge: "54 Days",
+    perks: "54-day daily data",
   },
   {
     id: "bsnl-666",
@@ -801,8 +801,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "popular",
-    badge: "🚀 105 Days Long",
-    perks: "Over 3 months coverage",
+    badge: "105 Days",
+    perks: "105-day validity",
   },
   {
     id: "bsnl-2999",
@@ -813,8 +813,8 @@ export const POPULAR_RECHARGE_PLANS: MobileRechargePlan[] = [
     voice: "Unlimited",
     sms: "100/Day",
     category: "annual",
-    badge: "395 Days Super Annual",
-    perks: "Extra 30 days validity included (1,185 GB total)",
+    badge: "395 Days Annual",
+    perks: "395-day validity (1,185 GB total)",
   },
 ];
 

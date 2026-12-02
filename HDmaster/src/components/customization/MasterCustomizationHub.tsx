@@ -394,18 +394,14 @@ export function MasterCustomizationHub({
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-500/30">
-                UmarOS Autonomous Master Hub
-              </span>
-              <span className="text-[10px] font-mono text-emerald-300 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
-                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Employee-less Operations
+                UmarOS Config
               </span>
             </div>
             <h2 className="text-xl md:text-2xl font-black text-white mt-1">
-              Master Customization &amp; Autonomous Ecosystem Hub
+              Platform Controls
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Centralized operational settings: Commercial tiers, delivery radii, dispute resolution, and platform feature flags.
+              Commission tiers, delivery radius, auto-refund rules, and feature flags.
             </p>
           </div>
         </div>

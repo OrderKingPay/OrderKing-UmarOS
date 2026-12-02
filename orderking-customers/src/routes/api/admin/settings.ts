@@ -7,7 +7,7 @@ async function requireFounderOrAdmin(): Promise<boolean> {
   const user = await getSessionUser();
   if (!user?.id) return false;
   const sql = await getSql();
-  const rows = await sql<{ role?: string }>`SELECT role FROM users WHERE id = ${user.id} LIMIT 1`;
+  const rows = await sql<{ role?: string }>`SELECT role_key AS role FROM employees WHERE user_id = ${user.id} AND status = 'ACTIVE' LIMIT 1`;
   const role = String(rows[0]?.role || "").toUpperCase();
   return ["SUPER_ADMIN", "FOUNDER", "ADMIN"].includes(role);
 }

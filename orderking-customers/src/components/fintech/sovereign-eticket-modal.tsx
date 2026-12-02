@@ -122,10 +122,10 @@ export function CarrierETicketModal({ ticket, onClose }: Props) {
             <div className="flex items-center gap-2 mb-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-400/40 text-[11px] font-black tracking-wide">
                 <CheckCircle2 className="size-3.5" />
-                CONFIRMED E-TICKET
+                TRAVEL REFERENCE SUMMARY
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 border border-sky-400/30 text-[10px] font-extrabold uppercase">
-                Verified E-Ticket
+                OrderKing Reference
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
@@ -168,9 +168,9 @@ export function CarrierETicketModal({ ticket, onClose }: Props) {
                   <Copy className="size-4" />
                 </button>
               </div>
-              <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
+              <span className="text-[11px] text-amber-700 font-bold flex items-center gap-1">
                 <ShieldCheck className="size-3.5" />
-                Valid for Official CRIS / Carrier Boarding
+                OrderKing Reference Only — Use Official Carrier Boarding Pass
               </span>
             </div>
 
@@ -317,13 +317,13 @@ export function CarrierETicketModal({ ticket, onClose }: Props) {
 
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
-                  Carrier Digital Boarding Barcode
+                  In-App Reference Code
                 </span>
                 <p className="text-xs font-bold text-slate-900 mt-0.5">
-                  Scan at airport security e-gates, railway TTE scanner, or bus conductor reader.
+                  Present your official carrier/IRCTC PNR and government ID at boarding gates.
                 </p>
                 <p className="text-[11px] font-mono text-slate-500 mt-1">
-                  SHA-256 Auth Token Verified · In-App
+                  Local Booking Reference · In-App
                 </p>
               </div>
             </div>

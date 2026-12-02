@@ -849,20 +849,19 @@ export function DeliveryActions({
                       return;
                     }
                     try {
-                      const parsed = JSON.parse(scannedQr.trim());
-                      const extractedOtp = parsed.otp || "";
-                      const result = verifyDoorstepDelivery({
-                        orderId: d.id,
-                        qrPayload: scannedQr.trim(),
-                        expectedOtp: extractedOtp,
-                      });
-                      if (result.success) {
-                        setQrVerified(true);
-                        setOtp(extractedOtp);
-                        toast.success("Customer Handover QR verified successfully.");
-                      } else {
-                        toast.error(result.error || "QR verification failed");
+                      const parsed = JSON.parse(scannedQr.trim()) as { otp?: string; orderId?: string };
+                      const extractedOtp = String(parsed.otp || "").replace(/\D/g, "").slice(0, 4);
+                      if (!extractedOtp || extractedOtp.length !== 4) {
+                        toast.error("QR payload does not contain a valid 4-digit customer PIN.");
+                        return;
                       }
+                      if (parsed.orderId && parsed.orderId !== d.id) {
+                        toast.error("Scanned QR belongs to a different order.");
+                        return;
+                      }
+                      setQrVerified(true);
+                      setOtp(extractedOtp);
+                      toast.success("Customer 4-digit PIN extracted from QR. Submit to verify with server.");
                     } catch {
                       toast.error("Invalid QR format. Ask customer to display 4-digit PIN.");
                     }

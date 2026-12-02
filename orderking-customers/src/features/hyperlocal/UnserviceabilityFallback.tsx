@@ -41,27 +41,27 @@ export const UnserviceabilityFallback: React.FC<UnserviceabilityFallbackProps> =
         </div>
         {/* BBPS Utility Bills */}
         <div
-          onClick={() => onExploreService("/bills")}
+          onClick={() => onExploreService("/kingpay")}
           style={{ backgroundColor: "#1E293B", padding: "16px", borderRadius: "10px", border: "1px solid #334155", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
         >
           <div>
             <div style={{ fontSize: "16px", fontWeight: 700, color: "#10B981", marginBottom: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
               <Lightbulb className="size-4" /> Utility Bill Payments (BBPS)
             </div>
-            <div style={{ fontSize: "12px", color: "#94A3B8" }}>APDCL Electricity, Piped Gas, Water, and Prepaid Mobile Recharges.</div>
+            <div style={{ fontSize: "12px", color: "#94A3B8" }}>Electricity, Piped Gas, Water, and Prepaid Mobile Recharges.</div>
           </div>
           <ArrowRight className="size-5 text-slate-400" />
         </div>
         {/* My Garage */}
         <div
-          onClick={() => onExploreService("/garage")}
+          onClick={() => onExploreService("/kingpay")}
           style={{ backgroundColor: "#1E293B", padding: "16px", borderRadius: "10px", border: "1px solid #334155", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
         >
           <div>
             <div style={{ fontSize: "16px", fontWeight: 700, color: "#F59E0B", marginBottom: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Car className="size-4" /> My Garage &amp; Vehicle Services
+              <Car className="size-4" /> Vehicle &amp; FASTag Services
             </div>
-            <div style={{ fontSize: "12px", color: "#94A3B8" }}>NETC FASTag recharge, e-Challan lookup, and 24x7 Breakdown Assist.</div>
+            <div style={{ fontSize: "12px", color: "#94A3B8" }}>NETC FASTag recharge and vehicle toll services.</div>
           </div>
           <ArrowRight className="size-5 text-slate-400" />
         </div>

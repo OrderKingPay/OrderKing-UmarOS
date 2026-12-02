@@ -55,9 +55,10 @@ describe("Planetary Revenue Harvester & Direct Money Generator Core", () => {
     assert.equal(claim.reimbursementRateBps, 40);
     assert.equal(claim.totalClaimAmountPaise, 3000000);
     assert.ok(claim.claimSubmissionXmlPayload.includes("<BatchId>"));
-    assert.ok(claim.claimSubmissionXmlPayload.includes("OrderKing Technologies Private Limited"));
+    assert.ok(claim.claimSubmissionXmlPayload.includes("Orderkingpay"));
+    assert.ok(claim.claimSubmissionXmlPayload.includes("18AFXPH9838M1Z9"));
     assert.ok(claim.claimSubmissionXmlPayload.includes("0.40%"));
-    assert.equal(claim.nodalBankEscrowIfsc, "SBIN0000108");
+    assert.equal(claim.nodalBankEscrowIfsc, "CONFIGURE_IN_SETTINGS");
   });
 
   it("includes all 5 regional corporate catering contracts with locked 15% margin", () => {

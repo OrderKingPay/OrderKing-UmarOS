@@ -26,7 +26,7 @@ export const CULINARY_STUDIO_LIGHTING_PRESETS: Record<
   },
   fine_dining: {
     label: "Fine Dining Dark Slate",
-    description: "Dramatic contrast, deep charcoal background, focused top-down studio spotlight",
+    description: "Deep charcoal background with focused top-down lighting",
     settings: { brightness: 4, contrast: 1.25, saturation: 1.2, warmth: 1.02 },
   },
   fresh_garden: {
@@ -35,8 +35,8 @@ export const CULINARY_STUDIO_LIGHTING_PRESETS: Record<
     settings: { brightness: 14, contrast: 1.08, saturation: 1.22, warmth: 1.0 },
   },
   royal_handi: {
-    label: "Royal Handi Simmer",
-    description: "Rich copper sheen, simmering slow-cooked aroma, and luxurious sauce gloss",
+    label: "Copper Handi Simmer",
+    description: "Rich copper sheen and slow-cooked sauce finish",
     settings: { brightness: 8, contrast: 1.16, saturation: 1.15, warmth: 1.06 },
   },
 };

@@ -140,9 +140,9 @@ export const GigWorkerComplianceCenter: React.FC = () => {
                 <span className="text-xs font-bold text-blue-900">Group Accidental Insurance</span>
                 <HeartPulse className="size-4 text-blue-700" />
               </div>
-              <p className="text-base font-extrabold text-blue-950">₹10 Lakh Death / ₹1 Lakh Hosp.</p>
+              <p className="text-base font-extrabold text-blue-950">As Per Active Policy</p>
               <p className="text-[11px] text-blue-900 leading-relaxed">
-                Zero premium cost to partner. Active duty coverage for death, permanent disability, and emergency in-patient hospitalization.
+                Subject to active group policy schedule and Code on Social Security, 2020 aggregator welfare norms.
               </p>
             </div>
 

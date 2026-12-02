@@ -209,7 +209,7 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
     );
     expect(loginSrc).not.toContain("18AFXPH9838M1Z9");
     expect(loginSrc).not.toContain("Assam - 788710");
-    expect(loginSrc).toContain("OrderKing Command · Sovereign Administration");
+    expect(loginSrc).toContain("OrderKing Admin");
 
     // Verify queries.server.ts does not query nonexistent org_id on restaurant_outlets
     const queriesSrc = fs.readFileSync(

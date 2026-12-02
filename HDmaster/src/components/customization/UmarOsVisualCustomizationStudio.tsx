@@ -2906,10 +2906,10 @@ export function UmarOsVisualCustomizationStudio({
               <div>
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-amber-500" />
-                  Umar AI 10-Stage Autonomous Customization Compiler
+                  Umar AI Theme Compiler
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Command full customizations across all platforms via natural language with automated dependency analysis and founder governance gates.
+                  Update app colors, typography, and layout tokens with approval gates.
                 </p>
               </div>
 

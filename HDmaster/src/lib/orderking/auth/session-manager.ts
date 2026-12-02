@@ -14,8 +14,8 @@ export async function createSession(userId: string): Promise<string> {
   const expiresAt = new Date(Date.now() + SESSION_EXPIRY_MS);
   
   await sql`
-    INSERT INTO sessions (user_id, session_token_hash, expires_at)
-    VALUES (${userId}, ${hashedToken}, ${expiresAt})
+    INSERT INTO session (id, "userId", token, "expiresAt", "createdAt", "updatedAt")
+    VALUES (${crypto.randomUUID()}, ${userId}, ${hashedToken}, ${expiresAt}, NOW(), NOW())
   `;
   
   return sessionToken;
@@ -26,9 +26,9 @@ export async function validateSession(token: string): Promise<string | null> {
   const hashedTokenInput = hashToken(token);
   
   const sessions = await sql`
-    SELECT user_id, session_token_hash, expires_at
-    FROM sessions
-    WHERE session_token_hash = ${hashedTokenInput} AND expires_at > NOW()
+    SELECT "userId" AS user_id, token AS session_token_hash, "expiresAt" AS expires_at
+    FROM session
+    WHERE token = ${hashedTokenInput} AND "expiresAt" > NOW()
     LIMIT 1
   `;
   

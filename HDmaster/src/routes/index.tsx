@@ -1501,7 +1501,7 @@ const TEN_WORLDS: WorldDefinition[] = [
         options: [
           "OrderKing Emerald & Gold",
           "Classic Crimson",
-          "Royal Midnight Dark",
+          "Midnight Dark",
           "Clean Daylight White",
         ],
         description: "Primary brand theme shown across the Customer App.",
@@ -1892,7 +1892,7 @@ const SIXTEEN_SPECIALIST_TEAMS = [
   {
     id: "team-07",
     name: "Team 7: Travel Affiliate Hub (Flights, Hotels, Trains & Buses)",
-    role: "Zero-inventory travel booking affiliate engine inside the super-app.",
+    role: "Travel booking affiliate engine inside the customer app.",
     worldId: "travel" as WorldId,
     tabId: "travel-hub",
   },
@@ -2283,8 +2283,10 @@ function UmarOSDashboard() {
       recordLog(
         `Approved restaurant "${rest.name}" (status = ACTIVE in PostgreSQL).`
       );
-    } catch (_err) {
-      setApprovedIds((prev) => [...prev, rest.id]);
+    } catch (err) {
+      recordLog(
+        `Failed to approve restaurant "${rest.name}": ${err instanceof Error ? err.message : "Database error"}`
+      );
     } finally {
       setApprovingId(null);
     }

@@ -128,116 +128,7 @@ const SUBJECTS_BY_CLASS: Record<ClassGrade, string[]> = {
 };
 
 
-export const VERIFIED_EDUCATOR_PROFILES: readonly TutorProfile[] = [
-  {
-    id: "tutor-1",
-    name: "Dr. Ananya Roy",
-    avatarText: "AR",
-    boards: ["CBSE", "ICSE / ISC", "Assam Board (SEBA/AHSEC)", "All State Boards", "NCERT Foundation"],
-    classes: ["Class 9–10", "Class 11–12 (Science/PCM/PCB)"],
-    primarySubjects: ["Physics (Mechanics/Electro/Optics)", "Physics & Chemistry", "All Science Subjects"],
-    qualifications: "Ph.D. Applied Physics (IIT Kharagpur) · 9+ yrs teaching",
-    experienceYears: 9,
-    rating: 4.95,
-    reviewsCount: 142,
-    hourlyRateInr: 499,
-    languages: ["English", "Hindi", "Bengali", "Assamese"],
-    city: "Guwahati & National Online",
-    badge: "Master Faculty · JEE / NEET Specialist",
-    deliveryMode: "Online 1-on-1",
-    bio: "Specializes in rigorous derivation clarity, NCERT dimensional consistency, and high-scoring board exam marking criteria.",
-  },
-  {
-    id: "tutor-2",
-    name: "Prof. Rajesh V. Sharma",
-    avatarText: "RS",
-    boards: ["CBSE", "ICSE / ISC", "All State Boards", "NCERT Foundation"],
-    classes: ["Class 9–10", "Class 11–12 (Science/PCM/PCB)"],
-    primarySubjects: ["Mathematics (NCERT/Standard)", "Mathematics (Calculus/Vectors/3D)", "Mathematics (Foundations)"],
-    qualifications: "M.Sc. Pure Mathematics (Delhi University) · Gold Medalist",
-    experienceYears: 12,
-    rating: 4.98,
-    reviewsCount: 230,
-    hourlyRateInr: 549,
-    languages: ["English", "Hindi"],
-    city: "National Online & Delhi NCR",
-    badge: "Senior Math Specialist",
-    deliveryMode: "Online 1-on-1",
-    bio: "Focuses on step-by-step proofs, completing the square, calculus limits, and eliminating silly algebraic errors in board exams.",
-  },
-  {
-    id: "tutor-3",
-    name: "Priya Deshmukh",
-    avatarText: "PD",
-    boards: ["CBSE", "ICSE / ISC", "All State Boards"],
-    classes: ["Class 11–12 (Commerce)", "Class 9–10"],
-    primarySubjects: ["Accountancy (Company & Partnership)", "Economics (Macro & Micro)", "Business Studies (Principles & Mgt)"],
-    qualifications: "Chartered Accountant (CA) & M.Com · Ex-Faculty",
-    experienceYears: 7,
-    rating: 4.91,
-    reviewsCount: 88,
-    hourlyRateInr: 450,
-    languages: ["English", "Hindi", "Marathi"],
-    city: "Mumbai & National Online",
-    badge: "Commerce Board Mentor",
-    deliveryMode: "Online 1-on-1",
-    bio: "Expert in ledger balancing, cash flow statements, national income aggregates, and board exam answer presentation.",
-  },
-  {
-    id: "tutor-4",
-    name: "Siddharth Sen",
-    avatarText: "SS",
-    boards: ["CBSE", "Assam Board (SEBA/AHSEC)", "NCERT Foundation", "All State Boards"],
-    classes: ["Class 6–8", "Class 9–10", "Class 1–5"],
-    primarySubjects: ["General Science Basics", "Mathematics (Algebra & Geometry)", "Biology & Life Sciences", "Computer Basics & Coding", "All Subjects"],
-    qualifications: "B.Tech Computer Science & SCERT State Pedagogy Fellow",
-    experienceYears: 5,
-    rating: 4.88,
-    reviewsCount: 64,
-    hourlyRateInr: 349,
-    languages: ["English", "Assamese", "Hindi", "Bengali"],
-    city: "Guwahati & Dibrugarh",
-    badge: "Foundations & SEBA Expert",
-    deliveryMode: "Hybrid",
-    bio: "Patient mentor for middle school and secondary foundations, building student confidence in algebra and experimental science.",
-  },
-  {
-    id: "tutor-5",
-    name: "Dr. Kavita Narayanan",
-    avatarText: "KN",
-    boards: ["CBSE", "ICSE / ISC", "All State Boards"],
-    classes: ["Class 11–12 (Science/PCM/PCB)", "Class 9–10"],
-    primarySubjects: ["Biology (Zoology & Botany)", "Biology & Life Sciences", "Chemistry (Organic/Inorganic/Physical)", "All Science Subjects"],
-    qualifications: "M.D. / M.Sc. Biochemistry (AIIMS Delhi) · NEET Coach",
-    experienceYears: 10,
-    rating: 4.96,
-    reviewsCount: 175,
-    hourlyRateInr: 599,
-    languages: ["English", "Tamil", "Hindi"],
-    city: "Bengaluru & Chennai Online",
-    badge: "Medical Entrance Mentor",
-    deliveryMode: "Online 1-on-1",
-    bio: "Deep NCERT line-by-line coverage for genetics, physiology, and organic chemistry mechanisms with mnemonics.",
-  },
-  {
-    id: "tutor-6",
-    name: "Harpreet Singh",
-    avatarText: "HS",
-    boards: ["CBSE", "ICSE / ISC", "All State Boards"],
-    classes: ["Class 11–12 (Science/PCM/PCB)", "Class 9–10"],
-    primarySubjects: ["Chemistry (Organic/Inorganic/Physical)", "Physics & Chemistry", "All Science Subjects"],
-    qualifications: "M.Sc. Chemistry (Panjab University) · CSIR-NET Qualified",
-    experienceYears: 8,
-    rating: 4.92,
-    reviewsCount: 112,
-    hourlyRateInr: 480,
-    languages: ["English", "Punjabi", "Hindi"],
-    city: "Chandigarh & National Online",
-    badge: "Chemistry Board Mentor",
-    deliveryMode: "Online 1-on-1",
-    bio: "Master of chemical equilibrium, organic reaction pathways, thermodynamics, and high-accuracy numerical evaluation.",
-  },
-];
+export const VERIFIED_EDUCATOR_PROFILES: readonly TutorProfile[] = [];
 
 const JOB_APPLICATIONS_STORAGE_KEY = "orderking_job_applications_v1";
 
@@ -1073,28 +964,18 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
                 return (
                   <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center space-y-3">
                     <GraduationCap className="size-10 text-slate-500 mx-auto" />
-                    <p className="text-sm font-bold text-white">No mentors matching this exact filter combination</p>
+                    <p className="text-sm font-bold text-white">No live human tutors listed for this selection yet</p>
                     <p className="text-xs text-slate-400 max-w-md mx-auto">
-                      All verified mentors are active across standard subjects. You can reset filters to view all faculty or use our instant King Tutor solver.
+                      Verified faculty profiles appear here once onboarded. Meanwhile, use King Tutor for step-by-step NCERT and State Board solutions.
                     </p>
                     <div className="flex items-center justify-center gap-2 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedSubject("All Subjects");
-                          setDeliveryFilter("ALL");
-                        }}
-                        className="px-4 py-2 bg-orange-500 text-slate-950 font-bold rounded-xl text-xs cursor-pointer"
-                      >
-                        Reset Subject Filters
-                      </button>
                       <Link
                         to="/tutor"
                         search={{ tab: "tutor" }}
-                        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-4 py-2 bg-orange-500 text-slate-950 font-bold rounded-xl text-xs cursor-pointer inline-flex items-center gap-1.5"
                       >
-                        <Sparkles className="size-3.5 text-orange-400" />
-                        <span>Ask King Tutor Instant Doubt</span>
+                        <Sparkles className="size-3.5" />
+                        <span>Open King Tutor Solver</span>
                       </Link>
                     </div>
                   </div>

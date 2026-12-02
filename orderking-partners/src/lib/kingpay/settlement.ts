@@ -93,12 +93,14 @@ export type BatchSettlementResult = {
 export const settlementEngine = {
   async getPendingBalance(restaurantId: string): Promise<number> {
     const sql = await getSql();
-    const result = await sql<{ balance_paise: number }>`
-      SELECT balance_paise 
-      FROM partner_ledgers 
+    const result = await sql<{ amt: number }>`
+      SELECT COALESCE(SUM(restaurant_payable_paise), 0)::int AS amt
+      FROM orders
       WHERE restaurant_id = ${restaurantId}
+        AND state = 'DELIVERED'
+        AND id NOT IN (SELECT order_id FROM settlement_lines WHERE restaurant_id = ${restaurantId})
     `;
-    return result[0]?.balance_paise || 0;
+    return Number(result[0]?.amt || 0);
   },
 
   /**

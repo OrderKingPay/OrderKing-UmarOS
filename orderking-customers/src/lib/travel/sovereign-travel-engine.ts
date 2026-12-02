@@ -4,7 +4,7 @@ export type TravelMode = "flight" | "train" | "hotel" | "bus";
 export type RebateDestination = "24k_gold" | "food_wallet";
 
 export const OFFICIAL_TRAVEL_DISCLAIMER =
-  "Wholesale B2B fare benchmarks verified against IATA GDS standards. Direct instant issuance connects upon charter confirmation.";
+  "Fares and availability are fetched directly from official carrier and travel partner portals.";
 
 export type VIPTravelCategory =
   | "private_aviation"
@@ -25,108 +25,7 @@ export interface VIPCharterCategoryConfig {
   popularSectors: Array<{ from: string; to: string; flightTime: string; estFarePaise: number }>;
 }
 
-export const VIP_TRAVEL_CATEGORIES: readonly VIPCharterCategoryConfig[] = [
-  {
-    id: "private_aviation",
-    title: "Private Aviation & Jet Charters",
-    subtitle: "On-demand midsize & super-mid jets with dedicated VIP FBO terminals",
-    badge: "Direct Corridor",
-    iconName: "Plane",
-    leadTime: "2-4 Hours Notice",
-    fleetOptions: [
-      "Cessna Citation XLS (8 VIP Seats)",
-      "Bombardier Challenger 605 (12 VIP Seats)",
-      "Gulfstream G650ER (Ultra Long-Range 14 Seats)",
-      "King Air 350i Turboprop (Cost-Effective Regional)",
-    ],
-    benchmarkPricingText: "From ₹4,50,000 / flight hr · Pure Operator Net",
-    popularSectors: [
-      { from: "New Delhi (DEL)", to: "Mumbai (BOM)", flightTime: "2h 05m", estFarePaise: 48_000_000 },
-      { from: "Bengaluru (BLR)", to: "Goa (GOX)", flightTime: "0h 50m", estFarePaise: 29_000_000 },
-      { from: "Mumbai (BOM)", to: "Dubai (DXB)", flightTime: "3h 15m", estFarePaise: 125_000_000 },
-    ],
-  },
-  {
-    id: "helicopter_charter",
-    title: "Helicopter Charters & Himalayan Tours",
-    subtitle: "Twin-engine executive helicopters for city transfers, weddings & pilgrimage",
-    badge: "VIP Helipad Access",
-    iconName: "Sparkles",
-    leadTime: "4 Hours Notice",
-    fleetOptions: [
-      "Airbus H130 / H145 (VIP Seating 6 Pax)",
-      "Bell 407 GX (Himalayan High Altitude Certified)",
-      "AgustaWestland AW109 (Twin Turbine VIP)",
-    ],
-    benchmarkPricingText: "From ₹1,80,000 / flight hr · Direct Helipad Clearance",
-    popularSectors: [
-      { from: "Dehradun (Sahastradhara)", to: "Kedarnath & Badrinath", flightTime: "0h 40m", estFarePaise: 18_500_000 },
-      { from: "Mumbai (Juhu)", to: "Pune (Oxford Golf)", flightTime: "0h 30m", estFarePaise: 14_000_000 },
-      { from: "Bengaluru (HAL)", to: "Chikkamagaluru", flightTime: "0h 55m", estFarePaise: 21_000_000 },
-    ],
-  },
-  {
-    id: "heritage_stay",
-    title: "Luxury Heritage Stays at Taj & Oberoi",
-    subtitle: "Suites, heritage hotels, and verified private retreats with full service",
-    badge: "Wholesale Net Rate",
-    iconName: "Building2",
-    leadTime: "Instant VIP Desk Hold",
-    fleetOptions: [
-      "Taj Lake Palace, Udaipur (Grand Heritage Suites)",
-      "The Oberoi Udaivilas, Udaipur (Kohinoor Suite)",
-      "Rambagh Palace, Jaipur (The Jewel of Jaipur)",
-      "Taj Falaknuma Palace, Hyderabad (Nizam Royal Suite)",
-      "Umaid Bhawan Palace, Jodhpur (Maharaja Suites)",
-    ],
-    benchmarkPricingText: "6%–10% Wholesale B2B Rebate in 24K Gold or Dining Credit",
-    popularSectors: [
-      { from: "Udaipur", to: "Taj Lake Palace", flightTime: "Lake Arrival", estFarePaise: 4_500_000 },
-      { from: "Jaipur", to: "Rambagh Palace", flightTime: "Palace Car Transfer", estFarePaise: 5_200_000 },
-      { from: "Bengaluru", to: "Taj West End", flightTime: "Garden Suite", estFarePaise: 950_000 },
-    ],
-  },
-  {
-    id: "executive_chauffeur",
-    title: "Executive Chauffeur & Armored Fleet",
-    subtitle: "Pristine German luxury sedans and executive SUVs with vetted security drivers",
-    badge: "Airport FBO Meet",
-    iconName: "Car",
-    leadTime: "30 Mins Notice",
-    fleetOptions: [
-      "Mercedes-Benz S-Class (Maybach Comfort)",
-      "BMW 7 Series (Executive Lounge)",
-      "Toyota Vellfire (VIP Captain Chairs)",
-      "Range Rover Autobiography (Armored Available)",
-    ],
-    benchmarkPricingText: "Flat Airport Pickup from ₹3,500 · Regulated Corridor",
-    popularSectors: [
-      { from: "IGI Airport T3 FBO", to: "Lutyens Delhi / Gurugram", flightTime: "45m Drive", estFarePaise: 450_000 },
-      { from: "CSMIA T2 VIP Gate", to: "BKC / Nariman Point", flightTime: "35m Drive", estFarePaise: 400_000 },
-      { from: "KIA Bengaluru VIP Gate", to: "Indiranagar / Whitefield", flightTime: "50m Drive", estFarePaise: 480_000 },
-    ],
-  },
-  {
-    id: "superfast_rail",
-    title: "Superfast Rail & Palace on Wheels",
-    subtitle: "Official IRCTC Vande Bharat Executive Class & Luxury Tourist Trains",
-    badge: "Official Tariff",
-    iconName: "Train",
-    leadTime: "Advance IRCTC Window",
-    fleetOptions: [
-      "Palace on Wheels (Heritage Luxury Circuit)",
-      "Maharajas' Express (Presidential Suite)",
-      "Vande Bharat Express (Executive Chair Car EC)",
-      "Tejas Rajdhani Express (First Class AC 1A)",
-    ],
-    benchmarkPricingText: "Strictly Official CRIS Tariffs · Zero OTA Markup",
-    popularSectors: [
-      { from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", flightTime: "8h 00m Vande Bharat", estFarePaise: 350_000 },
-      { from: "Bengaluru (SBC)", to: "Chennai Central (MAS)", flightTime: "4h 25m Vande Bharat", estFarePaise: 189_500 },
-      { from: "New Delhi (NDLS)", to: "Mumbai Central (MMCT)", flightTime: "15h 40m Tejas Rajdhani 1A", estFarePaise: 415_000 },
-    ],
-  },
-] as const;
+export const VIP_TRAVEL_CATEGORIES: readonly VIPCharterCategoryConfig[] = [];
 
 export interface VIPConciergeInquiry {
   id: string;

@@ -214,10 +214,7 @@ export function OrderCard({
   }, [order.state, order.placedAt]);
 
   // Handover state
-  const numericDigits = order.orderNumber.replace(/\D/g, "") || order.id.replace(/\D/g, "");
-  const expectedOtp = numericDigits.length >= 4 ? numericDigits.slice(-4) : numericDigits.padStart(4, "0");
   const [enteredOtp, setEnteredOtp] = useState(["", "", "", ""]);
-  const [barcodeScanned, setBarcodeScanned] = useState(false);
   const [tamperTapeChecked, setTamperTapeChecked] = useState(true);
   const [billAttachedChecked, setBillAttachedChecked] = useState(true);
   const [handoverSubmitting, setHandoverSubmitting] = useState(false);
@@ -232,12 +229,8 @@ export function OrderCard({
 
   async function confirmHandover() {
     const fullOtp = enteredOtp.join("");
-    if (!barcodeScanned && fullOtp.length !== 4) {
-      toast.error("Please enter the 4-digit handover OTP or scan the delivery bag barcode.");
-      return;
-    }
-    if (!barcodeScanned && fullOtp !== expectedOtp) {
-      toast.error("Invalid handover OTP. Please verify the 4-digit pickup code with the delivery partner.");
+    if (fullOtp.length !== 4) {
+      toast.error("Please enter the 4-digit handover OTP from the delivery partner.");
       return;
     }
 
@@ -248,7 +241,7 @@ export function OrderCard({
           restaurantId,
           orderId: order.id,
           otp: fullOtp,
-          barcodeScanned,
+          barcodeScanned: false,
           tamperTapeChecked,
           billAttachedChecked,
         },
@@ -1016,16 +1009,6 @@ export function OrderCard({
                   <label className="text-xs font-bold text-foreground">
                     1. Enter Rider 4-Digit Handover PIN:
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const digits = expectedOtp.split("");
-                      setEnteredOtp(digits);
-                    }}
-                    className="text-[10px] text-primary hover:underline font-mono"
-                  >
-                    Quick-Fill (OTP: {expectedOtp})
-                  </button>
                 </div>
 
                 <div className="mt-2 flex justify-center gap-3">
@@ -1057,44 +1040,9 @@ export function OrderCard({
                 </div>
               </div>
 
-              {/* Barcode Scanner Viewfinder */}
-              <div className="rounded-xl border border-line bg-surface-2 p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-foreground">
-                    2. Or Scan Delivery Bag Barcode:
-                  </span>
-                  {barcodeScanned && (
-                    <span className="text-[10px] text-leaf font-bold font-mono inline-flex items-center gap-1">
-                      <Check className="size-3" /> BAG SCANNED
-                    </span>
-                  )}
-                </div>
-
-                <div className="relative rounded-lg border border-dashed border-line bg-black/10 p-3 text-center">
-                  <div className="text-[11px] font-mono text-muted">
-                    {barcodeScanned
-                      ? `[VERIFIED] OK-BAG-${order.orderNumber}`
-                      : `[READY FOR SCANNER] BAG-${order.orderNumber}`}
-                  </div>
-                  {!barcodeScanned && (
-                    <div className="mt-2 flex justify-center">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        onClick={() => {
-                          setBarcodeScanned(true);
-                          setEnteredOtp(expectedOtp.split(""));
-                          toast.success("Laser Scanner: Bag Barcode verified!");
-                        }}
-                        className="text-xs font-bold"
-                      >
-                        <QrCode className="size-3.5 mr-1.5" /> Scan Bag Barcode
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <p className="text-[11px] text-muted">
+                Verify the 4-digit handover PIN directly with the assigned delivery rider.
+              </p>
 
               {/* Tamper Checklist */}
               <div className="space-y-1.5 text-xs border-t border-line pt-2">

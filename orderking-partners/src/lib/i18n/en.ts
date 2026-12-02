@@ -314,7 +314,7 @@ export const en = {
     ACCEPTED: "Accepted",
     PREPARING: "Cooking",
     READY: "Ready for Pickup",
-    RIDER_ASSIGNED: "Valet Assigned",
+    RIDER_ASSIGNED: "Rider Assigned",
     PICKED_UP: "Picked Up",
     ON_THE_WAY: "Out for Delivery",
     DELIVERED: "Delivered",

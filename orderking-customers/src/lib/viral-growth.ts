@@ -62,7 +62,7 @@ export const ViralGrowthEngine = {
   async resolveReferrerId(referralCode: string): Promise<string | null> {
     const sql = await getSql();
     const rows = await sql.query<{ id: string }>(
-      `SELECT id FROM users WHERE referral_code = $1 LIMIT 1`,
+      `SELECT user_id AS id FROM growth_referral_codes WHERE code = $1 LIMIT 1`,
       [referralCode]
     );
     return rows.length > 0 ? rows[0].id : null;
@@ -91,7 +91,7 @@ export const ViralGrowthEngine = {
     return await sql.transaction(async (tx: Sql) => {
       // 1. Resolve code to Referrer
       const referrerRows = await tx.query<{ id: string }>(
-        `SELECT id FROM users WHERE referral_code = $1 LIMIT 1 FOR UPDATE SKIP LOCKED`, 
+        `SELECT user_id AS id FROM growth_referral_codes WHERE code = $1 LIMIT 1 FOR UPDATE SKIP LOCKED`, 
         [referralCode]
       );
       

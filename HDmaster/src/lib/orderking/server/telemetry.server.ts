@@ -27,7 +27,7 @@ export async function logGeospatialTelemetry(payload: TelemetryPayload) {
 
   try {
     await sql.query(
-      `INSERT INTO geospatial_telemetry_High_Performance (
+      `INSERT INTO geospatial_telemetry_100x (
         id, org_id, entity_type, entity_id, lat, lng, h3_index, speed, heading, accuracy
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [

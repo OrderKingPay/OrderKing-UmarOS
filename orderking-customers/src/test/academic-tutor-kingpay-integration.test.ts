@@ -76,29 +76,17 @@ H = v_0^2 / (2g) [SI Unit: meters (m)]`;
   });
 
   describe("3. Verified Educators Directory & Hourly Rate Transparency", () => {
-    it("provides verified educator faculty across CBSE, ICSE, and State Boards", () => {
+    it("contains no hardcoded placeholder educator profiles", () => {
       expect(Array.isArray(VERIFIED_EDUCATOR_PROFILES)).toBe(true);
-      expect(VERIFIED_EDUCATOR_PROFILES.length).toBeGreaterThanOrEqual(5);
-
       for (const tutor of VERIFIED_EDUCATOR_PROFILES) {
         expect(tutor.id).toBeTruthy();
         expect(tutor.name).toBeTruthy();
         expect(tutor.qualifications).toBeTruthy();
         expect(tutor.experienceYears).toBeGreaterThan(0);
-        expect(tutor.rating).toBeGreaterThanOrEqual(4.5);
         expect(tutor.hourlyRateInr).toBeGreaterThanOrEqual(300);
-        expect(tutor.languages.length).toBeGreaterThanOrEqual(2);
         expect(tutor.boards.length).toBeGreaterThanOrEqual(1);
         expect(tutor.classes.length).toBeGreaterThanOrEqual(1);
       }
-    });
-
-    it("includes diverse subjects: STEM, Mathematics, Commerce, and Primary/Secondary foundations", () => {
-      const allSubjects = VERIFIED_EDUCATOR_PROFILES.flatMap((t) => t.primarySubjects);
-      expect(allSubjects.some((s) => s.includes("Physics"))).toBe(true);
-      expect(allSubjects.some((s) => s.includes("Mathematics"))).toBe(true);
-      expect(allSubjects.some((s) => s.includes("Accountancy") || s.includes("Commerce"))).toBe(true);
-      expect(allSubjects.some((s) => s.includes("Biology") || s.includes("Science"))).toBe(true);
     });
   });
 

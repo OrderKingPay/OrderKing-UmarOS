@@ -31,10 +31,8 @@ export const TRUST_TIER_CONFIGS: Record<TrustTier, TrustTierConfig> = {
     badgeTone: "neutral",
     perks: [
       "₹2,000 COD Cash Holding Limit",
-      "15% EV Rental & Battery Swap Discount",
-      "HPCL / IOCL ₹2.50/L Fuel Cashback",
-      "₹10 Lakh Social Security Accident Cover",
       "Scheduled Wednesday Settlements (₹0 Fee)",
+      "Code on Social Security 2020 Registration",
     ],
   },
   SILVER: {
@@ -50,8 +48,6 @@ export const TRUST_TIER_CONFIGS: Record<TrustTier, TrustTierConfig> = {
     perks: [
       "₹2,500 COD Cash Holding Limit (+₹500 headroom)",
       "Mid-Shift Float Clearing via UPI",
-      "₹2.75/L Petrocard Cashback",
-      "Assam Partner Hub & Charging Access",
       "Priority Payout Ledger Support",
     ],
   },
@@ -68,9 +64,7 @@ export const TRUST_TIER_CONFIGS: Record<TrustTier, TrustTierConfig> = {
     perks: [
       "₹3,500 COD Cash Holding Limit",
       "50% Off On-Demand Cashout Fee (₹5)",
-      "₹3.00/L Petrocard Cashback",
       "Priority Dispatch Routing",
-      "Quarterly Service Support Eligibility",
     ],
   },
   DIAMOND: {
@@ -86,9 +80,7 @@ export const TRUST_TIER_CONFIGS: Record<TrustTier, TrustTierConfig> = {
     perks: [
       "₹5,000 Maximum Cash Holding Limit",
       "₹0 Fee On-Demand IMPS Cashouts via RazorpayX",
-      "₹3.50/L Petrocard Cashback",
       "Priority Dispatch Routing",
-      "Family OPD Tele-Consultation Eligibility",
     ],
   },
 };

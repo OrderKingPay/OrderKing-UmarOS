@@ -2530,7 +2530,7 @@ export function TravelPage() {
                             "Direct Flights: CCU / GAU / DEL to JED / MED",
                             "5 Nights in Makkah (5-Star Clock Tower Haram Facing)",
                             "5 Nights in Madinah (Near Prophet's Mosque)",
-                            "Rawdah Permit & E-Visa VIP Processing",
+                            "Rawdah Permit & E-Visa Priority Processing",
                             "Private Chauffeur AC Coach Ziyarat & Full Board Buffet",
                           ],
                           departureCity: "Guwahati / Kolkata / Delhi",
@@ -2539,7 +2539,7 @@ export function TravelPage() {
                         // SANATAN HINDU PACKAGES
                         {
                           id: "pkg-kashi-ayodhya-4d",
-                          title: "Sacred Kashi Vishwanath & Ayodhya Ram Mandir VIP Express",
+                          title: "Sacred Kashi Vishwanath & Ayodhya Ram Mandir Express",
                           destination: "Varanasi, Ayodhya & Prayagraj",
                           duration: "3 Nights / 4 Days",
                           category: "Sacred Hindu Circuit",
@@ -2548,8 +2548,8 @@ export function TravelPage() {
                           image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?w=600&auto=format&fit=crop&q=80",
                           inclusions: [
                             "Express Vande Bharat / Rajdhani Rail Berths Included",
-                            "Ram Janmabhoomi VIP Darshan Pass & Prasad",
-                            "Kashi Vishwanath Corridor VIP Aarti Darshan",
+                            "Ram Janmabhoomi Darshan Booking Assistance & Prasad",
+                            "Kashi Vishwanath Corridor Aarti Darshan Assistance",
                             "Private Ganga Aarti Boat Ride at Dashashwamedh Ghat",
                             "Heritage Haveli Stay with Pure Satvik Meals",
                           ],
@@ -2557,7 +2557,7 @@ export function TravelPage() {
                         },
                         {
                           id: "pkg-kamakhya-sacred",
-                          title: "Maa Kamakhya Devi Temple VIP Darshan & Brahmaputra Yatra",
+                          title: "Maa Kamakhya Devi Temple Darshan & Brahmaputra Yatra",
                           destination: "Guwahati & Nilachal Hills (Assam)",
                           duration: "2 Nights / 3 Days",
                           category: "Sacred Hindu Circuit",
@@ -2565,7 +2565,7 @@ export function TravelPage() {
                           badgeColor: "bg-orange-600",
                           image: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=600&auto=format&fit=crop&q=80",
                           inclusions: [
-                            "VIP Temple Entry Pass for Maa Kamakhya Devi",
+                            "Temple Entry Coordination for Maa Kamakhya Devi",
                             "Private Chauffeur Pickup from Sribhumi / Silchar / Guwahati",
                             "Sunset Brahmaputra River Cruise with Aarti",
                             "Satvik Dining & Heritage Riverside Resort",
@@ -2583,7 +2583,7 @@ export function TravelPage() {
                           image: "https://images.unsplash.com/photo-1605649487212-47bdab064df7?w=600&auto=format&fit=crop&q=80",
                           inclusions: [
                             "Helicopter Shuttle Assistance for Kedarnath",
-                            "VIP Puja Booking & Temple Corridor Passes",
+                            "Puja Booking & Temple Corridor Pass Assistance",
                             "All Road Transfers in AC Innova",
                             "Pure Satvik Organic Vegetarian Meals",
                           ],

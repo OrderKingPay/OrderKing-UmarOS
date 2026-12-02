@@ -44,7 +44,7 @@ export function calculateMerchantScorecard(input: MerchantScorecardInput): Compu
   const total = Math.max(0, input.totalOrders);
   const accepted = Math.min(total, Math.max(0, input.acceptedOrders));
   const cancelled = Math.min(total, Math.max(0, input.cancelledOrders));
-  const avgPrep = input.avgPrepMinutes != null && input.avgPrepMinutes > 0 ? input.avgPrepMinutes : 14;
+  const avgPrep = input.avgPrepMinutes != null && input.avgPrepMinutes > 0 ? input.avgPrepMinutes : 0;
   const rating = input.rating != null && input.rating > 0 ? Number(input.rating.toFixed(1)) : 0;
   const ratingCount = input.ratingCount ?? 0;
 
@@ -137,7 +137,7 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
     totalOrders: data?.totalOrders ?? 0,
     acceptedOrders: data?.acceptedOrders ?? 0,
     cancelledOrders: data?.cancelledOrders ?? 0,
-    avgPrepMinutes: data?.avgPrepMinutes ?? 14,
+    avgPrepMinutes: data?.avgPrepMinutes ?? 0,
     rating: data?.rating ?? 0,
     ratingCount: data?.ratingCount ?? 0,
   });

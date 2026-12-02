@@ -206,7 +206,7 @@ describe("Utilities Bill Payments Engine Specification Suite", () => {
       expect(jio349?.validity).toBe("28 Days");
       expect(jio349?.data).toContain("2.5 GB/Day");
       expect(jio349?.voice).toBe("Unlimited");
-      expect(jio349?.badge).toContain("True 5G Unlimited");
+      expect(jio349?.badge).toContain("5G Plan");
     });
 
     it("verifies Airtel Unlimited 5G ₹349 plan details", () => {
@@ -217,7 +217,7 @@ describe("Utilities Bill Payments Engine Specification Suite", () => {
       expect(airtel349?.validity).toBe("28 Days");
       expect(airtel349?.data).toContain("2.0 GB/Day");
       expect(airtel349?.voice).toBe("Unlimited");
-      expect(airtel349?.badge).toContain("Unlimited 5G");
+      expect(airtel349?.badge).toContain("5G Plan");
     });
 
     it("verifies Annual ₹2999 365 Days plan across operators", () => {

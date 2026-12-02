@@ -3958,28 +3958,28 @@ function GoLivePage() {
             <Input
               value={cur.legal.registrationNumberCin}
               onChange={(e) => updateLegal({ registrationNumberCin: e.target.value })}
-              placeholder="U55101AS2026PTC018492"
+              placeholder="Enter registered CIN or UDYAM"
             />
           </Field>
           <Field label="Company PAN">
             <Input
               value={cur.legal.panNumber}
               onChange={(e) => updateLegal({ panNumber: e.target.value })}
-              placeholder="AAFCO9182K"
+              placeholder="Enter 10-character PAN"
             />
           </Field>
           <Field label="15-Digit GSTIN">
             <Input
               value={cur.legal.gstinNumber}
               onChange={(e) => updateLegal({ gstinNumber: e.target.value })}
-              placeholder="18AAFCO9182K1Z5"
+              placeholder="18AFXPH9838M1Z9"
             />
           </Field>
           <Field label="14-Digit FSSAI Aggregator License">
             <Input
               value={cur.legal.fssaiLicenseNumber}
               onChange={(e) => updateLegal({ fssaiLicenseNumber: e.target.value })}
-              placeholder="10326999000184"
+              placeholder="Enter 14-digit FSSAI license"
             />
           </Field>
           <Field label="Bank Name & Current Account">
@@ -4001,7 +4001,7 @@ function GoLivePage() {
               <Input
                 value={cur.legal.bankIfscCode}
                 onChange={(e) => updateLegal({ bankIfscCode: e.target.value })}
-                placeholder="HDFC0002049"
+                placeholder="Enter 11-character IFSC"
               />
               <Input
                 value={cur.legal.upiVpaHandle}
@@ -4080,13 +4080,6 @@ function GoLivePage() {
           </Field>
         </div>
         <div className="flex flex-wrap gap-2 pt-4">
-          <Button
-            size="sm"
-            variant={cur.capacity.syntheticLoadGeneratorEnabled ? "primary" : "secondary"}
-            onClick={() => updateCapacity({ syntheticLoadGeneratorEnabled: !cur.capacity.syntheticLoadGeneratorEnabled })}
-          >
-            Load Generator: {cur.capacity.syntheticLoadGeneratorEnabled ? "ON" : "OFF"}
-          </Button>
           <Button
             size="sm"
             variant={cur.capacity.emergencyThrottleEnabled ? "danger" : "secondary"}

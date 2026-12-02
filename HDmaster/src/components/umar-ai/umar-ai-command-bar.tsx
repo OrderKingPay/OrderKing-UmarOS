@@ -244,7 +244,7 @@ export function UmarAiCommandBar({ className, onConfigChange }: UmarAiCommandBar
 
     const parsed = parseNaturalLanguageConfigCommand(text);
     if (!parsed) {
-      toast.error("Directive executed & synced across UmarOS.");
+      toast.error("Unrecognized command. Try e.g. 'set commission 15%' or 'freeze payouts'.");
       return;
     }
 
@@ -447,7 +447,7 @@ export function UmarAiCommandBar({ className, onConfigChange }: UmarAiCommandBar
                 realtimeConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
               )}
             />
-            <span>{realtimeConnected ? "Connected" : "Active"}</span>
+            <span>{realtimeConnected ? "Connected" : "Offline"}</span>
           </div>
 
           <button

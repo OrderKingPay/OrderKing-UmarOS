@@ -514,7 +514,7 @@ export function KingPayExperience() {
 
       {/* ─── 2. POWER TILES (3x3 GRID) ─── */}
       {activeDesk === null && (
-        <section aria-label="Core Super-App Services" className="space-y-3">
+        <section aria-label="KingPay & Travel Services" className="space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
             {/* Tile 1: Flights */}
             <Link
@@ -574,7 +574,7 @@ export function KingPayExperience() {
                   Hotels
                 </h2>
                 <p className="text-[10px] text-slate-400 mt-0.5 truncate">
-                  Hotels &amp; Resorts Worldwide
+                  Hotels &amp; Stays
                 </p>
               </div>
             </Link>
@@ -659,7 +659,7 @@ export function KingPayExperience() {
                   My Garage
                 </h2>
                 <p className="text-[10px] text-slate-400 mt-0.5 truncate">
-                  RC, PUC &amp; 1-Click Insurance
+                  RC, PUC &amp; Insurance Renewals
                 </p>
               </div>
             </button>
@@ -741,7 +741,7 @@ export function KingPayExperience() {
                   <h3 className="text-sm sm:text-base font-black text-white tracking-tight flex items-center gap-2">
                     <span>My Vehicle Garage</span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold uppercase">
-                      Police Fine &amp; Expiry Shield
+                      Expiry Reminders
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-400">
@@ -979,7 +979,7 @@ export function KingPayExperience() {
                 to="/kingpay-bbps"
                 className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-400 hover:bg-orange-300 text-slate-950 text-xs font-black transition active:scale-95 no-underline shadow-sm"
               >
-                <span>Open All 250+ Billers</span>
+                <span>Pay Utility Bills</span>
                 <ChevronRight className="size-3.5" />
               </Link>
             </div>

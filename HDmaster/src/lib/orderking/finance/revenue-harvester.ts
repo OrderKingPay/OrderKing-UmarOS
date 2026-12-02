@@ -99,7 +99,7 @@ export const CORPORATE_CATERING_PIPELINE: CorporateCateringContract[] = [
     monthlyPlatformProfitPaise: 3600000, // ₹36,000.00/mo pure profit
     invoicingTerms: "Monthly consolidated GST invoice, 15-day payment cycle via PFMS/RTGS",
     menuHighlights: [
-      "Royal Dum Chicken / Mutton Biryani with Burani Raita & Gulab Jamun",
+      "Dum Chicken / Mutton Biryani with Burani Raita & Gulab Jamun",
       "Assamese Fish Curry (Rohu/Katla) with Steamed Joha Rice, Dal & Aloo Pitika",
       "Paneer Lababdar & Butter Naan Executive Lunch Bowls",
     ],
@@ -107,23 +107,23 @@ export const CORPORATE_CATERING_PIPELINE: CorporateCateringContract[] = [
 The Chairman, Commercial Canteen & Catering Committee,
 National Institute of Technology (NIT) Silchar, Assam - 788010.
 
-Subject: Commercial RFP Proposal for Official Campus, Seminar & Hostel Catering by OrderKing Technologies
+Subject: Commercial RFP Proposal for Official Campus, Seminar & Hostel Catering by Orderkingpay
 
 Respected Sir/Madam,
 
-OrderKing Technologies Private Limited (DPIIT Recognized & Assam Startup MAS Partner) formally submits our commercial bulk catering proposal for NIT Silchar faculty events, administrative workshops, and student mega-hostel food festivals.
+Orderkingpay formally submits our commercial bulk catering proposal for NIT Silchar faculty events, administrative workshops, and student hostel catering.
 
 Key Operational Standards:
-1. 100% FSSAI certified kitchen partners with daily hygiene audit trails.
-2. Direct cloud-kitchen temperature-controlled thermal delivery within 20 minutes of preparation.
-3. Zero food inflation pricing: Flat ₹200/plate for Royal Executive Platters with zero hidden surcharges.
-4. Compliant with GFR 2017 procurement guidelines, GeM portal parity, and direct GST billing.
+1. FSSAI certified kitchen partners with hygiene audit logs.
+2. Insulated thermal delivery from local partner kitchens.
+3. Transparent menu pricing: ₹200/plate for Bulk Executive Platters per proposal schedule.
+4. Compliant with GFR 2017 procurement guidelines and GSTIN 18AFXPH9838M1Z9 billing.
 
 We look forward to signing the formal enterprise catering agreement.
 
 Warm regards,
 Authorized Representative
-Executive Directorate, OrderKing Technologies Pvt Ltd`,
+Orderkingpay (Assam - 788710)`,
   },
   {
     id: "corp_assam_university",
@@ -291,9 +291,9 @@ export function generateMeityUpiClaimSchedule(input: {
     <BatchId>${batchId}</BatchId>
     <ReportingPeriod>${input.quarter}</ReportingPeriod>
     <SubmissionTimestamp>${new Date().toISOString()}</SubmissionTimestamp>
-    <AcquiringEntity>OrderKing Technologies Private Limited</AcquiringEntity>
-    <DpiitRecognitionNumber>DPIIT-ASSAM-2026-OK99</DpiitRecognitionNumber>
-    <Gstin>18AABCO1234F1Z5</Gstin>
+    <AcquiringEntity>Orderkingpay</AcquiringEntity>
+    <DpiitRecognitionNumber></DpiitRecognitionNumber>
+    <Gstin>18AFXPH9838M1Z9</Gstin>
   </Header>
   <Summary>
     <TotalEligibleUpiTransactions>${input.upiTransactionsCount}</TotalEligibleUpiTransactions>
@@ -303,10 +303,10 @@ export function generateMeityUpiClaimSchedule(input: {
     <TotalClaimAmountInr>${(totalClaimAmountPaise / 100).toFixed(2)}</TotalClaimAmountInr>
   </Summary>
   <SettlementDestination>
-    <BeneficiaryName>OrderKing Technologies Private Limited</BeneficiaryName>
+    <BeneficiaryName>Orderkingpay</BeneficiaryName>
     <AccountType>Current Account</AccountType>
-    <NodalBankIfsc>SBIN0000108</NodalBankIfsc>
-    <Branch>Karimganj Main Branch, Assam</Branch>
+    <NodalBankIfsc>CONFIGURE_IN_SETTINGS</NodalBankIfsc>
+    <Branch>Assam - 788710</Branch>
   </SettlementDestination>
 </MeityUpiReimbursementClaim>`;
 
@@ -318,7 +318,7 @@ export function generateMeityUpiClaimSchedule(input: {
     totalEligibleGmvPaise: input.totalEligibleVolumePaise,
     reimbursementRateBps,
     totalClaimAmountPaise,
-    nodalBankEscrowIfsc: "SBIN0000108",
+    nodalBankEscrowIfsc: "CONFIGURE_IN_SETTINGS",
     claimSubmissionXmlPayload,
   };
 }

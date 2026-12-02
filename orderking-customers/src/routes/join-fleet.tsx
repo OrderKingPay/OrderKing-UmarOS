@@ -34,13 +34,45 @@ export const submitRiderApplicationFn = createServerFn({ method: "POST" })
     emergencyContactPhone: string;
   }) => d)
   .handler(async ({ data }) => {
-    const applicationId = `RIDER-${crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    const cleanPhone = data.phoneNumber.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, "").slice(0, 10);
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      throw new Error("Please enter a valid 10-digit Indian mobile number.");
+    }
     const sql = await getSql();
-    await sql`
-      INSERT INTO users (id, name, phone, role, created_at, updated_at)
-      VALUES (${applicationId}, ${data.fullName}, ${data.phoneNumber}, 'RIDER_APPLICANT', NOW(), NOW())
-      ON CONFLICT (phone) DO UPDATE SET updated_at = NOW()
+    const existing = await sql<{ id: string }>`
+      SELECT id FROM riders WHERE phone = ${cleanPhone} LIMIT 1
     `;
+    const applicationId = existing[0]?.id || `RIDER-${crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    const citySlug = data.city.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const notes = `Applied via Web | City: ${data.city} | Vehicle: ${data.vehicleType}`;
+
+    if (existing[0]?.id) {
+      await sql`
+        UPDATE riders SET
+          full_name = ${data.fullName.trim()},
+          vehicle_type = ${data.vehicleType},
+          licence_number = COALESCE(NULLIF(${data.idNumber.trim()}, ''), licence_number),
+          payout_upi = COALESCE(NULLIF(${data.upiId.trim()}, ''), payout_upi),
+          emergency_name = COALESCE(NULLIF(${data.emergencyContactName.trim()}, ''), emergency_name),
+          emergency_phone = COALESCE(NULLIF(${data.emergencyContactPhone.trim()}, ''), emergency_phone),
+          availability_notes = ${notes},
+          updated_at = NOW()
+        WHERE id = ${applicationId}
+      `;
+    } else {
+      await sql`
+        INSERT INTO riders (
+          id, full_name, phone, city_id, vehicle_type, licence_number,
+          payout_upi, emergency_name, emergency_phone, availability_notes,
+          status, kyc_status, data_mode, created_at, updated_at
+        ) VALUES (
+          ${applicationId}, ${data.fullName.trim()}, ${cleanPhone}, ${citySlug}, ${data.vehicleType},
+          ${data.idNumber.trim() || null}, ${data.upiId.trim() || null},
+          ${data.emergencyContactName.trim() || null}, ${data.emergencyContactPhone.trim() || null},
+          ${notes}, 'APPLIED', 'PENDING', 'LIVE', NOW(), NOW()
+        )
+      `;
+    }
     return { success: true, applicationId };
   });
 
@@ -361,7 +393,7 @@ export function JoinFleetPage() {
                   </button>
 
                   <p className="text-[11px] text-zinc-500 text-center">
-                    By submitting, your application is directly stored in the official OrderKing ATS table with RLS protection.
+                    Your application is saved directly for review by our fleet onboarding team.
                   </p>
                 </form>
               )}
@@ -372,24 +404,24 @@ export function JoinFleetPage() {
               <div className="rounded-3xl border border-zinc-800 bg-zinc-900/50 p-6 space-y-4">
                 <h3 className="text-sm font-black text-white flex items-center gap-2">
                   <Award className="size-4 text-orange-400" />
-                  Rider Partner Advantages
+                  Delivery Partner Details
                 </h3>
                 <ul className="space-y-3 text-xs text-zinc-300">
                   <li className="flex items-start gap-2.5">
                     <CheckCircle className="size-4 shrink-0 text-emerald-400 mt-0.5" />
-                    <span><strong>Daily &amp; Weekly Payouts:</strong> Direct UPI or bank transfer with itemized payout statements.</span>
+                    <span><strong>Scheduled &amp; Early Payouts:</strong> Direct UPI or bank transfer with itemized trip statements.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle className="size-4 shrink-0 text-emerald-400 mt-0.5" />
-                    <span><strong>EV Surge &amp; Distance Bonuses:</strong> Special green subsidies for EV scooter operators and peak rain surges.</span>
+                    <span><strong>Distance &amp; Wait Pay:</strong> Base trip pay plus per-km distance pay and 100% customer tips.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle className="size-4 shrink-0 text-emerald-400 mt-0.5" />
-                    <span><strong>Social Security Compliance:</strong> Group insurance policy covering medical emergencies and road accidents.</span>
+                    <span><strong>Statutory Onboarding:</strong> Registered under the Code on Social Security, 2020 upon KYC activation.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle className="size-4 shrink-0 text-emerald-400 mt-0.5" />
-                    <span><strong>Provided Thermal Gear (Deposit ₹0 Waived):</strong> High-grade insulated food bag, helmet badge, and reflective safety vest.</span>
+                    <span><strong>Delivery Gear:</strong> Insulated delivery bag and safety kit issued at hub onboarding.</span>
                   </li>
                 </ul>
               </div>
@@ -397,19 +429,19 @@ export function JoinFleetPage() {
               <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-3">
                 <div className="flex items-center gap-2 text-sky-400">
                   <Smartphone className="size-5" />
-                  <h4 className="text-xs font-black uppercase tracking-wider text-white">OrderKing Rider Companion App</h4>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-white">OrderKing Rider Portal</h4>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Already registered? Open the dedicated OrderKing Rider Driver App to accept live delivery dispatches and view live heatmaps.
+                  Already registered? Open the OrderKing Rider Portal to go online and accept deliveries.
                 </p>
                 <div className="pt-2">
                   <a
-                    href="https://orderking-riders.pages.dev"
+                    href="https://rider.orderkingpay.com"
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-400 hover:text-emerald-300 transition"
                   >
-                    Open Rider Partner App Console <ExternalLink className="size-3.5" />
+                    Open Rider Partner Portal <ExternalLink className="size-3.5" />
                   </a>
                 </div>
               </div>

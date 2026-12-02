@@ -719,12 +719,12 @@ export class McpServerRuntime {
         try {
           const { getSql } = await import("../../db.ts");
           const sql = await getSql();
-          const batches = await sql.query<{ utr: string | null; status: string }>(
-            `SELECT utr, status FROM payout_batches WHERE merchant_id = $1 AND status = 'SETTLED' ORDER BY created_at DESC LIMIT 1`,
+          const batches = await sql.query<{ id: string; status: string }>(
+            `SELECT id, status FROM settlement_batches WHERE party_id = $1 AND status IN ('SETTLED', 'APPROVED') ORDER BY created_at DESC LIMIT 1`,
             [args.merchantId]
           );
-          if (batches[0]?.utr) {
-            existingUtr = batches[0].utr;
+          if (batches[0]?.id) {
+            existingUtr = batches[0].id;
             existingStatus = "VERIFIED";
           }
         } catch {

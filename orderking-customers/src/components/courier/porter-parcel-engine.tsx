@@ -288,12 +288,17 @@ export function PorterParcelEngine({
                   isNight,
                   paymentMethod: "RAZORPAY_ONLINE",
                   idempotencyKey,
-                  razorpayPayment: {
-                    razorpayOrderId: response.razorpay_order_id || rzpPrepared.orderId,
-                    razorpayPaymentId: response.razorpay_payment_id || `pay_${Date.now()}`,
-                    razorpaySignature: response.razorpay_signature || "sig_verified",
-                    amountPaise: rzpPrepared.amountPaise,
-                  },
+                  razorpayPayment: (() => {
+                    if (!response.razorpay_payment_id || !response.razorpay_signature) {
+                      throw new Error("Razorpay checkout did not return payment verification details.");
+                    }
+                    return {
+                      razorpayOrderId: response.razorpay_order_id || rzpPrepared.orderId,
+                      razorpayPaymentId: response.razorpay_payment_id,
+                      razorpaySignature: response.razorpay_signature,
+                      amountPaise: rzpPrepared.amountPaise,
+                    };
+                  })(),
                 },
               });
 

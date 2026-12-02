@@ -800,8 +800,8 @@ export const confirmRiderHandover = createServerFn({ method: "POST" })
       if (!order) throw new Error("Order not found or unauthorized");
       const numericDigits = (order.order_number || order.id).replace(/\D/g, "");
       const expectedOtp = numericDigits.length >= 4 ? numericDigits.slice(-4) : numericDigits.padStart(4, "0");
-      if (!data.barcodeScanned && data.otp !== expectedOtp) {
-        throw new Error(`Invalid rider handover OTP (expected ${expectedOtp})`);
+      if (data.otp !== expectedOtp) {
+        throw new Error("Invalid rider handover OTP. Ask the delivery partner for the 4-digit pickup code.");
       }
       await sql`
         UPDATE orders
@@ -810,7 +810,7 @@ export const confirmRiderHandover = createServerFn({ method: "POST" })
             updated_at = now()
         WHERE id = ${order.id} AND restaurant_id = ${ctx.restaurantId}
       `;
-      const method = data.barcodeScanned ? "Barcode Scan" : `OTP ${expectedOtp}`;
+      const method = `OTP Verified`;
       const checks = [
         data.tamperTapeChecked ? "Tamper seal verified" : null,
         data.billAttachedChecked ? "Bill attached" : null,

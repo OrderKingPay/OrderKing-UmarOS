@@ -22,7 +22,7 @@ export const Route = createFileRoute("/api/admin/test-connection")({
 
           const sql = await getSql();
           const roleRows = await sql<{ role: string }>`
-            SELECT role FROM users WHERE id = ${sessionUser.id} LIMIT 1
+            SELECT role_key AS role FROM employees WHERE user_id = ${sessionUser.id} AND status = 'ACTIVE' LIMIT 1
           `;
           const role = String(roleRows[0]?.role ?? "").toUpperCase();
           if (!ADMIN_ROLES.has(role)) {

@@ -215,8 +215,8 @@ export async function listOutletCommissions(ctx: AccessContext): Promise<OutletC
       prepMinutes: n(r.prep_minutes) || 20,
       commissionBps: bps,
       commissionPct: bps / 100,
-      weeklyGmvPaise: weeklyGmv > 0 ? weeklyGmv : 8500000, // ₹85,000 fallback for rich preview
-      weeklyCommissionPaise: weeklyComm > 0 ? weeklyComm : Math.round((8500000 * bps) / 10000),
+      weeklyGmvPaise: weeklyGmv,
+      weeklyCommissionPaise: weeklyComm,
     };
   });
 }

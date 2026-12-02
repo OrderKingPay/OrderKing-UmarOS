@@ -339,7 +339,7 @@ National Emergency: 112 (Police/SOS) | 108 (Ambulance)`;
   );
 }
 
-type CategoryFilter = "ALL" | "INSURANCE" | "FEMALE_WELFARE" | "CASHOUT" | "REST_POINTS";
+type CategoryFilter = "ALL" | "INSURANCE" | "FEMALE_WELFARE" | "CASHOUT";
 
 export function RiderBenefitsHub({
   lifetimeDeliveries = 0,
@@ -398,7 +398,7 @@ export function RiderBenefitsHub({
               </span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Statutory Code on Social Security 2020 cover, payout schedule, and Assam partner hubs.
+              Statutory Code on Social Security 2020 cover and payout schedule.
             </p>
           </div>
 
@@ -421,7 +421,6 @@ export function RiderBenefitsHub({
             { id: "INSURANCE", label: "Insurance & Welfare" },
             { id: "FEMALE_WELFARE", label: "Period Leave" },
             { id: "CASHOUT", label: "Payout Rules" },
-            { id: "REST_POINTS", label: "Assam Hubs" },
           ].map((cat) => (
             <button
               key={cat.id}
@@ -623,42 +622,6 @@ export function RiderBenefitsHub({
             </div>
           </div>
         </Card>
-      )}
-
-      {/* 3. ASSAM REST POINTS & PARTNER HUBS */}
-      {(filter === "ALL" || filter === "REST_POINTS") && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-              <Coffee className="size-4 text-orange-600" />
-              <span>OrderKing Assam Partner Hubs &amp; Rest Points</span>
-            </h3>
-            <Badge tone="online" className="text-[10.5px]">Assam Operations</Badge>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {RIDER_AFFILIATE_PARTNERS.restPoints.map((hub) => (
-              <Card key={hub.name} className="border-border/70 p-4 space-y-2.5">
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs text-primary font-semibold">
-                    <MapPin className="size-3.5" />
-                    <span>{hub.city}</span>
-                  </div>
-                  <h4 className="font-bold text-sm text-foreground mt-0.5">{hub.name}</h4>
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  {hub.amenities.map((amenity) => (
-                    <div key={amenity} className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
-                      <span>{amenity}</span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
       )}
 
       <TpaHealthCardModal

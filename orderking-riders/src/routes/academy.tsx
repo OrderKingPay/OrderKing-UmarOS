@@ -117,7 +117,7 @@ function RiderAcademyPage() {
     } catch {
       // Fallback
     }
-    return { "food-hygiene": true };
+    return {};
   });
   const [activeModule, setActiveModule] = useState<string>("food-hygiene");
 

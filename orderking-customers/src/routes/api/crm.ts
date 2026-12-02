@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/crm")({
           }
 
           if (action === "log_communication") {
-            const roleRows = await sql<{ role?: string }>`SELECT role FROM users WHERE id = ${user.id} LIMIT 1`;
+            const roleRows = await sql<{ role?: string }>`SELECT role_key AS role FROM employees WHERE user_id = ${user.id} AND status = 'ACTIVE' LIMIT 1`;
             const role = String(roleRows[0]?.role || "").toUpperCase();
             if (!["SUPER_ADMIN", "FOUNDER", "ADMIN"].includes(role)) {
               return new Response(JSON.stringify({ error: "Forbidden" }), {
