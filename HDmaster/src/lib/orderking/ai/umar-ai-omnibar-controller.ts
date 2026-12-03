@@ -27,8 +27,8 @@ export interface FounderActor {
 
 export const DEFAULT_FOUNDER_ACTOR: FounderActor = {
   userId: "founder_umar_01",
-  role: "SUPREME_FOUNDER",
-  name: "Founder Umar",
+  role: "FOUNDER",
+  name: "Founder",
 };
 
 export type OmnibarStatus =

@@ -124,7 +124,8 @@ export interface IndianLanguageSpec {
 export const INDIAN_10_LANGUAGES: IndianLanguageSpec[] = [
   { code: "en", name: "English", nativeName: "English (India)", region: "Pan-India Official" },
   { code: "hi", name: "Hindi", nativeName: "हिन्दी", region: "North & Central India" },
-  { code: "bn", name: "Bengali", nativeName: "বাংলা", region: "West Bengal & Tripura" },
+  { code: "as", name: "Assamese", nativeName: "অসমীয়া", region: "Assam & Northeast India" },
+  { code: "bn", name: "Bengali", nativeName: "বাংলা", region: "West Bengal, Assam & Tripura" },
   { code: "gu", name: "Gujarati", nativeName: "ગુજરાતી", region: "Gujarat, Daman & Diu" },
   { code: "kn", name: "Kannada", nativeName: "ಕನ್ನಡ", region: "Karnataka" },
   { code: "ml", name: "Malayalam", nativeName: "മലയാളം", region: "Kerala & Lakshadweep" },
@@ -134,9 +135,23 @@ export const INDIAN_10_LANGUAGES: IndianLanguageSpec[] = [
   { code: "te", name: "Telugu", nativeName: "తెలుగు", region: "Andhra Pradesh & Telangana" },
 ];
 
-export const INDIAN_23_LANGUAGES = INDIAN_10_LANGUAGES;
+export const INDIAN_23_LANGUAGES: IndianLanguageSpec[] = [
+  ...INDIAN_10_LANGUAGES,
+  { code: "brx", name: "Bodo", nativeName: "बड़ो", region: "Assam (Bodoland)" },
+  { code: "doi", name: "Dogri", nativeName: "डोगरी", region: "Jammu & Kashmir" },
+  { code: "ks", name: "Kashmiri", nativeName: "कॉशुर", region: "Jammu & Kashmir" },
+  { code: "kok", name: "Konkani", nativeName: "कोंकणी", region: "Goa" },
+  { code: "mai", name: "Maithili", nativeName: "मैथिली", region: "Bihar & Jharkhand" },
+  { code: "mni", name: "Manipuri (Meitei)", nativeName: "মৈতৈলোন্", region: "Manipur" },
+  { code: "ne", name: "Nepali", nativeName: "नेपाली", region: "Sikkim & Darjeeling" },
+  { code: "or", name: "Odia", nativeName: "ଓଡ଼ିଆ", region: "Odisha" },
+  { code: "sa", name: "Sanskrit", nativeName: "संस्कृतम्", region: "Pan-India Classical" },
+  { code: "sat", name: "Santali", nativeName: "ᱥᱟᱱᱛᱟᱲᱤ", region: "Jharkhand, Odisha & Bengal" },
+  { code: "sd", name: "Sindhi", nativeName: "सिन्धी", region: "Pan-India" },
+  { code: "ur", name: "Urdu", nativeName: "اردو", region: "Pan-India" },
+];
 
-const ROYAL_THEME_PRESETS = [
+const THEME_PRESETS = [
   {
     id: "emerald_gold",
     name: "OrderKing Emerald & Gold",
@@ -144,16 +159,16 @@ const ROYAL_THEME_PRESETS = [
     accentColor: "#D97706",
     surfaceColor: "#071712",
     themeMode: "dark" as const,
-    desc: "Signature heritage green with warm gold accents",
+    desc: "Green primary palette with amber highlights",
   },
   {
     id: "crimson_slate",
-    name: "Tier-1 Crimson & Slate",
+    name: "Crimson & Slate",
     primaryColor: "#E23744",
     accentColor: "#F59E0B",
     surfaceColor: "#0F172A",
     themeMode: "light" as const,
-    desc: "High-conversion appetite crimson paired with crisp executive slate",
+    desc: "Crimson primary color paired with dark slate",
   },
   {
     id: "midnight_dark",
@@ -1037,7 +1052,7 @@ function SettingsPage() {
                 to="/"
                 className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-slate-500 hover:text-emerald-700 transition-colors"
               >
-                <ArrowLeft className="h-3.5 w-3.5" /> Back to Founder Command Deck
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to Command Dashboard
               </Link>
             </div>
             <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 flex items-center gap-3">
@@ -1108,21 +1123,20 @@ function SettingsPage() {
               </div>
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-300 block">
-                  Autonomous Founder Co-Pilot
+                  Umar AI Settings Bar
                 </span>
                 <h2 className="text-base font-bold">
-                  UMAR AI Direct Customization Bar (Natural Language to Live Database Mutation)
+                  Natural-Language Settings Control
                 </h2>
               </div>
             </div>
             <span className="text-[11px] font-mono bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 px-2.5 py-1 rounded-full">
-              Bi-Directional Sync Active
+              PostgreSQL Sync Active
             </span>
           </div>
 
           <p className="text-xs text-slate-300">
-            Type any setting change in plain English or click a 1-tap preset below. UMAR AI parses your command and updates both the UI controls and{" "}
-            <code className="text-emerald-300">/api/v1/admin/settings</code> immediately.
+            Enter a setting change or select a preset to update controls and <code className="text-emerald-300">/api/v1/admin/settings</code>.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-2">
@@ -1346,12 +1360,12 @@ function SettingsPage() {
 
           {expandedCats.cat1 && (
             <div className="p-6 space-y-6">
-              {/* Sub-Category 1A: Color Palette Studio & Royal Presets */}
+              {/* Sub-Category 1A: Color Palette & Theme Presets */}
               <div className="rounded-xl border border-slate-200 p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">
-                      Sub-Category 1A · Color Palette Studio &amp; 1-Click Royal Theme Presets
+                      Sub-Category 1A · Color Palette &amp; Theme Presets
                     </h3>
                     <p className="text-xs text-slate-500">
                       Customize primary brand hex, accent gold hex, and surface background color across Customer, Restaurant, and Rider apps.
@@ -1376,9 +1390,9 @@ function SettingsPage() {
                   </div>
                 </div>
 
-                {/* 4 Royal Theme Presets */}
+                {/* Theme Presets */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {ROYAL_THEME_PRESETS.map((preset) => {
+                  {THEME_PRESETS.map((preset) => {
                     const isSelected =
                       brandState.primaryColor.toUpperCase() === preset.primaryColor.toUpperCase();
                     return (
@@ -1603,14 +1617,14 @@ function SettingsPage() {
                   <div>
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold uppercase tracking-wider mb-1">
                       <Sparkles className="w-3 h-3 text-emerald-600" />
-                      UmarOS Autonomous Operational Architecture
+                      UmarOS Operations Controls
                     </div>
                     <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                       <Settings2 className="h-5 w-5 text-emerald-600" />
-                      Sub-Category 2-Core · Commercial Dials &amp; Control Center
+                      Commission, Dispatch &amp; Hardware Controls
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Unified controls for commission &amp; payout tiers, 1–15 km dispatch boundaries, rush-hour surge pricing, IoT soundbox voice announcements, thermal KOT printing, and smart zero-delivery fallbacks.
+                      Commission tiers, dispatch radius, surge caps, soundbox alerts, and KOT printers.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1631,7 +1645,7 @@ function SettingsPage() {
                       1. Platform Commission &amp; Payout Tiers
                     </label>
                     <span className="text-[11px] font-mono text-slate-500">
-                      Tier-1 Parity · 4 Clear Economic Tiers
+                      4 Commission Tiers
                     </span>
                   </div>
 
@@ -1928,7 +1942,7 @@ function SettingsPage() {
                         3. Rush-Hour &amp; Weather Surge Pricing Engine (1.0x – 2.5x)
                       </h4>
                       <p className="text-xs text-slate-500">
-                        Autonomous demand-supply equilibrium curve with 100% fair pass-through to delivery partners.
+                        Surge multiplier cap with rider pass-through.
                       </p>
                     </div>
                     <span className="text-xs font-extrabold font-mono text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full border border-orange-200">
@@ -2470,7 +2484,7 @@ function SettingsPage() {
                     </p>
                   </div>
                   <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 font-mono">
-                    Tier-1 Exact Parity
+                    Policy Standard
                   </span>
                 </div>
 
@@ -2687,7 +2701,7 @@ function SettingsPage() {
                   <div>
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold uppercase tracking-wider mb-1">
                       <Sparkles className="w-3 h-3 text-emerald-600" />
-                      Astra 6 Ground Execution Playbook
+                      Ground Execution Playbook
                     </div>
                     <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                       <Rocket className="h-5 w-5 text-emerald-600" />
@@ -3103,8 +3117,8 @@ function SettingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <ToggleRow
-                    title="Zero-Harassment Autonomous Guard"
-                    description="Block repetitive robo-calls and punitive rating deductions; use respectful human-mentor prompts."
+                    title="Non-Harassment Dispatch Guard"
+                    description="Suppress automated call loops and late penalties during disruptions."
                     isOn={notifState.zeroHarassmentGuard}
                     onToggle={() =>
                       setNotifState((p) => ({
@@ -3363,7 +3377,7 @@ function SettingsPage() {
                 )}
                 {activeSubsystemTab === "cms" && (
                   <div className="pt-4 border-t border-slate-200">
-                    <UmarOsVisualCustomizationStudio />
+                    <CustomerAppUiSettings section="banners" />
                   </div>
                 )}
                 {activeSubsystemTab === "connectors" && (

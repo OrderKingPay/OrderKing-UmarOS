@@ -1883,7 +1883,7 @@ function TravelPartnerGovernanceSection() {
                 Save Marker
               </Button>
             </div>
-            <p className="text-[10px] text-muted">Applied to all Aviasales and Travelpayouts deep-links across Customer SuperApp.</p>
+            <p className="text-[10px] text-muted">Applied to all Aviasales and Travelpayouts deep-links across the Customer App.</p>
           </div>
 
           {/* Duffel International GDS Toggle */}

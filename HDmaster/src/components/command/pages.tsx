@@ -1913,9 +1913,45 @@ function CmsPage() {
       </div>
 
       {activeTab === "ecosystem" && (
-        <Suspense fallback={<div className="p-8 text-center text-xs text-muted">Loading Plugin Switchboard...</div>}>
-          <PluginConnectors />
-        </Suspense>
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            Publish surface copy and announcements across customer, partner, and rider apps (`cms_slots` table in PostgreSQL).
+          </p>
+          <div className="rounded-xl border border-border bg-elevated p-4 grid gap-3 sm:grid-cols-4 items-end">
+            <Field label="Target App Surface">
+              <select
+                value={surface}
+                onChange={(e) => setSurface(e.target.value)}
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+              >
+                <option value="customer">Customer App</option>
+                <option value="partner">Partner App</option>
+                <option value="rider">Rider App</option>
+              </select>
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Banner / Announcement Headline">
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Enter live storefront headline..."
+                />
+              </Field>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                disabled={!title.trim() || save.isPending}
+                onClick={() => save.mutate()}
+              >
+                {save.isPending ? "Publishing..." : "Publish Slot"}
+              </Button>
+            </div>
+          </div>
+          <p className="text-xs text-muted">
+            Active CMS slots configured: {rows.length} (switch to the Surface Banners tab to inspect rows).
+          </p>
+        </div>
       )}
 
       {activeTab === "connectors" && (
@@ -2459,7 +2495,7 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
             className="text-left rounded-[14px] border border-orange-500/30 bg-orange-500/10 hover:bg-orange-500/15 p-3 transition-all"
             onClick={() => {
               const prompt =
-                "Check live kitchen/rider SLA status, active restaurants online, available fleet riders, delayed orders, and sub-8-minute dispatch SLA telemetry.";
+                "Check live kitchen/rider SLA status, active restaurants online, available fleet riders, delayed orders, and dispatch telemetry.";
               setQ(prompt);
               setSpecialistId("dispatch");
               setSelectedDepartmentId("dept_10_rider_logistics");
@@ -3496,7 +3532,7 @@ function GoLivePage() {
         <div>
           <h1 className="font-display text-3xl">Go-Live & Production Switchboard</h1>
           <p className="text-sm text-muted">
-            100% Granular, 1-by-1 production controls, live API test runners, compliance vault & capacity switchboard.
+            Production configuration, diagnostics, compliance ledger, and capacity controls.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -4039,7 +4075,7 @@ function GoLivePage() {
               onChange={(e) => updateCapacity({ mode: e.target.value as any })}
             >
               <option value="PILOT_DISTRICT">Pilot District Mode (Recommended for Launch)</option>
-              <option value="PAN_INDIA_SYNTHETIC">Pan-India Staged Rollout</option>
+              <option value="PAN_INDIA_STAGED">Pan-India Staged Rollout</option>
               <option value="PAN_INDIA_PRODUCTION">Pan-India Live Production</option>
             </select>
           </Field>
@@ -4434,9 +4470,9 @@ export function ApprovalsPage() {
       {activeTab === "workforce" && (
         <div className="space-y-6">
           <div className="rounded-[24px] border border-border bg-surface p-6">
-            <h2 className="font-display text-xl font-medium mb-1">Active AI Workforce Deployment</h2>
+            <h2 className="font-display text-xl font-medium mb-1">Active Platform Engines</h2>
             <p className="text-sm text-muted mb-6">
-              Autonomous operations engine running scheduled automated tasks.
+              Deterministic SQL and rule modules gating finance, dispatch, risk, and partner ops.
             </p>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -4447,8 +4483,8 @@ export function ApprovalsPage() {
                       <DollarSign className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-base">Autonomous Finance Manager</h3>
-                      <p className="text-xs text-muted">Role: Financial Auditor & Settlement Reconciler</p>
+                      <h3 className="font-semibold text-base">Finance &amp; Settlement Engine</h3>
+                      <p className="text-xs text-muted">Ledger Reconciliation &amp; Tax Splits</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="text-emerald-500 border-emerald-500/30">
@@ -4456,11 +4492,11 @@ export function ApprovalsPage() {
                   </Badge>
                 </div>
                 <p className="text-xs text-muted leading-relaxed">
-                  Performs deterministic order aggregation, gross margin calculation, commission deduplication, and settlement discrepancy checks. High-impact payouts route directly to your approval queue.
+                  Computes order totals, commission deductions, and discrepancy checks; routes settlements above threshold to approval queue.
                 </p>
                 <div className="text-[11px] font-mono text-muted pt-2 border-t border-border/30 flex justify-between">
                   <span>Engine: Deterministic SQL</span>
-                  <span>Human Equivalent: 15 Analysts</span>
+                  <span>Gate: Approval Queue</span>
                 </div>
               </div>
 
@@ -4471,8 +4507,8 @@ export function ApprovalsPage() {
                       <TrendingUp className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-base">Restaurant Growth Manager</h3>
-                      <p className="text-xs text-muted">Role: Partner Scaling & Menu Optimizer</p>
+                      <h3 className="font-semibold text-base">Restaurant Growth Planner</h3>
+                      <p className="text-xs text-muted">Partner Conversion &amp; Menu Audit</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="text-blue-500 border-blue-500/30">
@@ -4480,11 +4516,11 @@ export function ApprovalsPage() {
                   </Badge>
                 </div>
                 <p className="text-xs text-muted leading-relaxed">
-                  Analyzes restaurant ratings, order volumes, cuisine popularity, and dynamic demand. Synthesizes quality improvement steps and first-time promo scaling plans.
+                  Reviews restaurant order volumes, cancellation rates, and stores growth plans in <code className="font-mono">restaurant_growth_plans</code>.
                 </p>
                 <div className="text-[11px] font-mono text-muted pt-2 border-t border-border/30 flex justify-between">
-                  <span>Engine: Growth Planner</span>
-                  <span>Human Equivalent: 40 Field Reps</span>
+                  <span>Engine: SQL Analytics</span>
+                  <span>Target: Partner Ops</span>
                 </div>
               </div>
 
@@ -4495,8 +4531,8 @@ export function ApprovalsPage() {
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-base">Risk & Fraud Controller</h3>
-                      <p className="text-xs text-muted">Role: Transaction Behavioral Analyst</p>
+                      <h3 className="font-semibold text-base">Risk &amp; Fraud Controller</h3>
+                      <p className="text-xs text-muted">Velocity &amp; Signature Checks</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="text-orange-500 border-orange-500/30">
@@ -4504,11 +4540,11 @@ export function ApprovalsPage() {
                   </Badge>
                 </div>
                 <p className="text-xs text-muted leading-relaxed">
-                  Monitors velocity limits, suspicious customer behavior, multi-account refund exploitation, and payment gateway anomalies with sub-millisecond response.
+                  Enforces OTP rate limits, HMAC refund claim signatures, GPS speed bounds, and COD hoarding rules.
                 </p>
                 <div className="text-[11px] font-mono text-muted pt-2 border-t border-border/30 flex justify-between">
-                  <span>Engine: Real-time Rule Check</span>
-                  <span>Human Equivalent: 20 Fraud Ops</span>
+                  <span>Engine: Rule Gate</span>
+                  <span>Mode: Fail-Closed</span>
                 </div>
               </div>
 
@@ -4519,8 +4555,8 @@ export function ApprovalsPage() {
                       <Bot className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-base">Intelligent Dispatch Coordinator</h3>
-                      <p className="text-xs text-muted">Role: Fleet Orchestration &amp; Dispatch Optimization</p>
+                      <h3 className="font-semibold text-base">Dispatch Coordinator</h3>
+                      <p className="text-xs text-muted">Haversine Rider Matching</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="text-purple-500 border-purple-500/30">
@@ -4528,11 +4564,11 @@ export function ApprovalsPage() {
                   </Badge>
                 </div>
                 <p className="text-xs text-muted leading-relaxed">
-                  Evaluates driver proximity, delivery time windows, traffic constraints, and order states to optimize multi-drop dispatch routes instantly.
+                  Matches unassigned orders to online verified riders using Haversine proximity, active batch caps, and shift zones.
                 </p>
                 <div className="text-[11px] font-mono text-muted pt-2 border-t border-border/30 flex justify-between">
                   <span>Engine: Spatial Dispatch</span>
-                  <span>Human Equivalent: 60 Dispatchers</span>
+                  <span>Policy: Curfew-Aware</span>
                 </div>
               </div>
             </div>

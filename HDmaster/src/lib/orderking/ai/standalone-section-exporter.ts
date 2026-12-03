@@ -100,7 +100,7 @@ export class StandaloneSectionExporter {
     },
     {
       id: "purifier",
-      title: "Sovereign Cache & Storage Purifier Cockpit",
+      title: "Cache & Storage Purifier",
       category: "System & Optimization",
       description: "Standalone storage purifier, duplicate remover, memory leak cleaner, and self-healing system optimizer.",
       icon: "Zap",

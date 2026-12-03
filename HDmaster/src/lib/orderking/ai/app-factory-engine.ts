@@ -1337,9 +1337,9 @@ export function Nav({ appName }: { appName: string }) {
 
 export function StatPanel() {
   const stats = [
-    { label: "Edge Response", value: "8.4ms", status: "Optimal" },
-    { label: "Active Connections", value: "1,248", status: "+14%" },
-    { label: "Dispatch Accuracy", value: "99.98%", status: "SLA OK" },
+    { label: "Edge Response", value: "—", status: "Connect Telemetry" },
+    { label: "Active Connections", value: "0", status: "Standby" },
+    { label: "Dispatch Status", value: "—", status: "Awaiting Live Orders" },
   ];
 
   return (

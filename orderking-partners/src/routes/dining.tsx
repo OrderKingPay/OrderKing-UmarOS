@@ -32,15 +32,8 @@ import { useCommissionTokens } from "@orderking/ui";
 
 export const Route = createFileRoute("/dining")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: DiningPage
@@ -474,7 +467,7 @@ function DiningPage() {
                     <ShieldCheck className="size-3.5 text-orange-400" /> Order King Table Reservation Management
                   </div>
                   <p className="text-gray-700 leading-relaxed">
-                    OrderKing enables online table reservations for your restaurant. Guests pay a standard platform fee for confirmed bookings and SMS updates. Any cover deposits are settled directly into your dining account.
+                    Deposits settle directly to your dining account.
                   </p>
                 </div>
               </div>

@@ -43,15 +43,8 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/assistant")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: AssistantPage
@@ -770,17 +763,6 @@ function AssistantPage() {
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Statutory Compliance & Daily Payout Overview */}
-            <div className="rounded-3xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-xs space-y-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-5 text-emerald-600" />
-                <span className="font-bold text-sm text-emerald-950">Statutory Tax &amp; Payout Guard</span>
-              </div>
-              <p className="text-xs text-emerald-800 leading-relaxed">
-                5% restaurant GST is collected and remitted by Orderkingpay under Section 9(5) CGST; net T+1 payouts settle after agreed platform commission (+18% GST), 1.84% payment gateway fee (+18% GST), 0.5% Sec 52 TCS, and 0.1% Sec 194-O TDS.
-              </p>
             </div>
           </div>
         </div>

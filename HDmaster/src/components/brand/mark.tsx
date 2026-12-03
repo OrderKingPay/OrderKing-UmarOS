@@ -22,7 +22,7 @@ export function OrderKingMark({ className }: { className?: string }) {
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
-      {/* Royal Shield / Squircle Base */}
+      {/* Squircle Base */}
       <rect width="32" height="32" rx="8" fill="url(#hd-ok-bg)" />
       <rect
         x="0.75"

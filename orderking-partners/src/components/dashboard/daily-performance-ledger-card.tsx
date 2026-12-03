@@ -56,34 +56,18 @@ export function DailyPerformanceLedgerCard({
 
   return (
     <Card className="relative overflow-hidden rounded-3xl border border-gray-200 bg-white p-6 shadow-xs font-sans space-y-5 text-gray-900">
-      {/* Header Badge & Title */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 font-mono">
-              Daily Performance &amp; Settlement Ledger
-            </span>
-          </div>
-          <h3 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
-            Today&apos;s Revenue &amp; Estimated Net Payout
+          <h3 className="text-lg font-black text-gray-900">
+            Today&apos;s Revenue &amp; Payout
           </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Itemized breakdown of gross sales, statutory deductions, and daily bank payout.
-          </p>
         </div>
 
         {/* T+1 Daily Payout Live Timer Pill */}
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2 font-mono text-xs flex items-center gap-2.5 text-emerald-800 shadow-xs">
-          <Clock className="size-4 text-emerald-600 animate-spin" />
-          <div>
-            <div className="text-[10px] uppercase font-bold text-emerald-700">
-              T+1 Payout Timer
-            </div>
-            <div className="text-xs font-black text-gray-900">
-              {dynamicCountdown.formatted}
-            </div>
-          </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 font-mono text-xs flex items-center gap-2 text-emerald-800">
+          <Clock className="size-3.5 text-emerald-600" />
+          <span className="font-bold">{dynamicCountdown.formatted}</span>
         </div>
       </div>
 

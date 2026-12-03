@@ -120,7 +120,7 @@ export function WorkMarketplaceControlCenter({ jobs, workers, onDispatch }: Work
 
                   {matches.length > 0 ? (
                     <div className="space-y-3">
-                      {sortedMatches.slice(0, 3).map((match, idx) => (
+                      {(expandedJobId === job.id ? sortedMatches : sortedMatches.slice(0, 3)).map((match, idx) => (
                         <div key={match.worker.id} className="flex items-center justify-between p-2 rounded-md bg-background border text-sm">
                           <div className="flex items-center gap-2">
                             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-[10px]">
@@ -147,9 +147,15 @@ export function WorkMarketplaceControlCenter({ jobs, workers, onDispatch }: Work
                       ))}
                       {matches.length > 3 && (
                         <div className="text-center pt-1">
-                          <span className="text-xs text-muted-foreground hover:text-primary cursor-pointer">
-                            + {matches.length - 3} more matches
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedJobId(expandedJobId === job.id ? null : job.id)}
+                            className="text-xs text-muted-foreground hover:text-primary cursor-pointer"
+                          >
+                            {expandedJobId === job.id
+                              ? "Show fewer matches"
+                              : `+ ${matches.length - 3} more matches`}
+                          </button>
                         </div>
                       )}
                     </div>

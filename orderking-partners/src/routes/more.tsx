@@ -22,15 +22,8 @@ import {
 
 export const Route = createFileRoute("/more")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: MorePage
@@ -38,49 +31,16 @@ export const Route = createFileRoute("/more")({
 
 const NAV_ITEM_METADATA: Record<
   string,
-  { title: string; subtitle: string; tag?: string; highlight?: boolean }
+  { title: string; subtitle?: string; tag?: string; highlight?: boolean }
 > = {
-  "/promotions": {
-    title: "Promotions & Offers",
-    subtitle: "Custom discounts, festive campaigns & promo codes",
-    tag: "Growth",
-  },
-  "/analytics": {
-    title: "Business Performance & Analytics",
-    subtitle: "Live order volume, sales breakdown & peak hours",
-    tag: "Insights",
-  },
-  "/reviews": {
-    title: "Customer Reviews & Ratings",
-    subtitle: "Guest feedback, 5-star ratings & direct replies",
-    tag: "Feedback",
-  },
-  "/hours": {
-    title: "Outlet Timings & Operational Shifts",
-    subtitle: "Opening hours, slot schedules & temporary closures",
-    tag: "Operations",
-  },
-  "/notifications": {
-    title: "Order Alerts & Notifications",
-    subtitle: "Real-time dispatch updates, notes & audio alerts",
-    tag: "Alerts",
-  },
-  "/onboarding": {
-    title: "Restaurant Profile & Documents",
-    subtitle: "FSSAI license, PAN details & bank settlement account",
-    tag: "Profile",
-  },
-  "/support": {
-    title: "Help Center & Support Desk",
-    subtitle: "Raise tickets for payouts, transit spills, menu updates & hardware",
-    tag: "Support",
-    highlight: true,
-  },
-  "/settings": {
-    title: "Outlet Settings & Hardware",
-    subtitle: "Printer integration, POS hardware & staff permissions",
-    tag: "Settings",
-  },
+  "/promotions": { title: "Offers & Discounts" },
+  "/analytics": { title: "Analytics & Reports" },
+  "/reviews": { title: "Reviews & Complaints" },
+  "/hours": { title: "Operating Hours" },
+  "/notifications": { title: "Alerts" },
+  "/onboarding": { title: "Restaurant Profile & KYC" },
+  "/support": { title: "Support", highlight: true },
+  "/settings": { title: "Settings & Printers" },
 };
 
 function MorePage() {
@@ -170,13 +130,10 @@ function MorePage() {
                 </div>
                 <div>
                   <div className="font-bold text-gray-900 flex items-center gap-2 text-sm">
-                    <span>{t("nav.dining") || "Dining & Table Reservations"}</span>
+                    <span>{t("nav.dining") || "Dining & Tables"}</span>
                     <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] font-bold text-emerald-700">
                       {dineInCommissionDisplay}
                     </span>
-                  </div>
-                  <div className="text-xs text-gray-500 mt-0.5">
-                    Live floor plans, table turns &amp; guest reservations
                   </div>
                 </div>
               </div>
@@ -220,19 +177,12 @@ function MorePage() {
           })}
         </div>
 
-        {/* 1-Tap Pan-India Regional Language Selector */}
+        {/* Language Selector */}
         <Card className="border-gray-200 bg-white p-4 space-y-2.5 shadow-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Globe className="size-4 text-[#E23744]" />
-              <div>
-                <h2 className="text-sm font-bold text-gray-900">
-                  Regional Languages
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Switch the partner portal language ({ALL_INDIAN_LANGUAGES.length} Indian Languages)
-                </p>
-              </div>
+              <h2 className="text-sm font-bold text-gray-900">Language</h2>
             </div>
             <span className="text-[10px] font-bold uppercase bg-gray-100 border border-gray-200 text-gray-700 px-2 py-0.5 rounded-full">
               {lang}
@@ -256,40 +206,20 @@ function MorePage() {
           </div>
         </Card>
 
-        {/* OrderKing Partner Support & Helpdesk */}
-        <Card className="border-gray-200 bg-white p-4 space-y-2.5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <HeartHandshake className="size-4 text-[#E23744]" />
-              <div>
-                <h2 className="text-sm font-bold text-gray-900">
-                  OrderKing Partner Support
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Dedicated merchant assistance for order issues, payouts and menu updates
-                </p>
-              </div>
-            </div>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">PARTNER DESK</span>
+        {/* Partner Support */}
+        <Card className="border-gray-200 bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
+          <div className="flex items-center gap-2">
+            <HeartHandshake className="size-4 text-[#E23744]" />
+            <span className="font-bold text-gray-900">Partner Support</span>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-gray-600 border-t border-gray-100">
-            <div className="flex items-center gap-2">
-              <Mail className="size-3.5 text-gray-400" />
-              <span>
-                Partner Desk:{" "}
-                <a
-                  href="mailto:care@orderkingpay.com"
-                  className="text-[#E23744] font-semibold hover:underline"
-                >
-                  care@orderkingpay.com
-                </a>
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-              <Sparkles className="size-3 text-orange-500" />
-              <span>OrderKing Partner Platform</span>
-            </div>
+          <div className="flex items-center gap-2">
+            <Mail className="size-3.5 text-gray-400" />
+            <a
+              href="mailto:care@orderkingpay.com"
+              className="text-[#E23744] font-semibold hover:underline"
+            >
+              care@orderkingpay.com
+            </a>
           </div>
         </Card>
 

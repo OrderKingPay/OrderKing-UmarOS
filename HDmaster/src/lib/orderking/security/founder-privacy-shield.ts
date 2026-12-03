@@ -13,11 +13,11 @@ export interface MaskedIdentityConfig {
 }
 
 export const DEFAULT_PUBLIC_IDENTITY: MaskedIdentityConfig = {
-  publicEntityName: "OrderKing Platform Operations",
-  publicLegalEntity: "King Pay Network Technologies (Section 79 IT Act Compliant Intermediary)",
-  publicSupportEmail: "support@orderking.in",
-  publicNodalPhone: "+91 1800-KING-PAY",
-  publicUpiVpa: (typeof process !== "undefined" && (process.env?.FOUNDER_UPI_VPA || process.env?.FOUNDER_UPI_ID)) || "9395065587@ybl",
+  publicEntityName: "Orderkingpay",
+  publicLegalEntity: "Orderkingpay (GSTIN 18AFXPH9838M1Z9, Assam - 788710)",
+  publicSupportEmail: "support@orderkingpay.com",
+  publicNodalPhone: "",
+  publicUpiVpa: (typeof process !== "undefined" && (process.env?.FOUNDER_UPI_VPA || process.env?.FOUNDER_UPI_ID)) || "orderking@ybl",
   intermediaryStatus: "SECTION_79_INTERMEDIARY_SHIELD_ACTIVE",
 };
 
@@ -34,10 +34,10 @@ export class FounderPrivacyShield {
     if (!input) return "";
     let sanitized = input;
 
-    // Replace known personal aliases with Sovereign Network Title
-    sanitized = sanitized.replace(/hasan\s*habibullah/gi, "Chief Executive (OrderKing)");
-    sanitized = sanitized.replace(/hasan/gi, "Executive Director");
-    sanitized = sanitized.replace(/habibullah/gi, "Platform Administrator");
+    // Replace known personal aliases with neutral entity label
+    sanitized = sanitized.replace(/hasan\s*habibullah/gi, "Authorized Signatory (Orderkingpay)");
+    sanitized = sanitized.replace(/hasan/gi, "Executive");
+    sanitized = sanitized.replace(/habibullah/gi, "Administrator");
 
     return sanitized;
   }
@@ -49,7 +49,7 @@ export class FounderPrivacyShield {
       issuerLegalName: DEFAULT_PUBLIC_IDENTITY.publicLegalEntity,
       issuerEmail: DEFAULT_PUBLIC_IDENTITY.publicSupportEmail,
       founderIdentityProtected: true,
-      sovereignAuditSignature: `SHIELD-${crypto.createHash("sha256").update(JSON.stringify(invoice)).digest("hex").slice(0, 10).toUpperCase()}`,
+      auditSignature: `SHIELD-${crypto.createHash("sha256").update(JSON.stringify(invoice)).digest("hex").slice(0, 10).toUpperCase()}`,
     };
   }
 

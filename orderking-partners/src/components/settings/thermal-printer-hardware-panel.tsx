@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { generateEscPosReceipt, type PaperWidth } from "@/lib/hardware/escpos";
+import { getOutletHardwareSettings, saveOutletHardwareSettings } from "@/lib/server/api-more";
 import {
   Printer,
   FileText,
@@ -18,7 +19,7 @@ export interface ThermalPrinterHardwarePanelProps {
 }
 
 export function ThermalPrinterHardwarePanel({
-  restaurantId: _restaurantId,
+  restaurantId,
   restaurantName = "OrderKing Partner Kitchen",
 }: ThermalPrinterHardwarePanelProps) {
   // 1. Thermal Receipt Paper Width Selector (58mm vs 80mm)
@@ -74,12 +75,45 @@ export function ThermalPrinterHardwarePanel({
     text: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!restaurantId) return;
+    let active = true;
+    void getOutletHardwareSettings({ data: { restaurantId } })
+      .then((res) => {
+        if (!active || !res?.settings) return;
+        const s = res.settings;
+        if (s.paperWidth === "58mm" || s.paperWidth === "80mm") setPaperWidth(s.paperWidth);
+        if (typeof s.autoPrintKot === "boolean") setAutoPrintKot(s.autoPrintKot);
+        if (typeof s.kitchenCopies === "number") setKitchenCopies(Math.min(3, Math.max(1, s.kitchenCopies)));
+        if (typeof s.customerCopies === "number") setCustomerCopies(Math.min(2, Math.max(0, s.customerCopies)));
+        if (typeof s.riderCopies === "number") setRiderCopies(Math.min(2, Math.max(0, s.riderCopies)));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [restaurantId]);
+
   const totalCopies = kitchenCopies + customerCopies + riderCopies;
 
-  const handleSaveHardware = () => {
+  const handleSaveHardware = async () => {
     setSaving(true);
     setSaveMsg(null);
     try {
+      if (restaurantId) {
+        await saveOutletHardwareSettings({
+          data: {
+            restaurantId,
+            settings: {
+              paperWidth,
+              autoPrintKot,
+              kitchenCopies,
+              customerCopies,
+              riderCopies,
+            },
+          },
+        });
+      }
       if (typeof window !== "undefined") {
         localStorage.setItem("ok_paper_width", paperWidth);
         localStorage.setItem("ok_auto_print_kot", String(autoPrintKot));
@@ -89,7 +123,7 @@ export function ThermalPrinterHardwarePanel({
         localStorage.setItem("ok_kot_copies_rider", String(riderCopies));
       }
       setSaveMsg(
-        `Printer configuration saved: ${paperWidth} paper, auto-print ${autoPrintKot ? "enabled" : "disabled"}, ${totalCopies} total copies.`,
+        `Saved: ${paperWidth}, auto-print ${autoPrintKot ? "on" : "off"}, ${totalCopies} copies.`,
       );
     } catch (err) {
       setSaveMsg(err instanceof Error ? err.message : "Failed to save printer settings");

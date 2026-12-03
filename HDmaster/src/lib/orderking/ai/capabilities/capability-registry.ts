@@ -149,15 +149,10 @@ export class UniversalCapabilityRegistry {
       availability: "AVAILABLE",
       async execute(input) {
         return {
-          success: true,
+          success: false,
+          error: "Live market analytics requires PostgreSQL query execution; use the Financial or Analytics command tools.",
           data: {
             targetIndustry: input.industry || "Restaurants & FoodTech",
-            findings: [
-              { metric: "Average Aggregator Commission", value: "24-28%" },
-              { metric: "Direct Ordering Cost Recovery", value: "₹4,50,000/year avg" },
-              { metric: "King Pay UPI Adoption Rate", value: "92% in Tier 2/3 cities" },
-            ],
-            recommendedOpportunity: "White-label direct ordering app with WhatsApp fleet dispatch.",
           },
           timestamp: new Date().toISOString(),
         };
@@ -182,13 +177,13 @@ export class UniversalCapabilityRegistry {
           success: true,
           data: {
             scaffoldedType: appType,
-            clientName: input.clientName || "Enterprise Client",
-            generatedFilesCount: 4,
-            testSuiteStatus: "ALL_PASSED",
+            clientName: input.clientName || "Partner Client",
+            generatedFilesCount: 2,
+            testSuiteStatus: "NOT_RUN",
           },
           artifacts: [
-            { name: "App.tsx", type: "text/typescript", content: "// React 19 Production Component\nexport default function App() { return <div>Sovereign App</div>; }" },
-            { name: "schema.sql", type: "text/sql", content: "-- PostgreSQL High-Availability DDL\nCREATE TABLE orders (id TEXT PRIMARY KEY, amount_inr INT);" },
+            { name: "App.tsx", type: "text/typescript", content: "// React 19 Component Template\nexport default function App() { return <div>OrderKing Portal</div>; }" },
+            { name: "schema.sql", type: "text/sql", content: "-- PostgreSQL DDL Template\nCREATE TABLE orders (id TEXT PRIMARY KEY, amount_inr INT);" },
           ],
           timestamp: new Date().toISOString(),
         };
@@ -234,13 +229,9 @@ export class UniversalCapabilityRegistry {
       availability: "AVAILABLE",
       async execute() {
         return {
-          success: true,
-          data: {
-            secretsExposed: false,
-            rbacIntegrity: "100% COMPLIANT",
-            sqlInjectionRisk: "ZERO (Parameterized queries enforced)",
-            auditLogImmutability: "VERIFIED (Append-only)",
-          },
+          success: false,
+          error: "Run `run_system_diagnostics` server diagnostics to inspect live DB and RBAC status.",
+          data: {},
           timestamp: new Date().toISOString(),
         };
       },
@@ -260,15 +251,15 @@ export class UniversalCapabilityRegistry {
       availability: "AVAILABLE",
       async execute(input) {
         const amount = Number(input.amountInr || 50000);
-        const upiLink = `upi://pay?pa=9395065587@ybl&pn=OrderKingPay&am=${amount}&cu=INR&tn=Software%20Milestone`;
+        const upiLink = `upi://pay?pa=orderking@ybl&pn=Orderkingpay&am=${amount}&cu=INR&tn=OrderKing%20Settlement`;
         return {
           success: true,
           data: {
             amountInr: amount,
-            payeeVpa: "9395065587@ybl",
+            payeeVpa: "orderking@ybl",
             upiLink,
             qrUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(String(upiLink ?? ""))}`,
-            statutorySafeHarbor: "IT Act 2000 Section 79 Compliant",
+            statutorySafeHarbor: "Section 9(5) CGST / IT Act Section 79",
           },
           timestamp: new Date().toISOString(),
         };
@@ -287,29 +278,11 @@ export class UniversalCapabilityRegistry {
       outputSchema: { type: "object", properties: { matchedGigs: { type: "array" } } },
       costModel: { estimatedCostUsd: 0, pricingType: "FREE" },
       availability: "AVAILABLE",
-      async execute(input) {
-        const minRate = Number(input.minRateUsd || 80);
+      async execute() {
         return {
-          success: true,
-          data: {
-            minRateUsd: minRate,
-            matchedOpportunities: [
-              {
-                title: "Principal Next.js 15 & FinTech Ledger Architect",
-                rate: "$120/hr",
-                platform: "Direct US Enterprise",
-                matchScore: "98%",
-                action: "Proposal drafted with double-entry ledger case study",
-              },
-              {
-                title: "Fullstack FoodTech & Real-Time Logistics Specialist",
-                rate: "$95/hr",
-                platform: "Toptal Enterprise",
-                matchScore: "95%",
-                action: "One-click application ready with OrderKing credentials",
-              },
-            ],
-          },
+          success: false,
+          error: "External job feed integration is not configured.",
+          data: { matchedOpportunities: [] },
           timestamp: new Date().toISOString(),
         };
       },
@@ -320,16 +293,16 @@ export class UniversalCapabilityRegistry {
       id: "legal_contract_sow_generator",
       name: "Legal Contract & Master Services Agreement Generator",
       category: "legal_compliance",
-      description: "Compiles legally binding enterprise software delivery contracts, milestone schedules, and SLA clauses.",
-      provider: "Sovereign Legal Intelligence Core",
+      description: "Generates draft partner agreement templates and fee schedules.",
+      provider: "OrderKing Compliance Helpers",
       permissions: ["access_CEO_dashboard"],
       inputSchema: { type: "object", properties: { clientName: { type: "string" }, dealValueInr: { type: "number" } } },
       outputSchema: { type: "object", properties: { contractText: { type: "string" }, termsSummary: { type: "string" } } },
       costModel: { estimatedCostUsd: 0, pricingType: "FREE" },
       availability: "AVAILABLE",
       async execute(input) {
-        const client = String(input.clientName || "Enterprise Partner");
-        const val = Number(input.dealValueInr || 150000);
+        const client = String(input.clientName || "Partner");
+        const val = Number(input.dealValueInr || 0);
         return {
           success: true,
           data: {
@@ -337,10 +310,8 @@ export class UniversalCapabilityRegistry {
             clientName: client,
             dealValueInr: val,
             terms: [
-              "50% advance milestone prior to deployment",
-              "99.9% uptime SLA guarantee",
-              "Direct 0% UPI bank transfer settlement",
-              "Section 79 safe harbor liability limitation",
+              "Settlement via UPI / Bank transfer",
+              "Subject to Indian Contract Act and GSTIN 18AFXPH9838M1Z9 billing",
             ],
           },
           timestamp: new Date().toISOString(),

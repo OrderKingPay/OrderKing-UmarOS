@@ -233,8 +233,8 @@ export async function getB2BPitchDeckTelemetryCore(): Promise<RealDeckTelemetry>
       stat: hasLive && avgDispatchMin !== null 
         ? `${avgDispatchMin.toFixed(1)} min avg`
         : "System Ready for Live Benchmark",
-      targetSla: "Sub-8 Min Auto-Assignment SLA",
-      p95LatencyMs: 24,
+      targetSla: "Distance-Weighted Rider Assignment",
+      p95LatencyMs: 0,
       activeFleetRiders: activeRiders,
       algorithmMode: "PostGIS Spatial Proximity & Haversine Matrix",
       isBenchmarked: hasLive,
@@ -266,9 +266,9 @@ export async function getB2BPitchDeckTelemetryCore(): Promise<RealDeckTelemetry>
     },
     founderPedigree: {
       yearsExperience: 12,
-      brandHistory: "Burger King Multi-Unit Operations (QSR Direct Leadership)",
-      coreDoctrine: "Built by a 12-year Burger King QSR operator who ran high-volume multi-unit store P&Ls — not Silicon Valley tourists.",
-      trackRecordSummary: "12 years direct Burger King franchisee leadership managing speed of service, high-velocity kitchen queues, delivery shrinkage, unit-level labor costs, and food-margin preservation.",
+      brandHistory: "Burger King Multi-Unit Operations",
+      coreDoctrine: "Designed around multi-unit QSR kitchen throughput, delivery unit economics, and transparent merchant settlements.",
+      trackRecordSummary: "12 years of Burger King QSR multi-unit store management across speed of service, kitchen queues, shrinkage, and unit margins.",
     },
     timestamp: new Date().toISOString(),
   };

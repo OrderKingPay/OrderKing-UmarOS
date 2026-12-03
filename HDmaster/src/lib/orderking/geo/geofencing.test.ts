@@ -10,7 +10,7 @@ import {
   distanceToPolygonBoundaryKm,
   normalizePolygonDefinition,
   DEFAULT_SCHEDULE_WINDOWS,
-  DEFAULT_SOVEREIGN_ZONES,
+  DEFAULT_SERVICE_ZONES,
   type ServiceZone,
   type ServiceScheduleWindow,
   type ServiceabilityConfig,

@@ -416,7 +416,7 @@ const DEFAULT_CITIES: Record<CityKey, CityConfig> = {
   },
 };
 
-export function GlobalGodEyeMap() {
+export function LiveDeliveryZoneMap() {
   const [cities, setCities] = useState<Record<CityKey, CityConfig>>(DEFAULT_CITIES);
   const [savedCities, setSavedCities] = useState<Record<CityKey, CityConfig>>(DEFAULT_CITIES);
   const [selectedCityKey, setSelectedCityKey] = useState<CityKey>("SRIBHUMI");

@@ -71,15 +71,8 @@ import {
 
 export const Route = createFileRoute("/menu")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: MenuPage
@@ -1368,7 +1361,7 @@ function MenuPage() {
                   Menu Editing Locked Until KYC Verification
                 </h3>
                 <p className="text-xs text-gray-700 mt-1 max-w-2xl leading-relaxed">
-                  Catalog edits and storefront publishing are locked while your outlet KYC (FSSAI, PAN, and bank details) is under review. Check onboarding status to unlock live menu changes.
+                  Catalog edits unlock after KYC verification.
                 </p>
               </div>
             </div>

@@ -75,9 +75,9 @@ import {
   SupportEscalationsHub,
 } from "@/components/command/pages";
 
-const LazyGlobalGodEyeMap = lazyWithRetry(
-  () => import("@/components/dashboard/GlobalGodEyeMap"),
-  "GlobalGodEyeMap"
+const LazyDeliveryZoneMap = lazyWithRetry(
+  () => import("@/components/dashboard/GlobalGodEyeMap").then((m) => ({ default: m.LiveDeliveryZoneMap })),
+  "LiveDeliveryZoneMap"
 );
 
 function LiveMapSkeleton() {
@@ -238,6 +238,7 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
     let recentRestaurants: RestaurantRow[] = [];
     let recentRiders: RiderRow[] = [];
     let recentOrders: OrderRow[] = [];
+    let recentAuditLogs: Array<{ id: string; text: string; time: string }> = [];
     let savedSettings: Record<string, Record<string, any>> = {};
 
     try {
@@ -248,7 +249,7 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
         setTimeout(() => reject(new Error("Stats query timeout on slow 2G/3G connection")), 10000)
       );
 
-      // Concurrent execution: dispatch all 9 queries in parallel (Zero Waterfall)
+      // Concurrent execution: dispatch all queries in parallel (Zero Waterfall)
       const parallelQueries = Promise.allSettled([
         loadPlatformSettingBag(sql),
         sql<{ count: number }>`SELECT COUNT(*)::int as count FROM profiles`,
@@ -259,6 +260,7 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
         sql<RestaurantRow>`SELECT id, name, status FROM restaurants ORDER BY id DESC LIMIT 10`,
         sql<RiderRow>`SELECT id, coalesce(full_name, id) as name, status FROM riders ORDER BY id DESC LIMIT 10`,
         sql<OrderRow>`SELECT id, status FROM orders ORDER BY id DESC LIMIT 10`,
+        sql<{ id: string; action: string; target_type: string | null; target_id: string | null; reason: string | null; created_at: string }>`SELECT id, action, target_type, target_id, reason, created_at FROM audit_log ORDER BY created_at DESC LIMIT 20`,
       ]);
 
       const [
@@ -271,6 +273,7 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
         recentRestsRes,
         recentRidersRes,
         recentOrdersRes,
+        auditLogsRes,
       ] = await Promise.race([parallelQueries, timeoutPromise]);
 
       if (settingsRes.status === "fulfilled" && settingsRes.value) {
@@ -300,6 +303,13 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
       if (recentOrdersRes.status === "fulfilled" && Array.isArray(recentOrdersRes.value)) {
         recentOrders = recentOrdersRes.value;
       }
+      if (auditLogsRes.status === "fulfilled" && Array.isArray(auditLogsRes.value)) {
+        recentAuditLogs = auditLogsRes.value.map((row) => ({
+          id: row.id,
+          text: `${row.action}${row.target_type ? ` (${row.target_type}:${row.target_id || ""})` : ""}${row.reason ? ` — ${row.reason}` : ""}`,
+          time: row.created_at ? new Date(row.created_at).toLocaleString("en-IN") : "",
+        }));
+      }
     } catch (_dbErr) {
       // Gracefully return zero-initialized state when DATABASE_URL is not configured or network times out
     }
@@ -313,6 +323,7 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
       recentRestaurants,
       recentRiders,
       recentOrders,
+      recentAuditLogs,
       savedSettings,
     };
   }
@@ -1933,8 +1944,8 @@ const SIXTEEN_SPECIALIST_TEAMS = [
   },
   {
     id: "team-13",
-    name: "Team 13: Creative Design, Video & Social Publishing Studios",
-    role: "In-house dish poster, video reel, and social campaign builder.",
+    name: "Team 13: Customer App SDUI Layout & Visual Studio",
+    role: "Configures storefront sections, typography, colors, and component layout.",
     worldId: "design" as WorldId,
     tabId: "design-studio",
   },
@@ -1974,7 +1985,22 @@ const INDIAN_10_LANGUAGES_LIST = [
   "Telugu (తెలుగు)",
 ];
 
-const INDIAN_23_LANGUAGES_LIST = INDIAN_10_LANGUAGES_LIST;
+const INDIAN_23_LANGUAGES_LIST = [
+  ...INDIAN_10_LANGUAGES_LIST,
+  "Assamese (অসমীয়া)",
+  "Bodo (बड़ो)",
+  "Dogri (डोगरी)",
+  "Kashmiri (कॉशुर)",
+  "Konkani (कोंकणी)",
+  "Maithili (मैथिली)",
+  "Manipuri (মৈতৈলোন্)",
+  "Nepali (नेपाली)",
+  "Odia (ଓଡ଼ିଆ)",
+  "Sanskrit (संस्कृतम्)",
+  "Santali (ᱥᱟᱱᱛᱟᱲᱤ)",
+  "Sindhi (सिन्धी)",
+  "Urdu (اردو)",
+];
 
 // ============================================================================
 // 4. MAIN UMAR OS ENTERPRISE PLATFORM COMPONENT
@@ -2018,12 +2044,23 @@ function UmarOSDashboard() {
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
   const [approvingId, setApprovingId] = useState<string | null>(null);
 
-  // Founder Checklist on Home World
-  const [checklistDone, setChecklistDone] = useState<Record<string, boolean>>({
-    review_db_counts: false,
-    verify_commission_rate: false,
-    check_payment_keys: false,
-    review_alerts: false,
+  // Founder Checklist on Home World (Persisted in PostgreSQL `platform_settings` under `world_checklist`)
+  const [checklistDone, setChecklistDone] = useState<Record<string, boolean>>(() => {
+    const saved = loaderData?.savedSettings?.["world_checklist"];
+    if (saved && typeof saved === "object") {
+      return {
+        review_db_counts: !!saved.review_db_counts,
+        verify_commission_rate: !!saved.verify_commission_rate,
+        check_payment_keys: !!saved.check_payment_keys,
+        review_alerts: !!saved.review_alerts,
+      };
+    }
+    return {
+      review_db_counts: false,
+      verify_commission_rate: false,
+      check_payment_keys: false,
+      review_alerts: false,
+    };
   });
 
   // Custom Founder Alerts in World 9 (Saved to PostgreSQL `platform_settings` under `world_alerts_custom`)
@@ -2132,21 +2169,20 @@ function UmarOSDashboard() {
   const [newJobCity, setNewJobCity] = useState("Sribhumi / Karimganj");
   const [newJobVacancies, setNewJobVacancies] = useState("5");
 
-  // World 4: AI Tutor Interactive Audio & Completion State
+  // World 4: AI Tutor Interactive Audio & Completion State (Persisted in PostgreSQL)
   const [selectedTutorLang, setSelectedTutorLang] = useState("English");
   const [speakingLessonId, setSpeakingLessonId] = useState<string | null>(null);
-  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [completedLessons, setCompletedLessons] = useState<string[]>(() => {
+    const saved = loaderData?.savedSettings?.["world_tutor_lessons"]?.completed;
+    return Array.isArray(saved) ? saved : [];
+  });
 
-  // Activity Log
+  // Real PostgreSQL `audit_log` + live session activity feed
   const [activityLog, setActivityLog] = useState<
     Array<{ id: string; text: string; time: string }>
-  >([
-    {
-      id: "init-1",
-      text: `Loaded real PostgreSQL counts: ${loaderData.users} Users, ${loaderData.restaurants} Restaurants, ${loaderData.riders} Riders, ${loaderData.todayOrders} Orders.`,
-      time: "Just now",
-    },
-  ]);
+  >(() =>
+    Array.isArray(loaderData.recentAuditLogs) ? loaderData.recentAuditLogs : []
+  );
 
   // Hydrate any localStorage backups on client mount
   useEffect(() => {
@@ -2723,6 +2759,19 @@ function UmarOSDashboard() {
     recordLog("Removed job opening from board");
   };
 
+  const TUTOR_LANG_TO_BCP47: Record<string, string> = {
+    English: "en-IN",
+    Hindi: "hi-IN",
+    Bengali: "bn-IN",
+    Assamese: "as-IN",
+    Tamil: "ta-IN",
+    Telugu: "te-IN",
+    Marathi: "mr-IN",
+    Gujarati: "gu-IN",
+    Kannada: "kn-IN",
+    Malayalam: "ml-IN",
+  };
+
   const handleSpeakLesson = (lessonId: string, text: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     if (speakingLessonId === lessonId) {
@@ -2732,21 +2781,34 @@ function UmarOSDashboard() {
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
+    const targetBcp47 = TUTOR_LANG_TO_BCP47[selectedTutorLang] || "en-IN";
+    utterance.lang = targetBcp47;
+    const matchedVoice = window.speechSynthesis
+      .getVoices()
+      .find((v) => v.lang.toLowerCase().startsWith(targetBcp47.split("-")[0]));
+    if (matchedVoice) utterance.voice = matchedVoice;
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
     utterance.onend = () => setSpeakingLessonId(null);
     utterance.onerror = () => setSpeakingLessonId(null);
     setSpeakingLessonId(lessonId);
     window.speechSynthesis.speak(utterance);
-    recordLog(`Playing audio lesson: ${lessonId}`);
+    recordLog(`Playing audio lesson (${targetBcp47}): ${lessonId}`);
   };
 
   const handleToggleLessonComplete = (lessonId: string) => {
-    setCompletedLessons((prev) =>
-      prev.includes(lessonId)
+    setCompletedLessons((prev) => {
+      const next = prev.includes(lessonId)
         ? prev.filter((id) => id !== lessonId)
-        : [...prev, lessonId]
-    );
+        : [...prev, lessonId];
+      void saveUmarOsSettingsFn({
+        data: {
+          worldId: "world_tutor_lessons",
+          settings: { completed: next },
+        },
+      }).catch(() => {});
+      return next;
+    });
   };
 
   const safeActiveWorldId: WorldId = TEN_WORLDS.some((w) => w.id === activeWorldId)
@@ -3141,7 +3203,7 @@ function UmarOSDashboard() {
                   <ResultMetricCard
                     label="Partner Openings &amp; Spoken Tutor"
                     value={`${localJobs.length} Openings · ${completedLessons.length}/4 Done`}
-                    sub="Zero-fee onboarding &amp; 23-lang audio"
+                    sub="Zero-fee onboarding &amp; 10-language audio"
                   />
                 </div>
               )}
@@ -3758,12 +3820,19 @@ function UmarOSDashboard() {
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() =>
-                          setChecklistDone((prev) => ({
-                            ...prev,
+                        onChange={() => {
+                          const next = {
+                            ...checklistDone,
                             [item.key]: !checked,
-                          }))
-                        }
+                          };
+                          setChecklistDone(next);
+                          void saveUmarOsSettingsFn({
+                            data: {
+                              worldId: "world_checklist",
+                              settings: next,
+                            },
+                          }).catch(() => {});
+                        }}
                         className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                       />
                       <span
@@ -4540,12 +4609,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Franchise Onboarding Engine"
+                worldTitle="Contract Generator"
                 emoji="B2B"
               />
             }
           >
-            <B2BFranchiseOnboardingEngine />
+            <B2BFranchiseOnboardingEngine initialTab="generator" />
           </Suspense>
         )}
 
@@ -4553,12 +4622,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="City Franchise Onboarding Engine"
+                worldTitle="City Franchise Ledger"
                 emoji="FRN"
               />
             }
           >
-            <B2BFranchiseOnboardingEngine />
+            <B2BFranchiseOnboardingEngine initialTab="ledger" />
           </Suspense>
         )}
 
@@ -4936,12 +5005,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Customer App UI Settings & Theme"
+                worldTitle="Customer App Theme & Colors"
                 emoji="APP"
               />
             }
           >
-            <CustomerAppUiSettings />
+            <CustomerAppUiSettings section="theme" />
           </Suspense>
         )}
 
@@ -4949,12 +5018,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Storefront Design"
+                worldTitle="Storefront Promo Banners"
                 emoji="UI"
               />
             }
           >
-            <CustomerAppUiSettings />
+            <CustomerAppUiSettings section="banners" />
           </Suspense>
         )}
 
@@ -4962,12 +5031,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Storefront Settings"
+                worldTitle="Bottom Navigation Builder"
                 emoji="UI"
               />
             }
           >
-            <CustomerAppUiSettings />
+            <CustomerAppUiSettings section="navigation" />
           </Suspense>
         )}
 
@@ -4975,12 +5044,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Storefront Design & Theme"
+                worldTitle="Visual Token & SDUI Studio"
                 emoji="UI"
               />
             }
           >
-            <CustomerAppUiSettings />
+            <CustomerAppUiSettings section="cards" />
           </Suspense>
         )}
 
@@ -4988,12 +5057,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Storefront Media & Banners"
+                worldTitle="Home Sections Layout"
                 emoji="UI"
               />
             }
           >
-            <CustomerAppUiSettings />
+            <CustomerAppUiSettings section="sections" />
           </Suspense>
         )}
 
@@ -5001,12 +5070,12 @@ function UmarOSDashboard() {
           <Suspense
             fallback={
               <WorldSuspenseShield
-                worldTitle="Storefront Styling & Branding"
+                worldTitle="All Storefront Controls"
                 emoji="SOC"
               />
             }
           >
-            <CustomerAppUiSettings />
+            <CustomerAppUiSettings section="all" />
           </Suspense>
         )}
 
@@ -5029,7 +5098,7 @@ function UmarOSDashboard() {
         {activeWorldId === "connections" && currentTabId === "map-zones" && (
           <AdminErrorBoundary inline sectionName="Live Zone Map">
             <Suspense fallback={<LiveMapSkeleton />}>
-              <LazyGlobalGodEyeMap />
+              <LazyDeliveryZoneMap />
             </Suspense>
           </AdminErrorBoundary>
         )}
@@ -5349,17 +5418,23 @@ function UmarOSDashboard() {
                Real Session & PostgreSQL Activity Log
             </h2>
             <div className="space-y-2">
-              {activityLog.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs"
-                >
-                  <span className="text-slate-200">{entry.text}</span>
-                  <span className="text-[10px] text-slate-400 shrink-0">
-                    {entry.time}
-                  </span>
+              {activityLog.length === 0 ? (
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-400">
+                  No PostgreSQL audit log entries recorded yet.
                 </div>
-              ))}
+              ) : (
+                activityLog.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs"
+                  >
+                    <span className="text-slate-200">{entry.text}</span>
+                    <span className="text-[10px] text-slate-400 shrink-0">
+                      {entry.time}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </section>
         )}

@@ -319,7 +319,7 @@ export interface GeospatialAdExchangeConnector {
   campaignBody: string;
   ctaDeepLink: string;
   // Ad-Network Placement Monetization ("Charge Others for Placement")
-  adNetworkMode: "sovereign_internal" | "commercial_ad_network" | "hybrid_exchange";
+  adNetworkMode: "internal_only" | "commercial_ad_network" | "hybrid_exchange";
   thirdPartyAdvertiserMonetization: boolean;
   thirdPartyWholesaleCpmCostInr: number;
   thirdPartyRetailCpmRateInr: number;

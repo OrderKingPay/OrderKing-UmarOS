@@ -327,16 +327,11 @@ export function LoginPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/login" className="flex items-center gap-3 group">
             <OrderKingMark className="size-9 text-[#E23744] transition-transform group-hover:scale-105" />
-            <div>
-              <div className="font-display text-xl font-black tracking-tight text-gray-900 flex items-center gap-1.5">
-                <span>{platformConfig.brand.name}</span>
-                <span className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E23744]">
-                  Partner
-                </span>
-              </div>
-              <div className="text-[11px] text-gray-500 font-medium leading-none">
-                Restaurant Partner Portal
-              </div>
+            <div className="font-display text-xl font-black tracking-tight text-gray-900 flex items-center gap-1.5">
+              <span>{platformConfig.brand.name}</span>
+              <span className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E23744]">
+                Partner
+              </span>
             </div>
           </Link>
 
@@ -387,13 +382,8 @@ export function LoginPage() {
                 </button>
               </div>
               <h1 className="font-display text-2xl font-black text-gray-900">
-                {mode === "up" ? "Register Your Restaurant" : "Sign In to Partner Portal"}
+                {mode === "up" ? "Register Restaurant" : "Partner Sign In"}
               </h1>
-              <p className="text-xs text-gray-500 mt-1">
-                {mode === "up"
-                  ? "Enter your mobile number to begin digital restaurant onboarding."
-                  : "Enter your registered mobile number to receive an OTP."}
-              </p>
             </div>
 
             {/* Auth Method Selector (Mobile OTP vs Corporate Email & Password) */}
@@ -734,20 +724,14 @@ export function LoginPage() {
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-gray-600">
-              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-                <div className="font-bold text-gray-900">1. Did your registered phone number change?</div>
-                <p>Submit your outlet GSTIN and 14-digit FSSAI certificate to our merchant verification team to update your primary login phone.</p>
+            <div className="space-y-2.5 text-xs text-gray-600">
+              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-0.5">
+                <div className="font-bold text-gray-900">Phone changed?</div>
+                <p>Email your GSTIN and FSSAI number to update your login phone.</p>
               </div>
-
-              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-                <div className="font-bold text-gray-900">2. Delay in receiving SMS OTP?</div>
-                <p>Use the "Get OTP on WhatsApp" button to receive your code over data connection.</p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-                <div className="font-bold text-gray-900">3. Multi-Outlet Corporate Accounts</div>
-                <p>If you manage multiple kitchen locations under a brand, use your primary registered mobile number to access all connected outlets.</p>
+              <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-0.5">
+                <div className="font-bold text-gray-900">OTP delayed?</div>
+                <p>Tap &quot;Get OTP on WhatsApp&quot;.</p>
               </div>
             </div>
 

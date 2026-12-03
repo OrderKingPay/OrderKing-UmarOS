@@ -375,7 +375,7 @@ describe("UmarOS Security Hardening & DevSecOps Suite", () => {
       const leakedInput = "Payment authorized by Hasan Habibullah for delivery node.";
       const masked = founderPrivacyShield.maskText(leakedInput);
       expect(masked).not.toContain("Hasan Habibullah");
-      expect(masked).toContain("Chief Executive (OrderKing)");
+      expect(masked).toContain("Authorized Signatory (Orderkingpay)");
 
       const audit = founderPrivacyShield.verifyZeroIdentityLeak({
         payer: "Hasan",
@@ -392,10 +392,10 @@ describe("UmarOS Security Hardening & DevSecOps Suite", () => {
         amount: 2500,
       });
       expect(publicInvoice.issuerLegalName).toBe(
-        "King Pay Network Technologies (Section 79 IT Act Compliant Intermediary)"
+        "Orderkingpay (GSTIN 18AFXPH9838M1Z9, Assam - 788710)"
       );
       expect(publicInvoice.founderIdentityProtected).toBe(true);
-      expect(publicInvoice.sovereignAuditSignature).toContain("SHIELD-");
+      expect(publicInvoice.auditSignature).toContain("SHIELD-");
     });
 
     it("verifies CryptoVault AES-256-GCM encryption and decryption roundtrip", () => {

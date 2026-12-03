@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { INDIAN_LANGUAGE_CATALOG } from "@/lib/i18n";
 import type { AppLanguage } from "@/lib/platform-config";
 import { buildSoundboxSpeechAlert } from "@/components/KingPaySoundboxEngine";
+import { getOutletHardwareSettings, saveOutletHardwareSettings } from "@/lib/server/api-more";
 import {
   Volume2,
   Radio,
@@ -35,7 +36,7 @@ const CORE_SOUNDBOX_LANGUAGES: {
   ];
 
 export function KingpaySoundboxSettingsPanel({
-  restaurantId: _restaurantId,
+  restaurantId,
 }: KingpaySoundboxSettingsPanelProps) {
   // 1. Voice Announcement Language Selector
   const [selectedLang, setSelectedLang] = useState<AppLanguage>(() => {
@@ -68,6 +69,29 @@ export function KingpaySoundboxSettingsPanel({
 
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!restaurantId) return;
+    let active = true;
+    void getOutletHardwareSettings({ data: { restaurantId } })
+      .then((res) => {
+        if (!active || !res?.settings) return;
+        const lang = res.settings.soundboxLang as AppLanguage | undefined;
+        if (lang && INDIAN_LANGUAGE_CATALOG.some((l) => l.code === lang)) {
+          setSelectedLang(lang);
+          if (typeof window !== "undefined") localStorage.setItem("ok_soundbox_lang", lang);
+        }
+        if (typeof res.settings.soundboxVolume === "number") {
+          const vol = Math.min(5, Math.max(1, res.settings.soundboxVolume));
+          setVolumeLevel(vol);
+          if (typeof window !== "undefined") localStorage.setItem("ok_soundbox_volume", String(vol));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [restaurantId]);
 
   useEffect(() => {
     return () => {
@@ -126,17 +150,28 @@ export function KingpaySoundboxSettingsPanel({
     }
   };
 
-  const handleSaveSoundboxSettings = () => {
+  const handleSaveSoundboxSettings = async () => {
     setSaving(true);
     setSaveMsg(null);
     try {
+      if (restaurantId) {
+        await saveOutletHardwareSettings({
+          data: {
+            restaurantId,
+            settings: {
+              soundboxLang: selectedLang,
+              soundboxVolume: volumeLevel,
+            },
+          },
+        });
+      }
       if (typeof window !== "undefined") {
         localStorage.setItem("ok_soundbox_lang", selectedLang);
         localStorage.setItem("ok_soundbox_volume", String(volumeLevel));
       }
       const langMeta = INDIAN_LANGUAGE_CATALOG.find((l) => l.code === selectedLang);
       setSaveMsg(
-        `Audio announcement settings saved: ${langMeta?.label} (${langMeta?.native}), Volume Level ${volumeLevel}/5.`,
+        `Saved: ${langMeta?.label ?? selectedLang}, volume ${volumeLevel}/5.`,
       );
     } catch (err) {
       setSaveMsg(err instanceof Error ? err.message : "Failed to save soundbox settings");

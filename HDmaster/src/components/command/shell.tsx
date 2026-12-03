@@ -369,13 +369,6 @@ export function CommandShell() {
     });
   };
 
-  const handleAutoFixAlert = (alertItem: FounderRemediationAlert) => {
-    setAlerts((prev) =>
-      prev.map((a) => (a.id === alertItem.id ? { ...a, resolved: true } : a))
-    );
-    toast.success(`Auto-Remediated [${alertItem.tier}]: ${alertItem.title}`);
-  };
-
   const unresolvedCount = alerts.filter((a) => !a.resolved).length;
   const filteredAlerts = alerts.filter(
     (a) => selectedTierFilter === "ALL" || a.tier === selectedTierFilter
@@ -1097,21 +1090,7 @@ export function CommandShell() {
                       <strong className="text-fg">Resolution Steps:</strong> {item.resolutionSteps}
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      {!item.resolved ? (
-                        <button
-                          type="button"
-                          onClick={() => handleAutoFixAlert(item)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-orange-400 transition"
-                        >
-                          <Zap className="size-3.5" />
-                          <span>Auto-Fix: {item.autoFixActionLabel}</span>
-                        </button>
-                      ) : (
-                        <span className="text-[11px] font-medium text-emerald-400">
-                          Autonomous remediation verified
-                        </span>
-                      )}
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => {

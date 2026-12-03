@@ -37,7 +37,7 @@ export type MapsProvider =
 
 export type CapacityMode = 
   | "PILOT_DISTRICT" 
-  | "PAN_INDIA_SYNTHETIC" 
+  | "PAN_INDIA_STAGED" 
   | "PAN_INDIA_PRODUCTION";
 
 export type EntityType = 

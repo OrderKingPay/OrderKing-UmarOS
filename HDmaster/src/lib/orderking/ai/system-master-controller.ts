@@ -199,7 +199,7 @@ export class SystemMasterController {
         patch.accent_brand_color = DEFAULT_FOUNDER_LIVE_SETTINGS.accent_brand_color;
         patch.theme_preset = DEFAULT_FOUNDER_LIVE_SETTINGS.theme_preset;
         patch.theme_mode = DEFAULT_FOUNDER_LIVE_SETTINGS.theme_mode;
-        changes.push("Reset brand colors & theme to Royal Emerald Dark defaults");
+        changes.push("Reset brand colors & theme to Emerald Dark defaults");
       }
       if (lower.includes("reset fee") || lower.includes("reset commission") || lower.includes("reset pricing")) {
         patch.restaurant_commission_pct = DEFAULT_FOUNDER_LIVE_SETTINGS.restaurant_commission_pct;
@@ -276,8 +276,8 @@ export class SystemMasterController {
       patch.theme_preset = "emerald";
       patch.primary_brand_color = "#10B981";
       patch.accent_brand_color = "#F59E0B";
-      changes.push("Applied Royal Emerald theme (#10B981 / #F59E0B)");
-    } else if (lower.includes("gold") || lower.includes("sovereign")) {
+      changes.push("Applied Emerald theme (#10B981 / #F59E0B)");
+    } else if (lower.includes("gold")) {
       patch.theme_preset = "gold";
       patch.primary_brand_color = "#F59E0B";
       patch.accent_brand_color = "#10B981";

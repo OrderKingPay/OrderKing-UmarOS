@@ -44,15 +44,8 @@ import {
 
 export const Route = createFileRoute("/dashboard")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: DashboardPage
@@ -203,22 +196,19 @@ function DashboardPage() {
 
         {/* Verification Status Banner */}
         {d?.verificationStatus === "UNDER_REVIEW" && (
-          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 flex items-start gap-3.5 shadow-xs">
-            <Clock className="size-5 text-amber-600 mt-0.5 shrink-0" />
-            <div className="space-y-1">
-              <h4 className="text-sm font-bold text-amber-900">Restaurant Onboarding Under Review</h4>
-              <p className="text-xs text-amber-800 leading-relaxed">
-                Your restaurant details, FSSAI certificate, and bank payout account have been submitted to our merchant verification team. Your kitchen will be activated automatically once documents are approved.
-              </p>
-            </div>
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-center gap-3">
+            <Clock className="size-4 text-amber-600 shrink-0" />
+            <span className="text-xs font-semibold text-amber-900">
+              Verification in progress. Activates automatically once approved.
+            </span>
           </div>
         )}
 
         {/* Outlet Live Status & Kitchen Rush Controls */}
-        <Card className="border-gray-200 bg-white p-6 rounded-3xl shadow-xs space-y-4 text-gray-900">
+        <Card className="border-gray-200 bg-white p-5 rounded-3xl shadow-xs space-y-4 text-gray-900">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 pb-4">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tracking-wide",
@@ -233,23 +223,20 @@ function DashboardPage() {
                       isOpen ? "bg-emerald-600 animate-pulse" : "bg-rose-600",
                     )}
                   />
-                  {isOpen ? "ONLINE — ACCEPTING ORDERS" : "OFFLINE / CLOSED"}
+                  {isOpen ? "ONLINE" : "OFFLINE"}
                 </span>
                 <span className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-mono text-gray-700 font-semibold">
-                  Status: {d?.verificationStatus ?? vendor.selected?.verificationStatus ?? "ACTIVE"}
+                  {d?.verificationStatus ?? vendor.selected?.verificationStatus ?? "ACTIVE"}
                 </span>
                 {d?.fssaiNumber ? (
                   <span className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-mono text-gray-600">
-                    FSSAI: {d.fssaiNumber}
+                    FSSAI {d.fssaiNumber}
                   </span>
                 ) : null}
               </div>
-              <h2 className="text-2xl font-black text-gray-900 pt-1">
-                {d?.restaurantName ?? vendor.selected?.restaurantName ?? "Restaurant Partner Dashboard"}
+              <h2 className="text-xl font-black text-gray-900 pt-0.5">
+                {d?.restaurantName ?? vendor.selected?.restaurantName ?? "Kitchen"}
               </h2>
-              <p className="text-xs text-gray-500">
-                Live orders, kitchen preparation timings, and daily settlements.
-              </p>
             </div>
 
             {/* 1-Tap Kitchen Mode Controls */}
@@ -315,21 +302,16 @@ function DashboardPage() {
 
           {/* Actionable Attention Banner if Pending Orders > 0 */}
           {pendingCount > 0 ? (
-            <div className="rounded-2xl border border-orange-300 bg-orange-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="size-5 text-orange-600 shrink-0" />
-                <div>
-                  <div className="text-sm font-bold text-orange-950">
-                    {pendingCount} Pending {pendingCount === 1 ? "Order" : "Orders"} Awaiting Kitchen Acceptance
-                  </div>
-                  <div className="text-xs text-orange-900">
-                    Accept orders below or in the Order Queue to maintain SLA and dispatch riders on time.
-                  </div>
-                </div>
+            <div className="rounded-2xl border border-orange-300 bg-orange-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle className="size-4 text-orange-600 shrink-0" />
+                <span className="text-sm font-bold text-orange-950">
+                  {pendingCount} {pendingCount === 1 ? "Order" : "Orders"} Waiting
+                </span>
               </div>
-              <Button asChild size="sm" className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold shrink-0 h-10 px-5 rounded-xl shadow-xs">
+              <Button asChild size="sm" className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold shrink-0 h-9 px-4 rounded-xl">
                 <Link to="/orders">
-                  Open Order Queue <ArrowUpRight className="ml-1 size-4" />
+                  Orders <ArrowUpRight className="ml-1 size-4" />
                 </Link>
               </Button>
             </div>
@@ -465,78 +447,70 @@ function DashboardPage() {
           }
         />
 
-        {/* Merchant Operational Scorecard & SLA Health (OrderKing Partner Parity) */}
+        {/* Merchant Operational Scorecard & SLA Health */}
         <MerchantPerformanceScorecard
           data={{
             totalOrders: d?.today.orders ?? 0,
             acceptedOrders: d?.today.accepted ?? 0,
             cancelledOrders: d?.today.cancelled ?? 0,
-            avgPrepMinutes: Number(d?.prepMinutes ?? 20),
+            avgPrepMinutes: (d?.today as any)?.actualAvgPrepMinutes ?? undefined,
             rating: d?.today.rating ? Number(d.today.rating) : 0,
             ratingCount: d?.today.ratingCount ?? 0,
           }}
         />
 
-        {/* Live Operational Action Strip (Non-Duplicated Status) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="border-gray-200 bg-white p-5 rounded-2xl shadow-xs flex flex-col justify-between text-gray-900">
+        {/* Live Operational Action Strip */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <Card className="border-gray-200 bg-white p-4 rounded-2xl shadow-xs flex flex-col justify-between text-gray-900">
             <div className="flex items-center justify-between text-xs text-gray-500 font-semibold">
               <span className="uppercase tracking-wider">Pending Orders</span>
               <ClipboardList className={cn("size-4", pendingCount > 0 ? "text-[#E85D04]" : "text-gray-400")} />
             </div>
-            <div className="my-3">
+            <div className="my-2">
               <div className={cn("font-display text-2xl font-black tabular", pendingCount > 0 ? "text-[#E85D04]" : "text-gray-900")}>
                 {pendingCount}
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                {pendingCount > 0 ? "Action required in order queue" : "All incoming orders acknowledged"}
-              </p>
             </div>
             <Link
               to="/orders"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#E23744] hover:underline pt-3 border-t border-gray-100"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#E23744] hover:underline pt-2 border-t border-gray-100"
             >
-              Open Live Orders <ArrowUpRight className="size-3.5" />
+              Orders <ArrowUpRight className="size-3.5" />
             </Link>
           </Card>
 
-          <Card className="border-gray-200 bg-white p-5 rounded-2xl shadow-xs flex flex-col justify-between text-gray-900">
+          <Card className="border-gray-200 bg-white p-4 rounded-2xl shadow-xs flex flex-col justify-between text-gray-900">
             <div className="flex items-center justify-between text-xs text-gray-500 font-semibold">
-              <span className="uppercase tracking-wider">Out-of-Stock Dishes</span>
+              <span className="uppercase tracking-wider">Out of Stock</span>
               <UtensilsCrossed className={cn("size-4", unavailableCount > 0 ? "text-rose-600" : "text-emerald-600")} />
             </div>
-            <div className="my-3">
+            <div className="my-2">
               <div className={cn("font-display text-2xl font-black tabular", unavailableCount > 0 ? "text-rose-600" : "text-gray-900")}>
-                {unavailableCount} unavailable
+                {unavailableCount}
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Keep item availability accurate to prevent cancellations during peak hours.
-              </p>
             </div>
             <Link
               to="/menu"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#E23744] hover:underline pt-3 border-t border-gray-100"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#E23744] hover:underline pt-2 border-t border-gray-100"
             >
-              1-Tap Stock Manager <ArrowUpRight className="size-3.5" />
+              Menu Stock <ArrowUpRight className="size-3.5" />
             </Link>
           </Card>
 
-          <Card className="border-gray-200 bg-white p-5 rounded-2xl shadow-xs flex flex-col justify-between text-gray-900">
+          <Card className="border-gray-200 bg-white p-4 rounded-2xl shadow-xs flex flex-col justify-between text-gray-900">
             <div className="flex items-center justify-between text-xs text-gray-500 font-semibold">
-              <span className="uppercase tracking-wider">Operational Health</span>
+              <span className="uppercase tracking-wider">Alerts</span>
               <ShieldCheck className="size-4 text-emerald-600" />
             </div>
-            <div className="my-3 space-y-1.5">
+            <div className="my-2 space-y-1">
               {(d?.attention?.length ?? 0) === 0 ? (
-                <p className="text-xs text-emerald-700 font-semibold">
-                  All store checks and kitchen queues are active.
-                </p>
+                <p className="text-xs text-emerald-700 font-semibold">All clear</p>
               ) : (
                 d?.attention.map((item) => (
                   <div
                     key={item.id}
                     className={cn(
-                      "rounded-lg px-2.5 py-1.5 text-xs flex items-center justify-between",
+                      "rounded-lg px-2.5 py-1 text-xs",
                       item.tone === "danger"
                         ? "bg-rose-50 text-rose-800 border border-rose-200"
                         : item.tone === "warn"
@@ -551,157 +525,59 @@ function DashboardPage() {
             </div>
             <Link
               to="/onboarding"
-              className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 hover:text-gray-900 pt-3 border-t border-gray-100"
+              className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 hover:text-gray-900 pt-2 border-t border-gray-100"
             >
-              Outlet Profile &amp; KYC <ArrowUpRight className="size-3.5" />
+              Profile &amp; KYC <ArrowUpRight className="size-3.5" />
             </Link>
           </Card>
         </div>
 
-        {/* 9 Core Management Navigation Modules */}
-        <Card className="border-gray-200 bg-white p-6 rounded-3xl shadow-xs space-y-4 text-gray-900">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        {/* Management Shortcuts */}
+        <Card className="border-gray-200 bg-white p-5 rounded-3xl shadow-xs space-y-3 text-gray-900">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-2">
             <h3 className="font-display text-sm font-black uppercase tracking-wider text-gray-900">
-              Restaurant Management Console
+              Quick Access
             </h3>
             <span className="text-xs font-mono text-gray-500 font-semibold">
-              Role: {d?.role ?? vendor.role ?? "PARTNER"}
+              {d?.role ?? vendor.role ?? "PARTNER"}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <Link
-              to="/orders"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Live Orders
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Live queue, KOT printing &amp; order history
-                </div>
-              </div>
-              <ClipboardList className="size-4 text-[#E23744] shrink-0" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <Link to="/orders" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Orders</span>
+              <ClipboardList className="size-4 text-[#E23744]" />
             </Link>
-
-            <Link
-              to="/kitchen"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Kitchen KDS
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Full-screen prep display with audio siren
-                </div>
-              </div>
-              <ChefHat className="size-4 text-[#E23744] shrink-0" />
+            <Link to="/kitchen" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Kitchen</span>
+              <ChefHat className="size-4 text-[#E23744]" />
             </Link>
-
-            <Link
-              to="/menu"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Menu &amp; Stock
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  1-tap item stockout toggles &amp; pricing
-                </div>
-              </div>
-              <UtensilsCrossed className="size-4 text-[#E23744] shrink-0" />
+            <Link to="/menu" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Menu</span>
+              <UtensilsCrossed className="size-4 text-[#E23744]" />
             </Link>
-
-            <Link
-              to="/settlements"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Settlements &amp; Payouts
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Daily T+1 bank transfer ledger &amp; tax invoices
-                </div>
-              </div>
-              <Banknote className="size-4 text-emerald-600 shrink-0" />
+            <Link to="/settlements" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Settlements</span>
+              <Banknote className="size-4 text-emerald-600" />
             </Link>
-
-            <Link
-              to="/onboarding"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Restaurant Profile &amp; KYC
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  14-digit FSSAI, GSTIN, bank account proof
-                </div>
-              </div>
-              <Store className="size-4 text-[#E23744] shrink-0" />
+            <Link to="/onboarding" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Profile &amp; KYC</span>
+              <Store className="size-4 text-[#E23744]" />
             </Link>
-
-            <Link
-              to="/support"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Help Desk &amp; Tickets
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Store diagnostics, disputes &amp; support
-                </div>
-              </div>
-              <LifeBuoy className="size-4 text-[#E23744] shrink-0" />
+            <Link to="/support" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Support</span>
+              <LifeBuoy className="size-4 text-[#E23744]" />
             </Link>
-
-            <Link
-              to="/promotions"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Discounts &amp; Offers
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Configure flat ₹ or % customer discounts
-                </div>
-              </div>
-              <Tag className="size-4 text-[#E23744] shrink-0" />
+            <Link to="/promotions" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Offers</span>
+              <Tag className="size-4 text-[#E23744]" />
             </Link>
-
-            <Link
-              to="/reviews"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Customer Reviews
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Verified customer ratings &amp; replies
-                </div>
-              </div>
-              <Star className="size-4 text-[#E85D04] fill-[#E85D04]/30 shrink-0" />
+            <Link to="/reviews" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Reviews</span>
+              <Star className="size-4 text-[#E85D04] fill-[#E85D04]/30" />
             </Link>
-
-            <Link
-              to="/hours"
-              className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 hover:border-red-300 hover:bg-red-50/30 transition flex items-start justify-between gap-2 group"
-            >
-              <div>
-                <div className="text-xs font-bold text-gray-900 group-hover:text-[#E23744] transition-colors">
-                  Operating Hours
-                </div>
-                <div className="text-[11px] text-gray-500 mt-0.5">
-                  Kitchen open/close shifts &amp; weekly holidays
-                </div>
-              </div>
-              <Clock3 className="size-4 text-[#E23744] shrink-0" />
+            <Link to="/hours" className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 hover:border-red-300 flex items-center justify-between text-xs font-bold text-gray-900">
+              <span>Hours</span>
+              <Clock3 className="size-4 text-[#E23744]" />
             </Link>
           </div>
         </Card>

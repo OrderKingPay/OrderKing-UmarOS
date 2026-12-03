@@ -112,7 +112,7 @@ export const CLOUD_INFRASTRUCTURE: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "V8 Edge Runtime 2026",
     latencyMs: 12,
-    uptimeSla: "99.99%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Nitro cloudflare-pages preset bundling",
       "Global Anycast Edge CDN across 330+ cities",
@@ -140,7 +140,7 @@ export const CLOUD_INFRASTRUCTURE: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "PostgreSQL 16.4 / Neon Serverless",
     latencyMs: 24,
-    uptimeSla: "99.99%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "ACID transactional double-entry ledger guarantee",
       "Row-Level Security (RLS) enforcement",
@@ -167,7 +167,7 @@ export const CLOUD_INFRASTRUCTURE: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "Redis 7.2 RESP3 Protocol",
     latencyMs: 18,
-    uptimeSla: "99.95%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Sub-20ms key-value session resolution",
       "Distributed Redlock consensus for concurrent order locks",
@@ -200,7 +200,7 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Razorpay REST API v1 (2026.1)",
     latencyMs: 95,
-    uptimeSla: "99.95%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Card payment tokenization & 3D Secure 2.0",
       "Netbanking integrations across 58+ Indian scheduled banks",
@@ -228,7 +228,7 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "RazorpayX API v2",
     latencyMs: 140,
-    uptimeSla: "99.90%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Instant 24x7 IMPS / NEFT / RTGS account transfers",
       "Automated weekly and daily restaurant batch settlements",
@@ -256,7 +256,7 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Decentro Unified BaaS v2",
     latencyMs: 110,
-    uptimeSla: "99.90%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Programmatic virtual account generation for merchants",
       "Instant Bank Account Verification (Penny Drop & Name Match)",
@@ -283,7 +283,7 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Setu UPI DeepLink API v2",
     latencyMs: 78,
-    uptimeSla: "99.98%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Dynamic Order-Specific BharatQR code generation",
       "Direct NPCI switch webhook routing with sub-second callbacks",
@@ -310,7 +310,7 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Audio DSP Firmware 4.8.2 / MQTT IoT",
     latencyMs: 45,
-    uptimeSla: "99.92%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Multilingual vocal payment confirmations (Assamese, Bengali, Hindi, English)",
       "Sub-2 second audio playback latency upon UPI webhook confirmation",
@@ -343,7 +343,7 @@ export const COMMUNICATION: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Twilio REST API 2010-04-01",
     latencyMs: 210,
-    uptimeSla: "99.95%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "DLT-compliant transactional SMS delivery in India (TRAI compliance)",
       "One-time password (OTP) delivery for login & high-risk actions",
@@ -369,7 +369,7 @@ export const COMMUNICATION: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "WhatsApp Cloud API v20.0 via Gupshup",
     latencyMs: 180,
-    uptimeSla: "99.90%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "WhatsApp Business interactive template messaging with action buttons",
       "Live order progression cards with dynamic map URLs and rider ETA",
@@ -396,7 +396,7 @@ export const COMMUNICATION: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "RFC 8291 / RFC 8292 VAPID",
     latencyMs: 65,
-    uptimeSla: "99.99%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Zero-cost instant pings directly to rider and merchant devices",
       "Background service worker wakeup on incoming order offers",
@@ -429,7 +429,7 @@ export const MAPS_LOGISTICS: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Google Maps JavaScript API v3 / Places API v1",
     latencyMs: 85,
-    uptimeSla: "99.99%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "High-precision Places Autocomplete with regional address biasing",
       "Accurate reverse geocoding from GPS latitude/longitude to door number",
@@ -456,7 +456,7 @@ export const MAPS_LOGISTICS: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "OSM Slippy Map Tiles 2026",
     latencyMs: 38,
-    uptimeSla: "99.95%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Zero per-query cost vector and raster map tiles",
       "Offline-capable caching within Service Worker storage",
@@ -483,7 +483,7 @@ export const MAPS_LOGISTICS: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "OSRM v5.27.1 Motorcycle Profile",
     latencyMs: 14,
-    uptimeSla: "99.95%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Sub-20ms road distance and travel time calculation",
       "Custom 2-wheeler speed profiles tailored for regional road conditions",
@@ -510,7 +510,7 @@ export const MAPS_LOGISTICS: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Haversine Surge Dispatcher v4.2",
     latencyMs: 8,
-    uptimeSla: "99.99%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Dynamic Haversine distance and road congestion weighting",
       "Autonomous rider scoring based on proximity, rating, and current load",
@@ -543,7 +543,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "Gemini 2.5 Pro / Flash & 1.5 Pro",
     latencyMs: 320,
-    uptimeSla: "99.90%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Native 2M+ token Multimodal context window",
       "Optical kitchen preparation audit & tamper-seal verification",
@@ -570,7 +570,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "DeepSeek-R1-671B / DeepSeek-V3",
     latencyMs: 440,
-    uptimeSla: "99.85%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Deep mathematical chain-of-thought verification for ledger balances",
       "Ultra-cost-efficient token economics for high-volume background audits",
@@ -597,7 +597,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "GPT-4o 2026-05 / o3-mini",
     latencyMs: 290,
-    uptimeSla: "99.90%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "High-fidelity structured schema response generation",
       "Strict function calling for 45+ Master AI operational tools",
@@ -624,7 +624,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     status: "ONLINE",
     version: "Claude 3.7 Sonnet / Claude 3.5 Haiku",
     latencyMs: 380,
-    uptimeSla: "99.90%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Constitutional guardrails enforcing Zero-Human Dependency invariants",
       "Deep codebase architectural auditing and refactoring verification",
@@ -650,7 +650,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     status: "ACTIVE",
     version: "Whisper.wasm Tiny/Base Edge Engine",
     latencyMs: 16,
-    uptimeSla: "100.00%",
+    uptimeSla: "Provider SLA (Unmonitored)",
     features: [
       "Instant offline speech-to-text processing on founder dashboard",
       "Indian English and regional accent tuning (Bengali, Hindi, Assamese)",

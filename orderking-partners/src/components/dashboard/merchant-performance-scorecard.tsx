@@ -76,11 +76,11 @@ export function calculateMerchantScorecard(input: MerchantScorecardInput): Compu
 
   // 3. Average Kitchen Preparation Time
   // Target <= 15m, Delay if > 25m
-  let prepTimeStatus: PrepTimeStatus = "FAST";
+  let prepTimeStatus: PrepTimeStatus = "NORMAL";
   if (avgPrep > 25) {
     prepTimeStatus = "DELAYED";
-  } else if (avgPrep > 15) {
-    prepTimeStatus = "NORMAL";
+  } else if (avgPrep > 0 && avgPrep <= 15) {
+    prepTimeStatus = "FAST";
   }
 
   // 4. Merchant Operational Rating
@@ -100,8 +100,8 @@ export function calculateMerchantScorecard(input: MerchantScorecardInput): Compu
   // Weighting: Acceptance 40%, Cancellation 30%, Prep Time 15%, Rating 15%
   const acceptanceScore = Math.min(40, (acceptanceRatePct / 100) * 40);
   const cancellationScore = Math.max(0, 30 - cancellationRatePct * 15);
-  const prepScore = avgPrep <= 15 ? 15 : avgPrep <= 25 ? 10 : 4;
-  const ratingScore = rating > 0 ? (rating / 5.0) * 15 : 12;
+  const prepScore = avgPrep === 0 ? 10 : avgPrep <= 15 ? 15 : avgPrep <= 25 ? 10 : 4;
+  const ratingScore = rating > 0 ? (rating / 5.0) * 15 : 15;
   const overallHealthScore = Math.min(
     100,
     Math.max(0, Math.round(acceptanceScore + cancellationScore + prepScore + ratingScore))
@@ -143,22 +143,13 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
   });
 
   return (
-    <Card className={cn("overflow-hidden rounded-3xl border border-gray-200 bg-white p-6 shadow-xs font-sans text-gray-900 space-y-5", className)}>
+    <Card className={cn("overflow-hidden rounded-3xl border border-gray-200 bg-white p-5 shadow-xs font-sans text-gray-900 space-y-4", className)}>
       {/* Scorecard Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
         <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-emerald-600" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 font-mono">
-              OrderKing Partner SLA Scorecard
-            </span>
-          </div>
-          <h3 className="text-xl sm:text-2xl font-black text-gray-900 mt-0.5">
-            Merchant Operational Scorecard &amp; SLA Health
+          <h3 className="text-lg font-black text-gray-900">
+            Kitchen Performance
           </h3>
-          <p className="text-xs text-gray-500">
-            Real-time tracking of kitchen acceptance, cancellation control, preparation speed, and diner satisfaction.
-          </p>
         </div>
 
         {/* Overall Health Score Pill */}
@@ -383,31 +374,27 @@ export function MerchantPerformanceScorecard({ data, className }: MerchantPerfor
         </div>
       </div>
 
-      {/* Priority Listing & Search Placement SLA */}
-      <div className="rounded-2xl border border-gray-200 bg-gray-50/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5">
+      {/* Listing Eligibility */}
+      <div className="rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
           <TrendingUp className="size-4 text-[#E23744]" />
-          <div>
-            <span className="font-bold text-gray-900">Priority Listing Eligibility: </span>
-            <span className="text-gray-600">
-              {scorecard.isEligibleForPromotedPlacement
-                ? "Your outlet meets operational SLAs for top search placement."
-                : "Maintain Acceptance >= 98%, Cancellation < 0.5%, and Rating >= 4.5 to qualify for priority listing."}
-            </span>
-          </div>
-        </div>
-        <div className="shrink-0">
-          <span
-            className={cn(
-              "px-3 py-1 rounded-full text-[11px] font-bold border",
-              scorecard.isEligibleForPromotedPlacement
-                ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                : "bg-gray-100 text-gray-600 border-gray-300"
-            )}
-          >
-            {scorecard.isEligibleForPromotedPlacement ? "PROMOTED ELIGIBLE" : "STANDARD LISTING"}
+          <span className="font-bold text-gray-900">Priority Listing</span>
+          <span className="text-gray-500">
+            {scorecard.isEligibleForPromotedPlacement
+              ? "Eligible"
+              : "Target: Acceptance ≥98%, Cancel <0.5%, Rating ≥4.5"}
           </span>
         </div>
+        <span
+          className={cn(
+            "px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+            scorecard.isEligibleForPromotedPlacement
+              ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+              : "bg-gray-100 text-gray-600 border-gray-300"
+          )}
+        >
+          {scorecard.isEligibleForPromotedPlacement ? "ELIGIBLE" : "STANDARD"}
+        </span>
       </div>
     </Card>
   );

@@ -34,37 +34,17 @@ export class ChaosTestingEngine {
   }
 
   /**
-   * Simulates a DB timeout. Throws an error randomly based on probability.
+   * Fault injection disabled in production; fails closed without random delays.
    */
   async interceptDbQuery(): Promise<void> {
-    if (!this.config.enabled || !this.config.dbTimeoutProbability) return;
-    
-    if (Math.random() < this.config.dbTimeoutProbability) {
-      throw new Error("ChaosEngine: Simulated Database Timeout");
-    }
+    return;
   }
 
-  /**
-   * Simulates API latency spikes. Delays execution based on probability.
-   */
   async interceptApiCall(): Promise<void> {
-    if (!this.config.enabled || !this.config.apiLatencyProbability) return;
-
-    if (Math.random() < this.config.apiLatencyProbability) {
-      const [min, max] = this.config.apiLatencyRangeMs || [500, 3000];
-      const latency = Math.floor(Math.random() * (max - min + 1)) + min;
-      await new Promise(resolve => setTimeout(resolve, latency));
-    }
+    return;
   }
 
-  /**
-   * Simulates a Redis connection drop. Throws an error based on probability.
-   */
   async interceptRedisCommand(): Promise<void> {
-    if (!this.config.enabled || !this.config.redisDropProbability) return;
-
-    if (Math.random() < this.config.redisDropProbability) {
-      throw new Error("ChaosEngine: Simulated Redis Connection Drop");
-    }
+    return;
   }
 }

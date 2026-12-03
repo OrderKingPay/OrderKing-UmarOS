@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { loadCustomerUiSettingsFn, saveCustomerUiSettingsFn } from "@/lib/orderking/actions";
 import {
   UniversalCustomizationEngine,
   ColorScience,
@@ -72,17 +73,17 @@ import { Badge } from "@/components/ui/badge";
 // ============================================================================
 // PRESET COLOR PALETTES FOR QUICK SWITCHING
 // ============================================================================
-export const ROYAL_THEME_PRESETS = [
+export const THEME_PRESETS = [
   {
     id: "crimson_slate",
-    name: "Tier-1 Crimson & Slate",
+    name: "Crimson & Slate",
     primary: "#E23744",
     primaryForeground: "#FFFFFF",
     background: "#FCFAF7",
     surface: "#FFFFFF",
     foreground: "#1C1C1C",
     accent: "#E23744",
-    desc: "OrderKing Signature high-conversion appetite crimson paired with crisp slate",
+    desc: "Crimson primary color paired with neutral slate background",
   },
   {
     id: "emerald_gold",
@@ -165,7 +166,7 @@ const DEFAULT_SDUI_SECTIONS: LayoutSection[] = [
   {
     id: "quick_categories",
     type: "category_grid",
-    title: "Super-App Quick Categories",
+    title: "Quick Categories",
     order: 4,
     visible: true,
     width: "100%",
@@ -397,7 +398,31 @@ export function UmarOsVisualCustomizationStudio({
     }
   };
 
-  const handleApplyPreset = (preset: (typeof ROYAL_THEME_PRESETS)[number]) => {
+  const [commitFeedback, setCommitFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadCustomerUiSettingsFn().then((res) => {
+      if (cancelled || !res.ok || !res.data) return;
+      const d = res.data as Record<string, any>;
+      if (typeof d.primaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(d.primaryColor)) {
+        try {
+          engine.updatePaletteColor("primary", d.primaryColor, actor, "Hydrated from PostgreSQL");
+        } catch {}
+      }
+      if (typeof d.secondaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(d.secondaryColor)) {
+        try {
+          engine.updatePaletteColor("accent", d.secondaryColor, actor, "Hydrated from PostgreSQL");
+        } catch {}
+      }
+      notifyChange();
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [actor, engine, notifyChange]);
+
+  const handleApplyPreset = (preset: (typeof THEME_PRESETS)[number]) => {
     engine.updatePaletteColor("primary", preset.primary, actor, `Preset: ${preset.name}`);
     engine.updatePaletteColor("primaryForeground", preset.primaryForeground, actor, `Preset: ${preset.name}`);
     engine.updatePaletteColor("background", preset.background, actor, `Preset: ${preset.name}`);
@@ -406,6 +431,16 @@ export function UmarOsVisualCustomizationStudio({
     engine.updatePaletteColor("accent", preset.accent, actor, `Preset: ${preset.name}`);
     notifyChange();
 
+    void saveCustomerUiSettingsFn({
+      data: {
+        settings: {
+          primaryColor: preset.primary,
+          secondaryColor: preset.accent,
+          themeMode: preset.background === "#090D16" ? "dark" : "light",
+        },
+      },
+    }).catch(() => {});
+
     void broadcastUmarOsConfigUpdate({
       version: engine.getVersion(),
       brand: {
@@ -413,8 +448,8 @@ export function UmarOsVisualCustomizationStudio({
         primaryColor: preset.primary,
         accentColor: preset.accent,
         logoUrl: "/logo.jpg",
-        supportPhone: "+918000000000",
-        supportWhatsApp: "+918000000000",
+        supportPhone: "",
+        supportWhatsApp: "",
       },
       designTokens: {
         palette: {
@@ -702,7 +737,6 @@ export function UmarOsVisualCustomizationStudio({
 
   const [activeWeatherCondition, setActiveWeatherCondition] = useState<"clear" | "drizzle" | "heavy_rain" | "waterlogged">("clear");
   const [isNightActive, setIsNightActive] = useState<boolean>(false);
-  const [commitFeedback, setCommitFeedback] = useState<string | null>(null);
 
   const handleToggleOperatingMode = (mode: OperatingMode) => {
     setOperatingModeState(mode);
@@ -759,10 +793,30 @@ export function UmarOsVisualCustomizationStudio({
       }
     );
     notifyChange();
-    setCommitFeedback(`Committed & pushed live to fleet via Supabase Realtime & SSE (v${engine.getVersion()})`);
+    setCommitFeedback(`Saving to PostgreSQL & broadcasting live (v${engine.getVersion()})...`);
+
+    void saveCustomerUiSettingsFn({
+      data: {
+        settings: {
+          primaryColor: palette.primary,
+          secondaryColor: palette.accent || palette.primary,
+          themeMode: palette.background === "#090D16" ? "dark" : "light",
+        },
+      },
+    })
+      .then((res) => {
+        setCommitFeedback(
+          res.ok
+            ? `Saved to PostgreSQL & synced live (v${engine.getVersion()})`
+            : `Database save failed: ${res.error}`
+        );
+      })
+      .catch(() => {
+        setCommitFeedback("Failed to persist settings to PostgreSQL.");
+      });
     setTimeout(() => setCommitFeedback(null), 5000);
 
-    // Broadcast across Supabase Realtime pipe (<200ms) to Customer and Rider apps
+    // Broadcast across Supabase Realtime pipe to Customer and Rider apps
     void broadcastUmarOsConfigUpdate({
       version: engine.getVersion(),
       operatingMode,
@@ -771,8 +825,8 @@ export function UmarOsVisualCustomizationStudio({
         primaryColor: palette.primary,
         accentColor: palette.accent || palette.primary,
         logoUrl: "/logo.jpg",
-        supportPhone: "+918000000000",
-        supportWhatsApp: "+918000000000",
+        supportPhone: "",
+        supportWhatsApp: "",
       },
       economics: {
         platformFeePaise: Math.round(platformFeeRupees * 100),
@@ -1097,7 +1151,7 @@ export function UmarOsVisualCustomizationStudio({
               {/* Theme Presets */}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-slate-500">Presets:</span>
-                {ROYAL_THEME_PRESETS.map((p) => (
+                {THEME_PRESETS.map((p) => (
                   <button
                     key={p.id}
                     type="button"
@@ -1397,13 +1451,13 @@ export function UmarOsVisualCustomizationStudio({
                         color: palette.accent,
                       }}
                     >
-                      4.9 Super Merchant
+                      4.9 Rating
                     </span>
                     <span className="text-[11px] text-slate-400 font-mono">18-22 mins</span>
                   </div>
 
                   <h4 className="mt-3 text-base font-bold" style={{ color: palette.foreground }}>
-                    Royal Biryani Darbar
+                    Sample Kitchen Listing
                   </h4>
                   <p className="text-xs mt-1" style={{ color: palette.muted }}>
                     Awadhi Biryani, Mughlai, Kebabs · Koramangala
@@ -1885,7 +1939,7 @@ export function UmarOsVisualCustomizationStudio({
                         {section.type === "category_grid" && (
                           <div>
                             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-                              Explore Super-App
+                              Browse Categories
                             </span>
                             <div className="grid grid-cols-4 gap-2 text-center text-[10px] font-bold">
                               {["Biryani", "Pizza", "Grocery", "Pharmacy"].map((cat, i) => (

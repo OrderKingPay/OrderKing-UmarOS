@@ -272,19 +272,19 @@ export class LiveOrchestrationEngine {
       },
     });
 
-    // 5. Sovereign Deterministic Rule Checker (Local PostgreSQL/RBAC State Verification)
+    // 5. Local Rule Fallback (Used only when external LLM APIs are unconfigured)
     this.registerProviderAdapter({
       id: "sovereign_local",
-      name: "Sovereign Deterministic Engine",
+      name: "Local Rule Fallback",
       vendor: "Sovereign",
       isConfigured: true,
-      activeModels: ["sovereign-rule-engine"],
+      activeModels: ["local-rule-fallback"],
       costPer1kTokensUsd: { input: 0, output: 0 },
-      maxContextTokens: 500000,
+      maxContextTokens: 128000,
       async executePrompt({ model, prompt }) {
         const start = performance.now();
         const promptTokens = Math.max(1, Math.ceil(prompt.length / 4));
-        const text = `[Sovereign ${model}] Local RBAC & ledger invariant check completed for: "${prompt.slice(0, 100)}"`;
+        const text = `[Local Fallback ${model}] Request recorded: "${prompt.slice(0, 100)}". Connect an external AI API key in Settings for live inference.`;
         const completionTokens = Math.max(1, Math.ceil(text.length / 4));
         const latencyMs = Math.max(1, Math.round(performance.now() - start));
         return {
@@ -342,14 +342,13 @@ export class LiveOrchestrationEngine {
           vendor: adapter.vendor,
           model: res.model,
           output: res.text,
-          confidenceScore: adapter.vendor === "Sovereign" ? 99.9 : 99.7,
+          confidenceScore: res.text.trim().length > 0 ? 95 : 0,
           tokensUsed: res.tokensUsed,
           estimatedCostInr: parseFloat(costInr.toFixed(4)),
           latencyMs: res.latencyMs,
-          verifiedFactual: true,
+          verifiedFactual: res.text.trim().length > 0,
           keyInsights: [
-            `Verified via ${adapter.name} weights`,
-            `Zero contradiction identified with platform rules`,
+            `Response received from ${adapter.name}`,
           ],
         };
 
@@ -377,11 +376,11 @@ export class LiveOrchestrationEngine {
       .filter((r): r is PromiseFulfilledResult<ModelOutputVerdict> => r.status === "fulfilled" && r.value.verifiedFactual)
       .map((r) => r.value);
 
-    // If all external failed, ensure at least the sovereign local verdict is available
+    // If all external failed, use local fallback notice
     if (validVerdicts.length === 0) {
       const localAdapter = this.adapters.get("sovereign_local")!;
       const localRes = await localAdapter.executePrompt({
-        model: "local-ultra-deterministic",
+        model: "local-rule-fallback",
         systemPrompt,
         prompt: params.prompt,
       });
@@ -391,12 +390,12 @@ export class LiveOrchestrationEngine {
         vendor: localAdapter.vendor,
         model: localRes.model,
         output: localRes.text,
-        confidenceScore: 99.9,
+        confidenceScore: 0,
         tokensUsed: localRes.tokensUsed,
         estimatedCostInr: 0,
         latencyMs: localRes.latencyMs,
-        verifiedFactual: true,
-        keyInsights: ["Local deterministic invariant verification active"],
+        verifiedFactual: false,
+        keyInsights: ["External LLM API keys required for live AI output"],
       });
     }
 

@@ -1431,3 +1431,81 @@ export const updateDiningReservationStatusFn = createServerFn({ method: "POST" }
     });
   });
 
+export interface OutletHardwareSettingsPayload {
+  paperWidth?: "58mm" | "80mm";
+  autoPrintKot?: boolean;
+  kitchenCopies?: number;
+  customerCopies?: number;
+  riderCopies?: number;
+  soundboxLang?: string;
+  soundboxVolume?: number;
+  autoReset6Am?: boolean;
+  lowStockThreshold?: number;
+}
+
+export const getOutletHardwareSettings = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((d: { restaurantId?: string }) => d)
+  .handler(async ({ context, data }) => {
+    return withVendor(context.userId, data.restaurantId, "settings.view", async (sql, ctx) => {
+      try {
+        const rows = await sql<{ value_json: OutletHardwareSettingsPayload | string | null }>`
+          select value_json from app_configurations
+          where key = ${`partner_settings:${ctx.restaurantId}`}
+          limit 1
+        `;
+        const raw = rows[0]?.value_json;
+        const parsed = typeof raw === "string" ? (JSON.parse(raw) as OutletHardwareSettingsPayload) : (raw ?? {});
+        return { restaurantId: ctx.restaurantId, settings: parsed };
+      } catch {
+        return { restaurantId: ctx.restaurantId, settings: {} as OutletHardwareSettingsPayload };
+      }
+    });
+  });
+
+export const saveOutletHardwareSettings = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { restaurantId?: string; settings: OutletHardwareSettingsPayload }) => d)
+  .handler(async ({ context, data }) => {
+    return withVendor(context.userId, data.restaurantId, "hours.edit", async (sql, ctx) => {
+      await sql`
+        create table if not exists app_configurations (
+          key text primary key,
+          value_json jsonb not null,
+          category text not null default 'general',
+          description text,
+          updated_at timestamptz not null default now(),
+          updated_by text
+        )
+      `;
+      const key = `partner_settings:${ctx.restaurantId}`;
+      const existingRows = await sql<{ value_json: OutletHardwareSettingsPayload | string | null }>`
+        select value_json from app_configurations where key = ${key} limit 1
+      `;
+      const existingRaw = existingRows[0]?.value_json;
+      const existing =
+        typeof existingRaw === "string"
+          ? (JSON.parse(existingRaw) as OutletHardwareSettingsPayload)
+          : (existingRaw ?? {});
+      const merged: OutletHardwareSettingsPayload = { ...existing, ...data.settings };
+      const jsonStr = JSON.stringify(merged);
+      await sql`
+        insert into app_configurations (key, value_json, category, description, updated_at, updated_by)
+        values (${key}, ${jsonStr}::jsonb, 'partner_operations', 'Partner printer, soundbox, and stock rules', now(), ${context.userId})
+        on conflict (key) do update set
+          value_json = excluded.value_json,
+          updated_at = now(),
+          updated_by = excluded.updated_by
+      `;
+      await writeAudit(sql, {
+        restaurantId: ctx.restaurantId,
+        actorUserId: context.userId,
+        action: "outlet_hardware_settings_updated",
+        entityType: "restaurant",
+        entityId: ctx.restaurantId,
+        detail: Object.keys(data.settings).join(","),
+      });
+      return { ok: true as const, settings: merged };
+    });
+  });
+

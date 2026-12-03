@@ -90,7 +90,7 @@ const DEFAULT_EXTENDED_SETTINGS: ExtendedCustomerUiConfig = {
 const PRESET_COLORS = [
   { name: "Crimson Red", hex: "#E23744", desc: "Classic food delivery red" },
   { name: "Forest Green", hex: "#0D3B2E", desc: "Clean dark green look" },
-  { name: "Royal Blue", hex: "#2563EB", desc: "High-trust payment blue" },
+  { name: "Payment Blue", hex: "#2563EB", desc: "High-contrast blue palette" },
   { name: "Warm Orange", hex: "#EA580C", desc: "Bright fast-food orange" },
   { name: "Fresh Teal", hex: "#0D9488", desc: "Fresh grocery & kitchen teal" },
   { name: "Indigo Purple", hex: "#4F46E5", desc: "Modern bold purple" },
@@ -102,9 +102,10 @@ interface Props {
   config?: any;
   onSave?: (updates: any) => Promise<boolean | void>;
   saving?: boolean;
+  section?: "all" | "theme" | "banners" | "navigation" | "cards" | "sections";
 }
 
-export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: Props) {
+export function CustomerAppUiSettings({ config, onSave, saving: parentSaving, section = "all" }: Props) {
   const [settings, setSettings] = useState<ExtendedCustomerUiConfig>(DEFAULT_EXTENDED_SETTINGS);
   const [initialSettings, setInitialSettings] = useState<ExtendedCustomerUiConfig>(DEFAULT_EXTENDED_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -454,6 +455,7 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: 
           {/* Left Controls Column (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
             {/* 1. Primary & Secondary Brand Colors */}
+            {(section === "all" || section === "theme") && (
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -578,8 +580,10 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: 
                 </div>
               </div>
             </div>
+            )}
 
             {/* 2. Corner Shape & Card Density */}
+            {(section === "all" || section === "cards") && (
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -680,8 +684,10 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: 
                 </label>
               </div>
             </div>
+            )}
 
             {/* 3. Light or Dark Screen Theme */}
+            {(section === "all" || section === "theme") && (
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -741,8 +747,10 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: 
                 </button>
               </div>
             </div>
+            )}
 
             {/* 4. Home Screen Sections & Text Customization */}
+            {(section === "all" || section === "banners" || section === "sections") && (
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -815,8 +823,10 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: 
                 ))}
               </div>
             </div>
+            )}
 
             {/* 5. Bottom Navigation Bar Tabs */}
+            {(section === "all" || section === "navigation") && (
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -858,6 +868,7 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving }: 
                 ))}
               </div>
             </div>
+            )}
           </div>
 
           {/* Right Live Phone Preview Column (5 cols) */}

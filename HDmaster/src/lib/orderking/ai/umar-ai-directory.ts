@@ -1,6 +1,6 @@
 /**
  * UMAR AI PLATFORM DIRECTORY & EXECUTIVE ACTION REGISTRY
- * Monorepo: HDmaster / Umar OS Sovereign Founder Console
+ * Monorepo: HDmaster / OrderKing Admin Console
  *
  * Provides:
  * 1. Comprehensive catalog of all 28+ Umar OS operational screens, settings subsystems, and fintech ledgers.
@@ -132,22 +132,22 @@ export const UMAR_OS_SCREENS: ScreenDefinition[] = [
     actionLabel: "View Orders Ledger",
   },
 
-  // 6. CEO Sovereign Radar
+  // 6. Operations Radar
   {
     id: "exec-ceo-radar",
     title: "Founder Operations Radar",
     category: "EXECUTIVE",
     route: "/app/ceo",
-    badgeText: "SOVEREIGN",
-    description: "Executive high-altitude dashboard tracking GMV, Net Revenue, Burn Rate, EBITDA margins, and ecosystem growth metrics.",
+    badgeText: "ADMIN",
+    description: "Executive dashboard tracking GMV, Net Revenue, Burn Rate, margins, and ecosystem metrics.",
     keywords: [
       "ceo", "executive", "founder command", "gmv", "revenue", "burn rate",
       "ebitda", "high level overview", "growth metrics", "top line", "profit"
     ],
-    actionLabel: "Open CEO Radar",
+    actionLabel: "Open Radar",
   },
 
-  // 7. Founder Sovereign Approvals
+  // 7. Admin Approvals
   {
     id: "exec-approvals",
     title: "Founder Approvals & Governance Gates",
@@ -333,7 +333,7 @@ export const UMAR_OS_SCREENS: ScreenDefinition[] = [
     category: "CMS & BRANDING",
     route: "/app/customization-studio",
     badgeText: "DESIGN TOKENS",
-    description: "Live real-time theme customization: Royal Emerald Green, Amber Gold, Crimson Velocity, typography, and dark mode.",
+    description: "Live theme customization: Emerald Green, Amber Gold, Crimson Velocity, typography, and dark mode.",
     keywords: [
       "branding", "theme", "color", "emerald green", "visual studio", "dark mode",
       "light mode", "palette", "typography", "fonts", "logo", "app colors"
@@ -642,7 +642,7 @@ export async function executeUmarAiExecutiveAction(
         });
         return {
           success: true,
-          message: "Royal Emerald theme (#10B981 / #F59E0B) applied to platform design tokens.",
+          message: "Emerald theme (#10B981 / #F59E0B) applied to platform design tokens.",
           receiptId,
         };
       }

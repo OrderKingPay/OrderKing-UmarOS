@@ -231,5 +231,34 @@ describe("Partner Better Auth Persistence & Cross-Platform Sync", () => {
       expect(transitionSrc).toContain("in ('ACCEPTED', 'PREPARING')");
       expect(transitionSrc).toContain("recordOrderEvent");
     });
+
+    it("enforces zero fake defaults, zero localStorage route bypasses, and real Postgres persistence for hardware/stock panels", () => {
+      for (const route of [
+        "dashboard.tsx",
+        "orders.tsx",
+        "menu.tsx",
+        "settlements.tsx",
+        "settings.tsx",
+        "promotions.tsx",
+      ]) {
+        const src = readFileSync(new URL(`../routes/${route}`, import.meta.url), "utf8");
+        expect(src).not.toContain('localStorage.getItem("orderking.phone.session")');
+      }
+
+      const promoSrc = readFileSync(new URL("../routes/promotions.tsx", import.meta.url), "utf8");
+      expect(promoSrc).not.toContain("|| 35000");
+
+      const dashSrc = readFileSync(new URL("../routes/dashboard.tsx", import.meta.url), "utf8");
+      expect(dashSrc).toContain("actualAvgPrepMinutes");
+
+      for (const panel of [
+        "catalogue-stock-controls-panel.tsx",
+        "kingpay-soundbox-settings-panel.tsx",
+        "thermal-printer-hardware-panel.tsx",
+      ]) {
+        const panelSrc = readFileSync(new URL(`../components/settings/${panel}`, import.meta.url), "utf8");
+        expect(panelSrc).toContain("saveOutletHardwareSettings");
+      }
+    });
   });
 });

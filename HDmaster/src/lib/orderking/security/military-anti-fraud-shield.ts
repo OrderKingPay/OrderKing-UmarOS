@@ -111,7 +111,10 @@ export class MilitaryAntiFraudShield {
   private rateLimitViolations = 0;
 
   constructor() {
-    const rawSecret = process.env.ORDERKING_SHIELD_SECRET || process.env.ENCRYPTION_KEY || "ORDERKING_MILITARY_SHIELD_SECURE_HMAC_KEY_2026";
+    const rawSecret =
+      process.env.ORDERKING_SHIELD_SECRET ||
+      process.env.ENCRYPTION_KEY ||
+      crypto.randomBytes(32).toString("hex");
     this.secretKey = crypto.createHash("sha256").update(rawSecret).digest();
   }
 

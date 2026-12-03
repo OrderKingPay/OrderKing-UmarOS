@@ -459,7 +459,7 @@ export function PartnerLocationMap({
 
   return (
     <div className={cn("space-y-2.5 font-sans", className)}>
-      {/* 1. Zomato Exact Search Bar with Autocomplete Dropdown */}
+      {/* Address search bar with autocomplete */}
       <div className="relative z-30">
         <div className="relative flex items-center">
           <Search className="absolute left-3.5 size-4 text-gray-400 pointer-events-none" />

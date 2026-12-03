@@ -40,7 +40,7 @@ const RESTAURANT_DEFS: { name: string; cuisine: string; area: string; veg: boole
   { name: "Spice Route Indian", cuisine: "North Indian", area: "Badarpur Road", veg: false },
   { name: "Café 37", cuisine: "Cafe", area: "Central", veg: true },
   { name: "Noodle Bar East", cuisine: "Chinese", area: "Sribhumi North", veg: false },
-  { name: "Royal Mughlai", cuisine: "Mughlai", area: "Station Road", veg: false },
+  { name: "Karimganj Mughlai", cuisine: "Mughlai", area: "Station Road", veg: false },
   { name: "Healthy Bowl", cuisine: "Bowls", area: "Central", veg: true },
   { name: "Dosa Point", cuisine: "South Indian", area: "Badarpur Road", veg: true },
   { name: "Grill & Shawarma", cuisine: "Grill", area: "Longai Road", veg: false },
@@ -157,7 +157,7 @@ async function seedV1(): Promise<void> {
     `insert into organizations (id, name, legal_name, tagline, data_mode)
      values ($1,$2,$3,$4,'ACTUAL')
      on conflict (id) do nothing`,
-    [DEFAULT_ORG_ID, "OrderKing", "OrderKing Foods Private Limited", "Command the marketplace."],
+    [DEFAULT_ORG_ID, "OrderKing", "Orderkingpay", "Food Delivery & Merchant Operations"],
   );
 
   await exec(

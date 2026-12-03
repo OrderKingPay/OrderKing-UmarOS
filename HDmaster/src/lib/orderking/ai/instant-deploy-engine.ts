@@ -47,42 +47,31 @@ export class InstantDeployEngine {
   <header class="max-w-5xl mx-auto w-full flex items-center justify-between py-4 border-b border-white/10">
     <div class="flex items-center gap-2">
       <span class="text-2xl font-black font-display tracking-tight text-amber-400">${name}</span>
-      <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">Sandbox Active · 100% Functional</span>
+      <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">HTML Preview Only</span>
     </div>
     <a href="#cta" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shadow-lg transition">
-      Get Started Now
+      Get Started
     </a>
   </header>
 
   <main class="max-w-4xl mx-auto w-full py-16 text-center space-y-6">
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
-      <span>Instant Autonomous Deployment via Umar OS</span>
-    </div>
     <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tight text-white leading-tight">
       ${name}
     </h1>
     <p class="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
-      ${customPrompt || "Engineered autonomously in 1 command with high-conversion UI, edge database integration, and sub-10ms CDN routing."}
+      ${customPrompt || "Static HTML draft generated locally. Deploy via Cloudflare Pages or Vercel CLI to publish live."}
     </p>
-    <div class="pt-6 flex flex-wrap justify-center gap-4">
-      <button onclick="console.info('System operational! In-browser sandbox fully reactive.')" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black text-sm shadow-xl hover:scale-105 transition">
-        Launch Local Core
-      </button>
-      <a href="https://orderking.in/king-pay" target="_blank" rel="noreferrer" class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/20 transition">
-        Open King Pay Gateway
-      </a>
-    </div>
   </main>
 
   <footer class="max-w-5xl mx-auto w-full py-6 border-t border-white/10 flex items-center justify-between text-xs text-slate-500">
-    <span>© ${new Date().getFullYear()} ${name}. All rights reserved.</span>
-    <span>Sovereign Deployment by Umar OS | Live Production</span>
+    <span>© ${new Date().getFullYear()} ${name}.</span>
+    <span>Local HTML Preview</span>
   </footer>
 </body>
 </html>`;
 
     const liveUrl = `data:text/html;charset=utf-8,${encodeURIComponent(String(previewBundleHtml ?? ""))}`;
-    const targetDomain = `https://${slug}.orderking.in`;
+    const targetDomain = "";
 
     return {
       deployId,
@@ -94,11 +83,11 @@ export class InstantDeployEngine {
       vercelDeployCommand: `npx vercel --prod --yes --name ${slug}`,
       cloudflareDeployCommand: `npx wrangler pages deploy dist --project-name ${slug}`,
       dockerfileContent: `FROM node:20-alpine\nWORKDIR /app\nCOPY . .\nRUN npm install && npm run build\nEXPOSE 3000\nCMD ["npm", "run", "start"]`,
-      filesGeneratedCount: 14,
+      filesGeneratedCount: 1,
       deployedAt: timestamp,
       status: "SANDBOX_PREVIEW_READY",
-      sslCertified: true,
-      edgeRegion: "Local Browser Sandbox (ap-south-1 Edge Deploy Ready)",
+      sslCertified: false,
+      edgeRegion: "Local Preview Only (not deployed)",
     };
   }
 }

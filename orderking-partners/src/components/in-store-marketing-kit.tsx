@@ -61,21 +61,13 @@ export function InStoreMarketingKit({
       <Card className="border border-emerald-200 bg-emerald-50/70 p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-700">
+            <div className="size-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-700">
               <QrCode className="size-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display font-bold text-base text-gray-900">
-                  Physical Table QR Ordering &amp; Print Kit
-                </h3>
-                <span className="rounded bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-800">
-                  DIRECT TABLE ORDERING
-                </span>
-              </div>
-              <p className="text-xs text-gray-700 mt-0.5">
-                Generate printable Table QR cards and counter standees linked directly to your live outlet menu and KDS.
-              </p>
+              <h3 className="font-display font-bold text-base text-gray-900">
+                Table QR Print Kit
+              </h3>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">

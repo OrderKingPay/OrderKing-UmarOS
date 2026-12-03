@@ -517,8 +517,8 @@ export const DEFAULT_SCHEDULE_WINDOWS: ServiceScheduleWindow[] = [
   },
 ];
 
-// Default sovereign zones centered on Sribhumi / Karimganj
-export const DEFAULT_SOVEREIGN_ZONES: ServiceZone[] = [
+// Default service zones centered on Sribhumi / Karimganj
+export const DEFAULT_SERVICE_ZONES: ServiceZone[] = [
   {
     id: "zone_sribhumi_core",
     name: "Karimganj / Sribhumi Central Hub",

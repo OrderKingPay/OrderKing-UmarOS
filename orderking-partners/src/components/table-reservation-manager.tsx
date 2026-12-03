@@ -562,7 +562,11 @@ export function useTableReservations(restaurantId?: string): TableReservationHoo
     depositAmount?: number;
     occasion?: string;
   }) => {
-    const ref = "WI-" + Math.floor(10000 + Math.random() * 90000);
+    const token =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 5).toUpperCase()
+        : Date.now().toString(36).slice(-5).toUpperCase();
+    const ref = `WI-${token}`;
     const deposit = walkInData.depositAmount ?? 0;
     const finances = calculateReservationFinancesPaise(deposit, 500);
     const timeNow = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });

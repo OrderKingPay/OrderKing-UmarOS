@@ -306,7 +306,10 @@ export class McpServerRuntime {
   private authorizedTokens: Record<string, { role: string; permissions: string[] }>;
 
   constructor(config: McpServerConfig = {}) {
-    this.secretKey = config.secretKey || "sovereign_umar_mcp_hmac_secret_2026";
+    this.secretKey =
+      config.secretKey ||
+      (typeof process !== "undefined" ? process.env?.MCP_HMAC_SECRET : undefined) ||
+      `ephemeral_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     this.requireAuth = config.requireAuth ?? true;
     this.authorizedTokens = {
       ...DEFAULT_AUTHORIZED_TOKENS,

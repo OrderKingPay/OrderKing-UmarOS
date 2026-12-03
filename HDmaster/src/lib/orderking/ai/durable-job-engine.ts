@@ -72,33 +72,25 @@ export class DurableJobEngine {
     if (!job) throw new Error(`Job ${id} not found.`);
 
     job.status = "RUNNING";
-    job.logs.push(`[${new Date().toLocaleTimeString()}] Worker started execution`);
+    job.logs.push(`[${new Date().toLocaleTimeString()}] Job marked running; awaiting external worker step completion.`);
+    return job;
+  }
 
-    // execute progressive execution
-    let currentIdx = 0;
-    const interval = setInterval(() => {
-      if (currentIdx < job.steps.length) {
-        job.steps[currentIdx].status = "RUNNING";
-        job.steps[currentIdx].startedAt = new Date().toLocaleTimeString();
-
-        setTimeout(() => {
-          if (job.steps[currentIdx]) {
-            job.steps[currentIdx].status = "COMPLETED";
-            job.steps[currentIdx].completedAt = new Date().toLocaleTimeString();
-            job.currentStepIndex = currentIdx + 1;
-            job.progressPercent = Math.round(((currentIdx + 1) / job.steps.length) * 100);
-            job.logs.push(`[${new Date().toLocaleTimeString()}] Step "${job.steps[currentIdx].label}" completed`);
-            currentIdx++;
-          }
-        }, 600);
-      } else {
-        clearInterval(interval);
+  completeStep(id: string, stepIndex: number): DurableJob {
+    const job = this.jobs.get(id);
+    if (!job) throw new Error(`Job ${id} not found.`);
+    const step = job.steps[stepIndex];
+    if (step) {
+      step.status = "COMPLETED";
+      step.completedAt = new Date().toLocaleTimeString();
+      const doneCount = job.steps.filter((s) => s.status === "COMPLETED").length;
+      job.currentStepIndex = doneCount;
+      job.progressPercent = job.steps.length > 0 ? Math.round((doneCount / job.steps.length) * 100) : 100;
+      if (doneCount === job.steps.length) {
         job.status = "COMPLETED";
         job.completedAt = new Date().toISOString().replace("T", " ").slice(0, 16);
-        job.logs.push(`[${new Date().toLocaleTimeString()}] All steps verified and completed.`);
       }
-    }, 1200);
-
+    }
     return job;
   }
 

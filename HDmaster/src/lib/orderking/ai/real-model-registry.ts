@@ -82,7 +82,7 @@ export function getVerifiedModelRegistry(): VerifiedModelRecord[] {
   return [
     {
       id: "local-ultra",
-      displayName: "Umar Sovereign Local Engine",
+      displayName: "Local Rule Fallback",
       provider: "Local Core",
       realApiId: "local-core",
       connectionStatus: "UNAVAILABLE",

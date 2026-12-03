@@ -41,8 +41,12 @@ import {
   TIER_CONFIGS,
 } from "@/lib/orderking/franchise-engine";
 
-export function B2BFranchiseOnboardingEngine() {
-  const [activeTab, setActiveTab] = useState<"ledger" | "generator" | "playbook">("ledger");
+export function B2BFranchiseOnboardingEngine({
+  initialTab = "ledger",
+}: {
+  initialTab?: "ledger" | "generator" | "playbook";
+} = {}) {
+  const [activeTab, setActiveTab] = useState<"ledger" | "generator" | "playbook">(initialTab);
   const [loading, setLoading] = useState(true);
   const [contracts, setContracts] = useState<B2BFranchiseContractRecord[]>([]);
   const [metrics, setMetrics] = useState<FranchiseSummaryMetrics>({
@@ -421,16 +425,14 @@ export function B2BFranchiseOnboardingEngine() {
             </span>
           </button>
 
-          <a
-            href="#b2b-sales-deck-generator"
+          <button
+            type="button"
+            onClick={() => setActiveTab("generator")}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all text-orange-900 bg-orange-50 hover:bg-orange-100 border border-orange-300"
           >
             <FileText className="h-4 w-4 text-orange-600" />
-            <span>B2B SaaS Sales Deck Generator</span>
-            <span className="rounded-full bg-orange-200 text-orange-950 text-[9px] px-1.5 py-0.2 uppercase font-semibold">
-              Pitch
-            </span>
-          </a>
+            <span>New Contract &amp; Economics</span>
+          </button>
         </div>
       </div>
 
@@ -606,7 +608,6 @@ export function B2BFranchiseOnboardingEngine() {
                                     }}
                                     className="block text-[10px] font-semibold text-emerald-700 hover:text-emerald-900 hover:underline"
                                   >
-                                    Record Payment →
                                     Record Payment
                                   </button>
                                 </div>
@@ -637,7 +638,6 @@ export function B2BFranchiseOnboardingEngine() {
                                     }}
                                     className="block text-[10px] font-semibold text-blue-700 hover:text-blue-900 hover:underline"
                                   >
-                                    Sign Contract →
                                     Sign Contract
                                   </button>
                                 </div>
@@ -859,7 +859,7 @@ export function B2BFranchiseOnboardingEngine() {
                     required
                     value={formLegalEntity}
                     onChange={(e) => setFormLegalEntity(e.target.value)}
-                    placeholder="e.g. Royal Bengal Hospitality Pvt. Ltd."
+                    placeholder="e.g. Partner Hospitality Pvt. Ltd."
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
                 </div>
@@ -1044,7 +1044,7 @@ export function B2BFranchiseOnboardingEngine() {
         )}
 
         {/* ========================================================================= */}
-        {/* TAB 3: PLAYBOOK */}
+        {/* TAB 3: COMMERCIAL TERMS & COMPLIANCE REFERENCE */}
         {/* ========================================================================= */}
         {activeTab === "playbook" && (
           <div className="max-w-4xl mx-auto space-y-6">
@@ -1055,83 +1055,30 @@ export function B2BFranchiseOnboardingEngine() {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    The Executive of Capital Acquisition: Founder Pre-Launch Playbook
+                    Merchant Onboarding &amp; GST Invoicing Reference
                   </h2>
                   <p className="text-xs text-slate-600">
-                    How the Founder monetizes OrderKing via B2B restaurant setup fees before spending ₹1 on consumer ads.
+                    Configure restaurant onboarding tiers and issue Form GST INV-1 invoices under GSTIN 18AFXPH9838M1Z9.
                   </p>
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 pt-4 space-y-6 text-xs text-slate-700 leading-relaxed">
+              <div className="border-t border-slate-100 pt-4 space-y-4 text-xs text-slate-700 leading-relaxed">
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-2">
-                    <span className="h-5 w-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px]">
-                      1
-                    </span>
-                    The Core Philosophy: Collect From Restaurants First
+                  <h4 className="font-bold text-slate-900 text-sm mb-1">
+                    1. Statutory Invoicing
                   </h4>
                   <p>
-                    Typical food delivery founders spend millions of rupees running consumer ads while restaurants sit on the platform for free.
-                    <strong> OrderKing flips this completely.</strong> By framing the platform as an elite, curated private fleet with zero surge pricing,
-                    we charge restaurants an immediate <strong>₹10,000 to ₹50,000 Priority Onboarding Fee</strong>.
+                    Setup and digitization invoices use <strong>SAC Code 998314</strong> with 18% GST (9% CGST + 9% SGST) issued by Orderkingpay (GSTIN 18AFXPH9838M1Z9).
                   </p>
                 </div>
 
-                <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-2">
-                  <div className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    The Mathematics of Instant Runway:
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-slate-800">
-                    <div className="bg-white p-3 rounded-lg border border-slate-200">
-                      <div className="text-slate-500 text-[10px]">20 Restaurants @ ₹25k</div>
-                      <div className="text-base font-bold text-emerald-700">₹5,00,000 Cash</div>
-                      <div className="text-[10px] text-slate-500">Immediate operations capital</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-lg border border-slate-200">
-                      <div className="text-slate-500 text-[10px]">40 Restaurants @ ₹25k</div>
-                      <div className="text-base font-bold text-emerald-700">₹10,00,000 Cash</div>
-                      <div className="text-[10px] text-slate-500">Covers rider fleet initial float</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-lg border border-slate-200">
-                      <div className="text-slate-500 text-[10px]">10 Flagships @ ₹50k</div>
-                      <div className="text-base font-bold text-emerald-700">₹5,00,000 Cash</div>
-                      <div className="text-[10px] text-slate-500">Premium cloud brand revenue</div>
-                    </div>
-                  </div>
-                </div>
-
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-2">
-                    <span className="h-5 w-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px]">
-                      2
-                    </span>
-                    The In-Person Pitch Script to Restaurant Owners
-                  </h4>
-                  <div className="rounded-xl bg-orange-50/60 border border-orange-200 p-4 text-orange-950 space-y-2 italic font-sans text-xs">
-                    <p>
-                      "Third-party aggregators charge 28% to 32% commission per order alongside peak-hour surge fees."
-                    </p>
-                    <p>
-                      OrderKing is our city’s native hyper-dedicated delivery network. We only accept <strong>25 handpicked restaurants</strong> for our official grand launch.
-                      Because we limit launch cohort capacity, rider staging is prioritized near partner outlets with a target sub-8 minute pick-up SLA.
-                    </p>
-                    <p>
-                      Our setup fee is ₹25,000, including menu photography and a 16.5% commission cap.
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-2">
-                    <span className="h-5 w-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px]">
-                      3
-                    </span>
-                    Enforceability & Compliance
+                  <h4 className="font-bold text-slate-900 text-sm mb-1">
+                    2. Governing Law &amp; Jurisdiction
                   </h4>
                   <p>
-                    Every agreement generated through this terminal incorporates <strong>SAC Code 998314</strong> (Information Technology & Cataloguing Services),
-                    is compliant with <strong>GST INV-1 standard</strong>, and binds both parties under the Arbitration and Conciliation Act, 1996 with jurisdiction in Assam, India.
+                    Agreements bind both parties under Indian contract law and the Arbitration and Conciliation Act, 1996 with jurisdiction in Karimganj, Assam - 788710.
                   </p>
                 </div>
               </div>
@@ -1151,7 +1098,7 @@ export function B2BFranchiseOnboardingEngine() {
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-blue-600" />
                 <h3 className="font-bold text-sm text-slate-900">
-                  Master Merchant Franchise & Integration Agreement (MMSA)
+                  Merchant Service Agreement
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -1174,10 +1121,10 @@ export function B2BFranchiseOnboardingEngine() {
             <div className="p-8 space-y-6 max-h-[75vh] overflow-y-auto text-xs leading-relaxed font-serif bg-white text-slate-800">
               <div className="text-center border-b border-slate-200 pb-4 space-y-1">
                 <div className="text-lg font-bold tracking-tight text-slate-900 font-sans uppercase">
-                  OrderKing Technologies Private Limited
+                  Orderkingpay (OrderKing)
                 </div>
                 <div className="text-[11px] text-slate-600 font-sans">
-                  Corporate Identification &amp; Hyperlocal Cloud Commerce Operations | CIN: U72900AS2026PTC019823
+                  GSTIN: 18AFXPH9838M1Z9 | Karimganj, Assam - 788710
                 </div>
                 <div className="text-[10px] font-mono text-slate-500 font-sans">
                   Agreement Reference: <strong>{viewingContract.contract_number}</strong> | Date:{" "}
@@ -1191,13 +1138,11 @@ export function B2BFranchiseOnboardingEngine() {
 
               <div className="space-y-2">
                 <p>
-                  <strong>THIS MASTER MERCHANT SERVICE AGREEMENT (the “Agreement”)</strong> is entered into as of{" "}
+                  <strong>THIS MERCHANT SERVICE AGREEMENT (the “Agreement”)</strong> is entered into as of{" "}
                   {new Date(viewingContract.created_at).toLocaleDateString("en-IN")}, by and between:
                 </p>
                 <p>
-                  <strong>ORDERKING TECHNOLOGIES PRIVATE LIMITED</strong>, an incorporated entity having its principal corporate office at
-                  OrderKing Corporate Headquarters (hereinafter referred to as the <strong>“Company”</strong>,
-                  which expression shall include its successors and permitted assigns);
+                  <strong>ORDERKINGPAY</strong> (operating OrderKing, GSTIN 18AFXPH9838M1Z9, Karimganj, Assam - 788710, hereinafter referred to as the <strong>“Platform”</strong>);
                 </p>
                 <p className="text-center font-bold font-sans text-slate-500 uppercase text-[10px]">AND</p>
                 <p>
@@ -1268,11 +1213,11 @@ export function B2BFranchiseOnboardingEngine() {
               {/* Signature Blocks */}
               <div className="border-t-2 border-slate-300 pt-6 grid grid-cols-2 gap-8 font-sans">
                 <div className="space-y-2">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">For OrderKing Technologies Pvt Ltd:</div>
-                  <div className="font-bold text-slate-900">Umar Farooq</div>
-                  <div className="text-[10px] text-slate-500">Founder & Chief Executive Officer</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-500">For Orderkingpay:</div>
+                  <div className="font-bold text-slate-900">Authorized Signatory</div>
+                  <div className="text-[10px] text-slate-500">GSTIN 18AFXPH9838M1Z9 · Assam - 788710</div>
                   <div className="font-mono text-[9px] text-emerald-700 bg-emerald-50 p-2 rounded border border-emerald-200">
-                    STATUS: DIGITALLY SEALED (OK-EXEC-AUTHORIZED)
+                    STATUS: ISSUED
                   </div>
                 </div>
 

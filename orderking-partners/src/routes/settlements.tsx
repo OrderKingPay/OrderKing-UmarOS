@@ -34,15 +34,8 @@ import {
 
 export const Route = createFileRoute("/settlements")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: SettlementsPage
@@ -130,11 +123,11 @@ function SettlementsPage() {
                 Restaurant Setup Required
               </span>
             </div>
-            <h2 className="font-display text-2xl font-black text-gray-900">
-              Settlements & Direct Bank Payouts
+            <h2 className="font-display text-xl font-black text-gray-900">
+              Settlements &amp; Payouts
             </h2>
-            <p className="text-sm text-gray-600 leading-relaxed">
-              Register your restaurant and bank account details (IFSC, Account Number) to access daily T+1 automated payouts and statutory GSTR-1 tax invoices.
+            <p className="text-sm text-gray-600">
+              Add your restaurant and bank account details to enable bank payouts.
             </p>
             <Button asChild size="lg" className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold h-12 px-8 rounded-xl shadow-md shadow-red-500/20">
               <Link to="/onboarding">Complete Restaurant Registration</Link>

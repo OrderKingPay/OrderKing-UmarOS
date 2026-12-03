@@ -27,11 +27,11 @@ export const en = {
     passwordHint: "At least 8 characters",
   },
   landing: {
-    kicker: "Order King Restaurant Partner Portal",
+    kicker: "Order King Partner",
     title: "Restaurant Onboarding & Kitchen Operations",
-    body: "Order King partner platform for real-time kitchen order dispatch, live menu management, and direct daily bank settlements.",
+    body: "Live orders, menu controls, and daily bank settlements.",
     cta: "Register Restaurant",
-    forOwners: "Dedicated portal for restaurant partners. Live orders, real-time menu availability, kitchen display, and verified bank payouts.",
+    forOwners: "Live orders, menu updates, KDS, and payouts.",
   },
   nav: {
     home: "Home",

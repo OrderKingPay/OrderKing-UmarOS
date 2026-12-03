@@ -15,36 +15,22 @@ import {
   saveAdCampaign,
   getAnalytics,
 } from "@/lib/server/api-finance";
-import { getMenu } from "@/lib/server/api-menu";
 import { formatINR, rupeesToPaise } from "@/lib/money";
 import { can } from "@/lib/rbac";
 import { platformConfig } from "@/lib/platform-config";
 import type { PromotionKind } from "@/lib/contracts";
 import { InStoreMarketingKit } from "@/components/in-store-marketing-kit";
 import {
-  Camera,
   CheckCircle2,
-  Clock,
-  Layers,
   Megaphone,
-  ShieldCheck,
-  Sparkles,
   Tag,
-  TrendingUp,
   UtensilsCrossed,
 } from "lucide-react";
 
 export const Route = createFileRoute("/promotions")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: PromotionsPage
@@ -64,12 +50,6 @@ function PromotionsPage() {
   const adQuery = useQuery({
     queryKey: ["adCampaign", vendor.restaurantId],
     queryFn: () => getAdCampaign({ data: { restaurantId: vendor.restaurantId } }),
-    enabled: Boolean(vendor.restaurantId),
-  });
-
-  const menuQuery = useQuery({
-    queryKey: ["menu", vendor.restaurantId],
-    queryFn: () => getMenu({ data: { restaurantId: vendor.restaurantId } }),
     enabled: Boolean(vendor.restaurantId),
   });
 
@@ -102,23 +82,6 @@ function PromotionsPage() {
   const activeDailyBudgetPaise =
     adQuery.data?.dailyBudgetPaise ?? rupeesToPaise(Math.max(0, Number(adBudgetRupees) || 250));
 
-  // Live catalog conversion audit metrics from getMenu
-  const activeMenuItems = (menuQuery.data?.items ?? []).filter((item) => item.isActive);
-  const totalMenuCount = activeMenuItems.length;
-  const itemsWithPhotoCount = activeMenuItems.filter(
-    (item) => Boolean(item.image_url && item.image_url.trim().length > 0),
-  ).length;
-  const itemsWithPortionCount = activeMenuItems.filter((item) => {
-    const hasTags = Boolean(item.tags && item.tags.trim().length > 0);
-    const hasDesc = Boolean(item.description && item.description.trim().length >= 15);
-    const hasMultiVariants = (item.variants?.length ?? 0) > 1;
-    return hasTags || hasDesc || hasMultiVariants;
-  }).length;
-  const itemsWithAddonsCount = activeMenuItems.filter(
-    (item) => (item.addonIds?.length ?? 0) > 0,
-  ).length;
-  const activeAddonsCount = (menuQuery.data?.addons ?? []).filter((a) => a.isActive).length;
-
   // Live 7-day daypart order counts from getAnalytics
   const hourBuckets = analyticsQuery.data?.hours ?? [];
   const countOrdersInHours = (startHour: number, endHourInclusive: number) =>
@@ -129,7 +92,7 @@ function PromotionsPage() {
   const lunchOrders7d = countOrdersInHours(12, 15);
   const snackOrders7d = countOrdersInHours(16, 18);
   const dinnerOrders7d = countOrdersInHours(19, 22);
-  const weekAovPaise = analyticsQuery.data?.summary.aovPaise || 35000;
+  const weekAovPaise = analyticsQuery.data?.summary.aovPaise ?? 0;
   const promoOrders7d = analyticsQuery.data?.promotions.orders ?? 0;
   const promoRestSpend7dPaise = analyticsQuery.data?.promotions.restaurantFundedPaise ?? 0;
 
@@ -198,304 +161,95 @@ function PromotionsPage() {
           />
         ) : (
           <>
-            {/* Recommended Promotions & Offers */}
-            <Card className="space-y-5 border-gray-200 bg-white p-5 shadow-xs">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-200 pb-4">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-xl border border-orange-200 bg-orange-50 p-2.5 text-orange-600 shrink-0">
-                    <Sparkles className="size-5" />
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-base font-bold text-gray-900">
-                        Recommended Promotions &amp; Discounts
-                      </h2>
-                      <span className="rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-mono uppercase text-orange-800">
-                        Insights
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-gray-700 leading-relaxed">
-                      Recommended offers to increase order volume and repeat diners for{" "}
-                      <span className="font-semibold text-gray-900">
-                        {vendor.selected?.restaurantName ?? "your kitchen"}
-                      </span>
-                      &apos;s active catalog ({totalMenuCount} dishes) and{" "}
-                      {activeRestCount} active offer(s).
-                    </p>
-                  </div>
+            {/* Quick Offer Presets & Live Stats */}
+            <Card className="space-y-3 border-gray-200 bg-white p-4 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-gray-700">
+                  <span className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1">
+                    7d AOV:{" "}
+                    <strong className="text-emerald-700">
+                      {weekAovPaise > 0 ? formatINR(weekAovPaise) : "—"}
+                    </strong>
+                  </span>
+                  <span className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1">
+                    Promo Orders (7d): <strong className="text-gray-900">{promoOrders7d}</strong>
+                  </span>
+                  <span className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1">
+                    Active: <strong className="text-gray-900">{activeRestCount}</strong>
+                  </span>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-gray-700">
-                    7-Day AOV: <span className="font-bold text-emerald-700">{formatINR(weekAovPaise)}</span>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-gray-700">
-                    Promo Orders (7d): <span className="font-bold text-gray-900">{promoOrders7d}</span>
-                  </div>
-                </div>
+                <Link to="/settlements" className="text-xs font-bold text-[#E23744] hover:underline">
+                  Settlements Ledger →
+                </Link>
               </div>
 
               {playbookAppliedNotice ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
-                  <span className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                  <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
                     {playbookAppliedNotice}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPlaybookAppliedNotice(null)}
-                    className="text-[11px] font-mono underline text-emerald-700 hover:text-gray-900"
+                    className="text-[11px] font-mono underline text-emerald-700"
                   >
                     Dismiss
                   </button>
                 </div>
               ) : null}
 
-              {/* Section 1: Meal-Period Gap Strategy */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Clock className="size-4 text-orange-600" />
-                    <h3 className="font-display text-sm font-bold text-gray-900">
-                      1. Meal-Period Demand Strategy
-                    </h3>
-                  </div>
-                  <span className="text-[11px] text-gray-500">
-                    Target off-peak kitchen capacity or increase family basket size during peak dinner hours
-                  </span>
-                </div>
-
-                <div className="grid gap-3 md:grid-cols-3">
-                  {/* Lunch Combo Bundles */}
-                  <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-700">
-                          12:00 – 15:00 IST
-                        </span>
-                        <span className="text-[11px] font-mono text-gray-500 tabular">
-                          7d Volume: {lunchOrders7d} orders
-                        </span>
-                      </div>
-                      <div className="font-semibold text-sm text-gray-900">Lunch Combo Bundles</div>
-                      <p className="text-xs text-gray-500 leading-relaxed">
-                        Working professionals and solo diners look for single-serve thalis, bowls, or main + beverage bundles with predictable pricing under ₹249.
-                      </p>
-                      <div className="rounded-lg border border-gray-200/90 bg-white/70 p-2 text-[11px] text-gray-700">
-                        <span className="font-semibold text-emerald-700">Recommended Setup:</span> Flat ₹40 Off on orders above ₹199 (caps discount at ≤20% of food value).
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="w-full text-xs"
-                      onClick={() =>
-                        applyMealPeriodPreset({
-                          label: "Lunch Combo Bundles",
-                          offerName: "Lunch Combo Saver (12:00–15:00)",
-                          kind: "fixed",
-                          amountRupees: "40",
-                          minOrderRupees: "199",
-                        })
-                      }
-                    >
-                      Apply Lunch Preset
-                    </Button>
-                  </div>
-
-                  {/* Evening Snack / Chai Combos */}
-                  <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-mono font-semibold text-orange-700">
-                          16:00 – 18:30 IST
-                        </span>
-                        <span className="text-[11px] font-mono text-gray-500 tabular">
-                          7d Volume: {snackOrders7d} orders
-                        </span>
-                      </div>
-                      <div className="font-semibold text-sm text-gray-900">Evening Snack / Chai Combos</div>
-                      <p className="text-xs text-gray-500 leading-relaxed">
-                        Utilize idle kitchen prep line hours between lunch and dinner by pairing quick-prep starters, chaat, or rolls with hot/cold beverages.
-                      </p>
-                      <div className="rounded-lg border border-gray-200/90 bg-white/70 p-2 text-[11px] text-gray-700">
-                        <span className="font-semibold text-orange-700">Recommended Setup:</span> 15% Off up to ₹45 on ₹149+ minimum order to drive high-frequency afternoon orders.
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="w-full text-xs"
-                      onClick={() =>
-                        applyMealPeriodPreset({
-                          label: "Evening Snack / Chai Combos",
-                          offerName: "Evening Snack & Chai Combo (16:00–18:30)",
-                          kind: "percent",
-                          percent: "15",
-                          minOrderRupees: "149",
-                          maxDiscountRupees: "45",
-                        })
-                      }
-                    >
-                      Apply Evening Snack Preset
-                    </Button>
-                  </div>
-
-                  {/* Dinner Family Packs */}
-                  <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-mono font-semibold text-indigo-700">
-                          19:00 – 22:30 IST
-                        </span>
-                        <span className="text-[11px] font-mono text-gray-500 tabular">
-                          7d Volume: {dinnerOrders7d} orders
-                        </span>
-                      </div>
-                      <div className="font-semibold text-sm text-gray-900">Dinner Family Packs</div>
-                      <p className="text-xs text-gray-500 leading-relaxed">
-                        Households ordering dinner add multiple mains, breads, and desserts when incentivized with a clear step-up basket threshold.
-                      </p>
-                      <div className="rounded-lg border border-gray-200/90 bg-white/70 p-2 text-[11px] text-gray-700">
-                        <span className="font-semibold text-indigo-700">Recommended Setup:</span> Flat ₹90 Off on orders above ₹499 to lift AOV while keeping discount ≤18%.
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="w-full text-xs"
-                      onClick={() =>
-                        applyMealPeriodPreset({
-                          label: "Dinner Family Packs",
-                          offerName: "Dinner Family Pack Discount (19:00–22:30)",
-                          kind: "fixed",
-                          amountRupees: "90",
-                          minOrderRupees: "499",
-                        })
-                      }
-                    >
-                      Apply Dinner Family Preset
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Section 2: Menu Conversion Checklist Grounded in Live Catalog */}
-              <div className="space-y-3 border-t border-gray-200 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <UtensilsCrossed className="size-4 text-emerald-600" />
-                    <h3 className="font-display text-sm font-bold text-gray-900">
-                      2. Menu Conversion Checklist (Live Storefront Audit)
-                    </h3>
-                  </div>
-                  <Link
-                    to="/menu"
-                    className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline"
-                  >
-                    Open Dish Studio (/menu)
-                  </Link>
-                </div>
-
-                <div className="grid gap-3 md:grid-cols-3">
-                  {/* 4:3 Studio Photos */}
-                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                        <Camera className="size-3.5 text-emerald-600" />
-                        4:3 Studio Dish Photos
-                      </span>
-                      <span className="rounded border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-mono text-emerald-700 tabular">
-                        {itemsWithPhotoCount}/{totalMenuCount} dishes
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 leading-relaxed">
-                      {totalMenuCount === 0
-                        ? "Add active dishes in Dish Studio and upload 4:3 photos so customers can see portion sizes."
-                        : itemsWithPhotoCount === totalMenuCount
-                          ? "All active dishes have verified photographs. Well-lit 4:3 photos build immediate visual trust on your menu page."
-                          : `${totalMenuCount - itemsWithPhotoCount} active dish(es) are missing photos. Prioritize top-selling mains and combos in Dish Studio.`}
-                    </p>
-                  </div>
-
-                  {/* Clear Portion Sizing */}
-                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                        <Layers className="size-3.5 text-orange-600" />
-                        Clear Portion Sizing
-                      </span>
-                      <span className="rounded border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-mono text-orange-700 tabular">
-                        {itemsWithPortionCount}/{totalMenuCount} dishes
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 leading-relaxed">
-                      Specify gram/ml weight or serving count (&ldquo;Serves 1 · 250g&rdquo; or &ldquo;Family Pack · Serves 4&rdquo;) to prevent portion disputes.
-                    </p>
-                  </div>
-
-                  {/* Add-on Beverage / Dessert Pairing */}
-                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                        <TrendingUp className="size-3.5 text-indigo-400" />
-                        Beverage &amp; Dessert Add-ons
-                      </span>
-                      <span className="rounded border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-mono text-indigo-700 tabular">
-                        {itemsWithAddonsCount}/{totalMenuCount} paired ({activeAddonsCount} add-ons)
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 leading-relaxed">
-                      Attach high-margin beverages (Masala Chaas, Fresh Lime Soda) and desserts (Gulab Jamun, Brownie) as 1-tap add-ons on main course items to grow AOV organically.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Commercial Terms & Statutory Policy for Restaurant-Funded Promotions */}
-            <Card className="space-y-4 border-gray-200 bg-white shadow-xs p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-200 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="size-5 text-[#E23744]" />
-                  <div>
-                    <h3 className="font-display text-base font-bold text-gray-900">
-                      Promotional Terms &amp; Settlement Policy
-                    </h3>
-                    <p className="text-xs text-gray-500">
-                      Official commercial guidelines and statutory tax treatment for restaurant-funded customer offers.
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  to="/settlements"
-                  className="text-xs font-bold text-[#E23744] hover:underline"
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-gray-500">Quick Presets:</span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 text-xs"
+                  onClick={() =>
+                    applyMealPeriodPreset({
+                      label: "Lunch",
+                      offerName: "Lunch Combo Saver (12:00–15:00)",
+                      kind: "fixed",
+                      amountRupees: "40",
+                      minOrderRupees: "199",
+                    })
+                  }
                 >
-                  View Settlements Ledger →
-                </Link>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3 text-xs">
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-1.5">
-                  <div className="font-bold text-gray-900">1. Restaurant-Funded Discounts</div>
-                  <p className="text-gray-600 leading-relaxed">
-                    Customer discounts configured here are funded by the restaurant. The discount is deducted directly from gross food sales before platform fees are calculated.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-1.5">
-                  <div className="font-bold text-gray-900">2. Section 9(5) CGST Remittance</div>
-                  <p className="text-gray-600 leading-relaxed">
-                    OrderKing remits the statutory 5% GST directly to the Government on discounted order values. Partners carry zero tax liability on delivery orders.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-1.5">
-                  <div className="font-bold text-gray-900">3. Daily T+1 Bank Settlements</div>
-                  <p className="text-gray-600 leading-relaxed">
-                    All promotional orders are settled on the next business day (T+1) via NEFT/RTGS with itemized order-level deduction breakdowns and unique UTR.
-                  </p>
-                </div>
+                  Lunch ₹40 off ≥₹199 ({lunchOrders7d})
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 text-xs"
+                  onClick={() =>
+                    applyMealPeriodPreset({
+                      label: "Snacks",
+                      offerName: "Evening Snack & Chai Combo (16:00–18:30)",
+                      kind: "percent",
+                      percent: "15",
+                      minOrderRupees: "149",
+                      maxDiscountRupees: "45",
+                    })
+                  }
+                >
+                  Snacks 15% off ≥₹149 ({snackOrders7d})
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 text-xs"
+                  onClick={() =>
+                    applyMealPeriodPreset({
+                      label: "Dinner",
+                      offerName: "Dinner Family Pack (19:00–22:30)",
+                      kind: "fixed",
+                      amountRupees: "90",
+                      minOrderRupees: "499",
+                    })
+                  }
+                >
+                  Dinner ₹90 off ≥₹499 ({dinnerOrders7d})
+                </Button>
               </div>
             </Card>
 

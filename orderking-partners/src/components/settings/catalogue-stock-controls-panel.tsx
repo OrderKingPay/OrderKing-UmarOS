@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getNextDay06AM } from "@/lib/ai/order-king-spark";
+import { getOutletHardwareSettings, saveOutletHardwareSettings } from "@/lib/server/api-more";
 import {
   Clock,
   RefreshCw,
@@ -16,7 +17,7 @@ export interface CatalogueStockControlsPanelProps {
 }
 
 export function CatalogueStockControlsPanel({
-  restaurantId: _restaurantId,
+  restaurantId,
 }: CatalogueStockControlsPanelProps) {
   // 1. Automated 06:00 AM Next-Day Stock Reset Toggle
   const [autoReset6Am, setAutoReset6Am] = useState<boolean>(() => {
@@ -49,19 +50,52 @@ export function CatalogueStockControlsPanel({
     hour12: true,
   });
 
-  const handleSaveStockControls = () => {
+  useEffect(() => {
+    if (!restaurantId) return;
+    let active = true;
+    void getOutletHardwareSettings({ data: { restaurantId } })
+      .then((res) => {
+        if (!active || !res?.settings) return;
+        if (typeof res.settings.autoReset6Am === "boolean") {
+          setAutoReset6Am(res.settings.autoReset6Am);
+          if (typeof window !== "undefined") localStorage.setItem("ok_stock_auto_reset_6am", String(res.settings.autoReset6Am));
+        }
+        if (typeof res.settings.lowStockThreshold === "number") {
+          const clamped = Math.min(20, Math.max(1, res.settings.lowStockThreshold));
+          setLowStockThreshold(clamped);
+          if (typeof window !== "undefined") localStorage.setItem("ok_low_stock_warning_threshold", String(clamped));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [restaurantId]);
+
+  const handleSaveStockControls = async () => {
     setSaving(true);
     setSaveMsg(null);
     try {
+      if (restaurantId) {
+        await saveOutletHardwareSettings({
+          data: {
+            restaurantId,
+            settings: {
+              autoReset6Am,
+              lowStockThreshold,
+            },
+          },
+        });
+      }
       if (typeof window !== "undefined") {
         localStorage.setItem("ok_stock_auto_reset_6am", String(autoReset6Am));
         localStorage.setItem("ok_low_stock_warning_threshold", String(lowStockThreshold));
       }
       setSaveMsg(
-        `Stock controls saved: 06:00 AM Reset is ${autoReset6Am ? "Active" : "Disabled"}, Low-Stock threshold set to ${lowStockThreshold} units.`,
+        `Saved: 06:00 AM reset ${autoReset6Am ? "on" : "off"}, low-stock alert at ${lowStockThreshold}.`,
       );
     } catch (err) {
-      setSaveMsg(err instanceof Error ? err.message : "Failed to save stock controls");
+      setSaveMsg(err instanceof Error ? err.message : "Failed to save stock settings");
     } finally {
       setSaving(false);
     }

@@ -778,16 +778,19 @@ export function PosTerminalsDeskPage() {
     }
   };
 
-  const handleTestKOT = () => {
-    // Generate real ESC/POS initialization & KOT binary bytecode buffer (ESC @, GS V 66 0)
-    const encoder = new TextEncoder();
-    const initCmd = new Uint8Array([0x1B, 0x40]); // ESC @: Initialize printer
-    const boldOn = new Uint8Array([0x1B, 0x45, 0x01]); // ESC E 1: Bold on
-    const centerAlign = new Uint8Array([0x1B, 0x61, 0x01]); // ESC a 1: Center justify
-    const header = encoder.encode("ORDERKING KITCHEN TICKET #101\n================================\n");
-    const cutPaper = new Uint8Array([0x1D, 0x56, 0x42, 0x00]); // GS V 66 0: Full cut
-    const totalBytes = initCmd.length + boldOn.length + centerAlign.length + header.length + cutPaper.length;
-    toast.info(`Prepared ${totalBytes} bytes ESC/POS sample payload (connect a partner WebUSB/Bluetooth printer to print)`);
+  const handleTestKOT = async () => {
+    if (typeof navigator !== "undefined" && "usb" in navigator) {
+      try {
+        const devices = await (navigator as any).usb.getDevices();
+        if (Array.isArray(devices) && devices.length > 0) {
+          toast.info(`Found ${devices.length} connected USB device(s). Send live KOT test prints from Partner POS.`);
+          return;
+        }
+      } catch {
+        // Ignore USB permission check failure
+      }
+    }
+    toast.info("No thermal printer paired on this browser. Connect a WebUSB/Bluetooth ESC/POS printer in the Partner app.");
   };
 
   return (

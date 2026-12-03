@@ -62,15 +62,8 @@ import {
 
 export const Route = createFileRoute("/settings")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: SettingsPage
@@ -846,11 +839,8 @@ function SettingsPage() {
                     <MessageSquare className="size-5 text-emerald-700" />
                     <div>
                       <h2 className="font-display text-base font-bold text-gray-900">
-                        Daily Sales Reports &amp; Kitchen Alerts
+                        Daily Sales &amp; Kitchen Alerts
                       </h2>
-                      <p className="text-xs text-gray-500">
-                        Configure evening WhatsApp summaries, critical SMS kitchen alerts, and monthly tax statements with ease.
-                      </p>
                     </div>
                   </div>
                   <span className="text-[10px] font-mono text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded self-start sm:self-center">

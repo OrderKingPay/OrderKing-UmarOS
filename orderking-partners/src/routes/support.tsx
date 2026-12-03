@@ -44,15 +44,8 @@ import {
 
 export const Route = createFileRoute("/support")({
   beforeLoad: ({ context }) => {
-    if (typeof window !== "undefined") {
-      let hasUser = Boolean(context?.sessionUser);
-      if (!hasUser) {
-        try {
-          const raw = window.localStorage.getItem("orderking.phone.session");
-          if (raw && JSON.parse(raw)?.user?.id) hasUser = true;
-        } catch {}
-      }
-      if (!hasUser) throw redirect({ to: "/login" });
+    if (typeof window !== "undefined" && !context?.sessionUser?.id) {
+      throw redirect({ to: "/login" });
     }
   },
   component: SupportPage
@@ -226,7 +219,7 @@ function SupportPage() {
   }
 
   return (
-    <VendorShell title="Help Desk &amp; Issue Escalations" dataLabel={vendor.dataLabel}>
+    <VendorShell title="Support" dataLabel={vendor.dataLabel}>
       {/* Metrics Header */}
       <Card className="border-gray-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -234,11 +227,11 @@ function SupportPage() {
             <div className="flex items-center gap-2">
               <LifeBuoy className="size-5 text-[#E23744]" />
               <h1 className="text-base font-bold text-gray-900">
-                Partner Help Desk &amp; Escalations
+                Support
               </h1>
             </div>
             <p className="mt-0.5 text-xs text-gray-500">
-              Submit tickets for payouts, order transit disputes, rider delays, or hardware support for {ticketsQuery.data?.restaurantName || "your restaurant"}.
+              {ticketsQuery.data?.restaurantName || "Outlet"} support tickets &amp; payouts
             </p>
           </div>
           <div className="flex items-center gap-2">

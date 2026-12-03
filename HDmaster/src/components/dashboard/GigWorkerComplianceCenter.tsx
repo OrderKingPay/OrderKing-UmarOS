@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { loadRiders, actRider } from '@/lib/orderking/actions';
 import {
   ShieldCheck,
   FileCheck2,
@@ -32,19 +33,51 @@ export const GigWorkerComplianceCenter: React.FC = () => {
   const [selectedSectionIndex, setSelectedSectionIndex] = useState<number>(1); // Section 2 by default
   const [copiedText, setCopiedText] = useState(false);
   const [contractsList, setContractsList] = useState<ContractResult[]>([]);
+  const [loadingContracts, setLoadingContracts] = useState<boolean>(true);
 
-  const handleApproveContract = (contractId: string) => {
-    setContractsList(prev =>
-      prev.map(c => {
-        if (c.contractId === contractId) {
-          const approved = contractEngine.finalizeOnboardingViaUmarOS({
-            ...c,
-            status: 'SIGNED'
-          });
-          return approved;
-        }
-        return c;
+  useEffect(() => {
+    let active = true;
+    void loadRiders({ data: {} })
+      .then((res) => {
+        if (!active || !res.ok || !Array.isArray(res.data)) return;
+        const mapped: ContractResult[] = res.data.map((r: any) => ({
+          contractId: `RDR-${String(r.id).slice(0, 8).toUpperCase()}`,
+          entityId: r.id,
+          role: 'DELIVERY_PARTNER',
+          status: r.status === 'ACTIVE' ? 'SIGNED' : 'PENDING',
+          signedAt: r.createdAt || new Date().toISOString(),
+          otpVerified: Boolean(r.phoneVerified || r.status === 'ACTIVE'),
+          umarOsApprovalStatus: r.status === 'ACTIVE' ? 'APPROVED' : 'PENDING_REVIEW',
+          agreementHashSha256: '',
+        }));
+        setContractsList(mapped);
       })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingContracts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleApproveContract = async (contractId: string) => {
+    const target = contractsList.find((c) => c.contractId === contractId);
+    if (!target) return;
+    const res = await actRider({
+      data: {
+        id: target.entityId,
+        status: 'ACTIVE',
+        reason: 'Approved in Compliance Center under Code on Social Security, 2020',
+      },
+    });
+    if (!res.ok) return;
+    setContractsList((prev) =>
+      prev.map((c) =>
+        c.contractId === contractId
+          ? contractEngine.finalizeOnboardingViaUmarOS({ ...c, status: 'SIGNED' })
+          : c
+      )
     );
   };
 

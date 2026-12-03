@@ -230,6 +230,19 @@ export const getDashboard = createServerFn({ method: "GET" }).middleware([authMi
     
     const unavailable = await sql<{ c: number }>`select count(*)::int as c from item_availability a join items i on i.id = a.item_id where a.restaurant_id = ${ctx.restaurantId} and a.status <> 'available' and i.is_active = true`;
     const rating = await sql<{ avg: number | null; n: number }>`select avg(rating)::float as avg, count(*)::int as n from reviews where restaurant_id = ${ctx.restaurantId}`;
+    const prepPerf = await sql<{ avg_mins: number | null }>`
+      select avg(extract(epoch from (ready_at - accepted_at)) / 60.0)::float as avg_mins
+      from orders
+      where restaurant_id = ${ctx.restaurantId}
+        and placed_at >= date_trunc('day', now())
+        and accepted_at is not null
+        and ready_at is not null
+        and ready_at >= accepted_at
+    `.catch(() => []);
+    const actualAvgPrepMinutes =
+      prepPerf[0]?.avg_mins != null && Number.isFinite(Number(prepPerf[0].avg_mins))
+        ? Math.max(1, Math.round(Number(prepPerf[0].avg_mins)))
+        : null;
     
     const hours = await sql<{ weekday: number; open_minutes: number; close_minutes: number }>`select weekday, open_minutes, close_minutes from restaurant_hours where restaurant_id = ${ctx.restaurantId}`;
     const rest = await sql<{ emergency_closed: boolean; vacation_mode: boolean; admin_hours_override: boolean; weekly_holidays: string; verification_status: string; fssai_number: string; prep_minutes: number | null; peak_prep_minutes: number | null; commission_bps: number | null }>`select emergency_closed, vacation_mode, admin_hours_override, weekly_holidays, verification_status, fssai_number, prep_minutes, peak_prep_minutes, commission_bps from restaurants where id = ${ctx.restaurantId}`;
@@ -271,7 +284,7 @@ export const getDashboard = createServerFn({ method: "GET" }).middleware([authMi
     }
     const isEmergencyClosed = r ? (r.emergency_closed === true || (r.emergency_closed as unknown) === "t") : false;
     const isVacationMode = r ? (r.vacation_mode === true || (r.vacation_mode as unknown) === "t") : false;
-    return { dataLabel: ctx.dataLabel, restaurantName: ctx.restaurantName, role: ctx.role, verificationStatus: ctx.verificationStatus, fssaiNumber: r?.fssai_number ?? null, prepMinutes: asInt(r?.prep_minutes, 20), peakPrepMinutes: asInt(r?.peak_prep_minutes, 35), commissionBps: asInt(r?.commission_bps, 2500), isOpen: open, emergencyClosed: isEmergencyClosed, vacationMode: isVacationMode, serverTime: nowIso, todayDeliveredOrders, today: { orders: asInt(hdStats.orders), salesPaise: asInt(hdStats.sales), aovPaise: asInt(hdStats.aov), accepted: asInt(hdStats.accepted), pending: asInt(hdStats.pending), cancelled: asInt(hdStats.cancelled), refundsPaise: asInt(hdStats.refunds), settlementPaise: asInt(hdStats.payable), unavailableItems: asInt(unavailable[0]?.c), rating: rating[0]?.avg != null ? Math.round(Number(rating[0].avg) * 10) / 10 : null, ratingCount: asInt(rating[0]?.n), repeatPct }, attention };
+    return { dataLabel: ctx.dataLabel, restaurantName: ctx.restaurantName, role: ctx.role, verificationStatus: ctx.verificationStatus, fssaiNumber: r?.fssai_number ?? null, prepMinutes: asInt(r?.prep_minutes, 20), peakPrepMinutes: asInt(r?.peak_prep_minutes, 35), commissionBps: asInt(r?.commission_bps, 2500), isOpen: open, emergencyClosed: isEmergencyClosed, vacationMode: isVacationMode, serverTime: nowIso, todayDeliveredOrders, today: { orders: asInt(hdStats.orders), salesPaise: asInt(hdStats.sales), aovPaise: asInt(hdStats.aov), accepted: asInt(hdStats.accepted), pending: asInt(hdStats.pending), cancelled: asInt(hdStats.cancelled), refundsPaise: asInt(hdStats.refunds), settlementPaise: asInt(hdStats.payable), unavailableItems: asInt(unavailable[0]?.c), rating: rating[0]?.avg != null ? Math.round(Number(rating[0].avg) * 10) / 10 : null, ratingCount: asInt(rating[0]?.n), repeatPct, actualAvgPrepMinutes }, attention };
   });
 });
 
