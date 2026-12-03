@@ -301,15 +301,13 @@ export const DEFAULT_AUTHORIZED_TOKENS: Record<string, { role: string; permissio
  */
 export class McpServerRuntime {
   private tools: Map<string, McpToolDefinition> = new Map();
-  private secretKey: string;
+  private explicitSecretKey?: string;
+  private cachedSecretKey: string | null = null;
   private requireAuth: boolean;
   private authorizedTokens: Record<string, { role: string; permissions: string[] }>;
 
   constructor(config: McpServerConfig = {}) {
-    this.secretKey =
-      config.secretKey ||
-      (typeof process !== "undefined" ? process.env?.MCP_HMAC_SECRET : undefined) ||
-      `ephemeral_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    this.explicitSecretKey = config.secretKey;
     this.requireAuth = config.requireAuth ?? true;
     this.authorizedTokens = {
       ...DEFAULT_AUTHORIZED_TOKENS,
@@ -318,6 +316,16 @@ export class McpServerRuntime {
 
     // Register core ecosystem tools
     this.registerCoreTools();
+  }
+
+  private getSecretKey(): string {
+    if (!this.cachedSecretKey) {
+      this.cachedSecretKey =
+        this.explicitSecretKey ||
+        (typeof process !== "undefined" ? process.env?.MCP_HMAC_SECRET : undefined) ||
+        `ephemeral_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    }
+    return this.cachedSecretKey;
   }
 
   /**
@@ -484,7 +492,7 @@ export class McpServerRuntime {
         args,
         { error: errMessage },
         "FAILED",
-        this.secretKey
+        this.getSecretKey()
       );
       throw {
         code: err?.code || JSON_RPC_ERRORS.TOOL_EXECUTION_FAILED,
@@ -499,7 +507,7 @@ export class McpServerRuntime {
       args,
       result,
       "SUCCESS",
-      this.secretKey
+      this.getSecretKey()
     );
 
     return {

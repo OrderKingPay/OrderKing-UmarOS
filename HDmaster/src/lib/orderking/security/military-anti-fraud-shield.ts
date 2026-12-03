@@ -78,8 +78,8 @@ export interface ValidationResult {
 export class MilitaryAntiFraudShield {
   private static instance: MilitaryAntiFraudShield;
 
-  // Master HMAC Secret - derived from env or generated with 256-bit cryptographically secure entropy
-  private readonly secretKey: Buffer;
+  // Master HMAC Secret - lazily resolved per-request so Cloudflare Workers global scope is pure
+  private _secretKey: Buffer | null = null;
 
   // Anti-replay cache: stores nonces with expiry timestamps
   private readonly nonceCache: Map<string, number> = new Map();
@@ -99,7 +99,7 @@ export class MilitaryAntiFraudShield {
   // Autonomous Financial Circuit Breaker
   private dailyLossCeilingPaise = 5000 * 100; // ₹5,000 daily default
   private currentDailyLossPaise = 0;
-  private dailyLossResetTimestamp = Date.now();
+  private dailyLossResetTimestamp = 0;
 
   // Security Metrics Counters
   private totalExploitsBlocked = 0;
@@ -110,12 +110,16 @@ export class MilitaryAntiFraudShield {
   private gpsSpoofingIntercepted = 0;
   private rateLimitViolations = 0;
 
-  constructor() {
-    const rawSecret =
-      process.env.ORDERKING_SHIELD_SECRET ||
-      process.env.ENCRYPTION_KEY ||
-      crypto.randomBytes(32).toString("hex");
-    this.secretKey = crypto.createHash("sha256").update(rawSecret).digest();
+  constructor() {}
+
+  private getSecretKey(): Buffer {
+    if (!this._secretKey) {
+      const rawSecret =
+        (typeof process !== "undefined" ? process.env?.ORDERKING_SHIELD_SECRET || process.env?.ENCRYPTION_KEY : undefined) ||
+        crypto.randomBytes(32).toString("hex");
+      this._secretKey = crypto.createHash("sha256").update(rawSecret).digest();
+    }
+    return this._secretKey;
   }
 
   public static getInstance(): MilitaryAntiFraudShield {
@@ -129,7 +133,7 @@ export class MilitaryAntiFraudShield {
    * Helper: compute HMAC-SHA256 digest in hex
    */
   public computeHmac(data: string): string {
-    return crypto.createHmac("sha256", this.secretKey).update(data).digest("hex");
+    return crypto.createHmac("sha256", this.getSecretKey()).update(data).digest("hex");
   }
 
   /**
