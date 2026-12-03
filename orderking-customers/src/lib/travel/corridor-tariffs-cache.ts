@@ -808,7 +808,7 @@ const IN_MEMORY_EDGE_CACHE = new Map<string, { tariff: CorridorTariff; cachedAtM
 // ============================================================================
 
 /**
- * Computes authentic competitor benchmark tariffs and KingPay Sovereign member rates.
+ * Computes competitor tariff benchmarks and direct KingPay member rates.
  * Follows exact Integer Paise rules with 0 float leaks.
  */
 export function computeCorridorTariff(cfg: RawCorridorConfig, source: "CLOUDFLARE_EDGE_KV" | "EDGE_MEMORY_FALLBACK" = "EDGE_MEMORY_FALLBACK"): CorridorTariff {

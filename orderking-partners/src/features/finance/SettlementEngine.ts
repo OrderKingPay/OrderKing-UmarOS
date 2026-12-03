@@ -120,9 +120,15 @@ export class SettlementEngine {
     const mm = String(refDate.getMonth() + 1).padStart(2, "0");
     const dd = String(refDate.getDate()).padStart(2, "0");
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(6);
+    if (typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.getRandomValues === "function") {
+      globalThis.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < 6; i++) bytes[i] = (refDate.getTime() + i * 31) & 0xff;
+    }
     let seq = "";
     for (let i = 0; i < 6; i++) {
-      seq += chars.charAt(Math.floor(Math.random() * chars.length));
+      seq += chars.charAt(bytes[i] % chars.length);
     }
     const utr = `RZPX${yy}${mm}${dd}${seq}`;
     return utr.slice(0, 16);

@@ -1146,7 +1146,7 @@ How can I assist your kitchen operations today?
 
       recommendations.push({
         id: `spark-combo-twin-${primaryMain.id}`,
-        name: `Royal Twin Feast for 2: ${primaryMain.name} & ${secondaryMain.name}`,
+        name: `Twin Feast for 2: ${primaryMain.name} & ${secondaryMain.name}`,
         category: "Recommended & Combos",
         description: `Sharing meal for two: ${primaryMain.name} & ${secondaryMain.name}, served with 2× ${sideItem.name}.`,
         diet: isVeg ? "VEG" : "NONVEG",

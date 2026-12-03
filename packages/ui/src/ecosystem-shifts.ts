@@ -1,5 +1,5 @@
 /**
- * Sovereign Quad-Core Ecosystem Shift & Threat Zone Specification
+ * Quad-Core Ecosystem Shift & Threat Zone Specification
  * Council Domain 11: Connected Ecosystem Specialist
  * 
  * Synchronizes dynamic delivery radius and threat zone policies across:

@@ -233,7 +233,7 @@ export const SELLABLE_ORDERKING_SERVICES: SellableOrderKingService[] = [
     monthlyRetainerUsd: 149,
     estimatedDirectDeliveryCostInr: 3000,
     timelineDays: 3,
-    summary: "99.9% uptime SLA monitoring, database backups, security patching, and priority operator desk support.",
+    summary: "Uptime monitoring, database backups, security patching, and priority operator desk support.",
     deliverables: [
       "24/7 Uptime & Database Health Monitoring",
       "Priority Rush-Hour Technical Escalation Desk",
@@ -441,7 +441,7 @@ export class CrmPipelineEngine {
       contractId: `CTR-${Date.now().toString().slice(-6)}`,
       termsSummary: `Commercial delivery of software for ₹${lead.dealValueInr.toLocaleString(
         "en-IN"
-      )}. 50% advance required prior to code deployment. 99.9% uptime SLA guarantee. Section 79 IT Act compliance.`,
+      )}. 50% advance required prior to code deployment. Production monitoring & Section 79 IT Act compliance.`,
       signedAt: new Date().toISOString().slice(0, 10),
       isSigned: true,
     };

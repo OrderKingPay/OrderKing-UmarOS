@@ -104,7 +104,7 @@ function playSynthesizedSound(type: HapticType) {
       }
 
       case "checkout_success": {
-        // Royal prestige major chord fanfare: E5, G#5, B5, E6
+        // Major chord confirmation chime: E5, G#5, B5, E6
         const chord = [659.25, 830.61, 987.77, 1318.51];
         chord.forEach((freq, idx) => {
           const osc = ctx.createOscillator();

@@ -126,7 +126,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "delhi-cp",
     name: "Connaught Place Central",
-    flagshipLabel: "Delhi NCR Flagship",
+    flagshipLabel: "Delhi NCR Zone",
     description: "North Indian, Mughlai and Local Kitchens",
     cityId: "del",
     cityName: "New Delhi",
@@ -142,7 +142,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "sribhumi-core",
     name: "Sribhumi Core",
-    flagshipLabel: "Karimganj / Assam Flagship",
+    flagshipLabel: "Karimganj / Assam Zone",
     description: "Sylheti, Bengali and Assamese Kitchens",
     cityId: "karimganj",
     cityName: "Sribhumi / Karimganj",
@@ -158,7 +158,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "mumbai-metro",
     name: "Mumbai Metropolitan",
-    flagshipLabel: "Bandra / BKC Flagship",
+    flagshipLabel: "Bandra / BKC Zone",
     description: "Seafood, Cafes and Late Night Kitchens",
     cityId: "mum",
     cityName: "Mumbai",
@@ -174,7 +174,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "bengaluru-hub",
     name: "Bengaluru Tech Hub",
-    flagshipLabel: "Indiranagar Flagship",
+    flagshipLabel: "Indiranagar Zone",
     description: "Burgers, Bakeries and South Indian Kitchens",
     cityId: "blr",
     cityName: "Bengaluru",

@@ -23,13 +23,13 @@ test('Business OS - Live Multi-Model Orchestration Engine', async () => {
   assert.ok(adapters.some((a) => a.vendor === 'Anthropic'), 'Should have Anthropic Claude adapter');
   assert.ok(adapters.some((a) => a.vendor === 'OpenAI'), 'Should have OpenAI adapter');
   assert.ok(adapters.some((a) => a.vendor === 'xAI'), 'Should have xAI Grok adapter');
-  assert.ok(adapters.some((a) => a.vendor === 'Sovereign'), 'Should have Sovereign Deterministic adapter');
+  assert.ok(adapters.some((a) => a.vendor === 'LocalFallback'), 'Should have LocalFallback adapter');
 
   // 2. Dynamic Adapter Registration
   const customAdapter: AIProviderAdapter = {
-    id: 'test_sovereign_v2',
-    name: 'Test Sovereign Model V2',
-    vendor: 'Sovereign',
+    id: 'test_local_v2',
+    name: 'Test Local Fallback V2',
+    vendor: 'LocalFallback',
     isConfigured: true,
     activeModels: ['test-sovereign-v2'],
     costPer1kTokensUsd: { input: 0, output: 0 },
@@ -46,12 +46,12 @@ test('Business OS - Live Multi-Model Orchestration Engine', async () => {
   liveOrchestrationEngine.registerProviderAdapter(customAdapter);
 
   const updatedAdapters = liveOrchestrationEngine.listRegisteredAdapters();
-  assert.ok(updatedAdapters.some((a) => a.id === 'test_sovereign_v2'), 'Custom adapter must be registered');
+  assert.ok(updatedAdapters.some((a) => a.id === 'test_local_v2'), 'Custom adapter must be registered');
 
   // 3. Concurrent Multi-Model Execution & Consensus
   const consensus = await liveOrchestrationEngine.executeMultiModelConsensus({
     prompt: 'Evaluate restaurant expansion into Sector 5 salt lake with minimal capex.',
-    preferredProviders: ['sovereign_local', 'test_sovereign_v2'],
+    preferredProviders: ['local_fallback', 'test_local_v2'],
   });
 
   assert.ok(consensus.consensusId.startsWith('cons-'), 'Consensus ID must have prefix cons-');

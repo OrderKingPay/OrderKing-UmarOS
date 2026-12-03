@@ -5,7 +5,7 @@
 export interface ModelVerdict {
   modelId: string;
   modelName: string;
-  provider: "OpenAI" | "Anthropic" | "xAI" | "Google" | "Sovereign" | "OpenSource";
+  provider: "OpenAI" | "Anthropic" | "xAI" | "Google" | "LocalFallback" | "OpenSource";
   confidenceScore: number;
   reasoningPass: string;
   proposedSolutionSnippet: string;

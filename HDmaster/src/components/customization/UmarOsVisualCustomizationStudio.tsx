@@ -76,7 +76,7 @@ import { Badge } from "@/components/ui/badge";
 export const THEME_PRESETS = [
   {
     id: "crimson_slate",
-    name: "Crimson & Slate",
+    name: "Coral & Slate",
     primary: "#E23744",
     primaryForeground: "#FFFFFF",
     background: "#FCFAF7",

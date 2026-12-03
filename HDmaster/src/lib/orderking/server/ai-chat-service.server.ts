@@ -671,7 +671,7 @@ export async function executeAutonomousEmployeeTask(taskType: string, payload: a
  * 1. Checks engineering commands -> runs real workspace tools.
  * 2. Checks workforce/approval commands -> runs real DB queries.
  * 3. Checks active provider -> if connected, calls real model API with real streaming.
- * 4. If external provider missing key -> gracefully and truthfully executes via Sovereign Local Core.
+ * 4. If external provider missing key -> falls back cleanly with disclosure.
  */
 export async function executeFounderAiChat(
   request: AiChatRequest,
@@ -836,7 +836,7 @@ export async function executeFounderAiChat(
     if (openaiKey) activeProvidersList.push({ name: "OpenAI GPT-4o", id: "openai", provider: new OpenAIProvider(openaiKey), model: "gpt-4o" });
     if (xaiKey) activeProvidersList.push({ name: "xAI Grok 2", id: "xai", provider: new XAIProvider(xaiKey), model: "grok-2-1212" });
 
-    // Always include Sovereign Local Core
+    // Include local rule fallback pass
     const localRes = executeLocalSovereignCognitivePass(currentQuery, request.messages, request.founderUpiVpa);
 
     if (activeProvidersList.length >= 2) {

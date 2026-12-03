@@ -4,12 +4,12 @@ import { OpenFrontierProvider } from "./open-frontier-provider";
 import { dynamicGenerationRegistry } from "./dynamic-generation-registry";
 import { ModelRouterService } from "./index";
 
-describe("Sovereign Local Intelligence Provider", () => {
+describe("Local Rule Fallback Intelligence Provider", () => {
   const provider = new SovereignLocalProvider();
 
   it("is always configured and operational", () => {
     expect(provider.isConfigured).toBe(true);
-    expect(provider.id).toBe("sovereign-local");
+    expect(provider.id).toBe("local-fallback");
     expect(provider.supportedModels).toContain("local-core");
   });
 
@@ -40,8 +40,8 @@ describe("Sovereign Local Intelligence Provider", () => {
       specification: "Create an order validation check",
     });
 
-    expect(res.code).toContain("sovereign");
-    expect(res.provider).toContain("Sovereign");
+    expect(res.code).toContain("local-fallback");
+    expect(res.provider).toContain("Local Rule Fallback");
   });
 
   it("generates structured output matching requested keys", async () => {
@@ -95,11 +95,11 @@ describe("Dynamic Generation Registry", () => {
 });
 
 describe("Model Router Service Fallback Chain", () => {
-  it("resolves sovereign local provider when commercial keys are absent", () => {
+  it("resolves local fallback provider when commercial keys are absent", () => {
     const router = new ModelRouterService();
     const p = router.getProvider();
     expect(p).toBeDefined();
-    // In local dev without keys, falls back to sovereign-local
+    // In local dev without keys, falls back to local-fallback
     expect(p.isConfigured).toBe(true);
   });
 
@@ -111,6 +111,6 @@ describe("Model Router Service Fallback Chain", () => {
     expect(ids).toContain("anthropic");
     expect(ids).toContain("openai");
     expect(ids).toContain("open-frontier");
-    expect(ids).toContain("sovereign-local");
+    expect(ids).toContain("local-fallback");
   });
 });

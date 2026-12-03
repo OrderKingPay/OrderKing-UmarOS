@@ -8,7 +8,7 @@ import { Phone, ShieldCheck, ArrowRight, UserPlus, LogIn, CheckCircle2 } from "l
 export const Route = createFileRoute("/login")({ component: Login });
 function Login() {
   const { brand } = useBrand();
-  // Super-App Unified Auth Mode: 'signin' vs 'signup'
+  // Unified Auth Mode: 'signin' vs 'signup'
   const [accountMode, setAccountMode] = useState<"signin" | "signup">("signin");
   const [authMethod, setAuthMethod] = useState<"phone" | "email">("phone");
   // Phone OTP State

@@ -67,7 +67,7 @@ export const POPULAR_METRO_HUBS: MetroHub[] = [
     badge: "Assam",
     gradient: "from-emerald-500 to-teal-600",
     areas: [
-      { name: "Karimganj Town / Station Road", zoneId: "karimganj_core", tag: "Flagship Sribhumi Core", lat: 24.8688, lng: 92.3511 },
+      { name: "Karimganj Town / Station Road", zoneId: "karimganj_core", tag: "Sribhumi Core Zone", lat: 24.8688, lng: 92.3511 },
       { name: "Silchar Road Bazar", zoneId: "karimganj_core", tag: "Biryani, Thalis & Sweets", lat: 24.8650, lng: 92.3580 },
       { name: "Nilambazar", zoneId: "karimganj_core", tag: "Extended Karimganj Corridor", lat: 24.7560, lng: 92.3490 },
     ],

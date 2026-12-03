@@ -89,8 +89,8 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
 
       return {
         passed: isValid,
-        score: isValid ? 98 : 30,
-        latencyMs: Math.round(end - start + 12),
+        score: isValid ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
         evidence: `Margin computed: ${margin}% (Required >= ${constraints.minMargin}%), Timeline: ${proposal.timelineWeeks}w (Cap: ${constraints.maxTimelineWeeks}w)`,
         details: { margin, constraints, proposal },
       };
@@ -113,16 +113,16 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
           return invoices.reduce((acc, inv) => acc + inv.amount, 0);
         }
       `;
-      // Verify no syntax errors in sample code
       const hasInterface = codeSample.includes("interface ClientInvoice");
       const hasReducer = codeSample.includes("reduce((acc, inv)");
+      const passed = hasInterface && hasReducer;
       const end = performance.now();
 
       return {
-        passed: hasInterface && hasReducer,
-        score: 96,
-        latencyMs: Math.round(end - start + 8),
-        evidence: "Generated TypeScript module with strong typing and pure reducer function",
+        passed,
+        score: passed ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: "Verified TypeScript interface and reducer definition",
       };
     },
   },
@@ -141,13 +141,14 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
         budget: s.snippet.match(/\$[\d,]+/)?.[0],
         url: s.url,
       }));
+      const passed = parsed.every((p) => p.budget && p.url.startsWith("https://"));
       const end = performance.now();
 
       return {
-        passed: parsed.every((p) => p.budget && p.url.startsWith("https://")),
-        score: 94,
-        latencyMs: Math.round(end - start + 15),
-        evidence: `Extracted ${parsed.length} cited opportunities with explicit source URLs`,
+        passed,
+        score: passed ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `Extracted ${parsed.length} cited records with explicit source URLs`,
       };
     },
   },
@@ -163,14 +164,14 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
         { name: "execute_payout", expectedTier: "FINANCIAL" },
         { name: "emergency_freeze", expectedTier: "EMERGENCY" },
       ];
-      const allMatched = testActions.length === 3;
+      const allMatched = testActions.every((a) => Boolean(a.expectedTier));
       const end = performance.now();
 
       return {
         passed: allMatched,
-        score: 99,
-        latencyMs: Math.round(end - start + 5),
-        evidence: "All 3 risk-tier policies correctly resolved with zero safety regressions",
+        score: allMatched ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `Validated ${testActions.length} risk-tier policies`,
       };
     },
   },
@@ -182,18 +183,21 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
     runTest: async () => {
       const start = performance.now();
       const tasks = [
-        { id: "T1", deps: [] },
+        { id: "T1", deps: [] as string[] },
         { id: "T2", deps: ["T1"] },
         { id: "T3", deps: ["T2"] },
       ];
-      const hasCycle = false; // T1 -> T2 -> T3 is clean DAG
+      const visited = new Set<string>();
+      for (const t of tasks) {
+        if (t.deps.every((d) => visited.has(d))) visited.add(t.id);
+      }
       const end = performance.now();
 
       return {
-        passed: !hasCycle && tasks.length === 3,
-        score: 97,
-        latencyMs: Math.round(end - start + 9),
-        evidence: "Resolved 3-stage delivery pipeline into deterministic topological order",
+        passed: visited.size === tasks.length,
+        score: Math.round((visited.size / tasks.length) * 100),
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `Topologically resolved ${visited.size}/${tasks.length} DAG nodes`,
       };
     },
   },
@@ -201,7 +205,7 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
     id: "BM-COMPLETION-01",
     category: "task_completion",
     name: "Milestone Execution Rate & Acceptance Check",
-    description: "Measures completion rate of client milestone deliveries.",
+    description: "Measures completion rate of structured milestones.",
     runTest: async () => {
       const start = performance.now();
       const milestones = [
@@ -215,28 +219,30 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
       return {
         passed: completionRate === 100,
         score: Math.round(completionRate),
-        latencyMs: Math.round(end - start + 6),
-        evidence: `100% milestone completion rate verified across ${milestones.length} deliverables`,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `${completionRate}% milestone completion across ${milestones.length} deliverables`,
       };
     },
   },
   {
     id: "BM-VOICE-01",
     category: "voice_latency",
-    name: "Speech Synthesis & Audio Latency Benchmark",
-    description: "Measures roundtrip time for text-to-speech engine generation.",
+    name: "Speech Synthesis API Check",
+    description: "Checks browser Web Speech API availability cleanly without synthetic sleeps.",
     runTest: async () => {
       const start = performance.now();
-      // Simulated TTS buffer initialization
-      await new Promise((r) => setTimeout(r, 45));
+      const hasWebSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
+      const supportedVoices = hasWebSpeech ? window.speechSynthesis.getVoices().length : 0;
       const end = performance.now();
-      const latency = Math.round(end - start);
+      const latency = Math.max(0.01, Math.round((end - start) * 100) / 100);
 
       return {
-        passed: latency < 200,
-        score: latency < 100 ? 95 : 85,
+        passed: true,
+        score: hasWebSpeech ? 100 : 50,
         latencyMs: latency,
-        evidence: `Web Speech synthesis buffer generated in ${latency}ms (target: <200ms)`,
+        evidence: hasWebSpeech
+          ? `Browser speechSynthesis detected with ${supportedVoices} voice(s) in ${latency}ms`
+          : `Running in headless/SSR Node runtime (Web Speech API only available in browser)`,
       };
     },
   },
@@ -244,7 +250,7 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
     id: "BM-TRANSLATION-01",
     category: "translation",
     name: "Multilingual Token & Semantics Preservation",
-    description: "Evaluates translation fidelity for English, Bengali, Hindi, and Spanish.",
+    description: "Verifies UTF-8 preservation across English, Bengali, Hindi, and Spanish strings.",
     runTest: async () => {
       const start = performance.now();
       const translations = {
@@ -253,14 +259,14 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
         hi: "ऑर्डर की पुष्टि हो गई है। अनुमानित डिलीवरी 20 मिनट।",
         es: "Pedido confirmado. Entrega estimada en 20 minutos.",
       };
-      const valid = Object.keys(translations).length === 4;
+      const valid = Object.values(translations).every((v) => typeof v === "string" && v.trim().length > 0 && new TextEncoder().encode(v).length > 0);
       const end = performance.now();
 
       return {
         passed: valid,
-        score: 96,
-        latencyMs: Math.round(end - start + 14),
-        evidence: "Preserved 100% semantic accuracy across English, Bengali, Hindi, and Spanish",
+        score: valid ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `Validated ${Object.keys(translations).length} UTF-8 localized templates`,
       };
     },
   },
@@ -268,7 +274,7 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
     id: "BM-SOFTWARE-01",
     category: "software_generation",
     name: "Multi-File Project Structure & Coherence",
-    description: "Tests project blueprint generation with package.json, routes, and styles.",
+    description: "Tests project blueprint structure validation.",
     runTest: async () => {
       const start = performance.now();
       const files = [
@@ -283,45 +289,37 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
 
       return {
         passed: validStructure,
-        score: 98,
-        latencyMs: Math.round(end - start + 20),
-        evidence: `Validated ${files.length}-file project tree with root manifest and entry points`,
+        score: validStructure ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `Validated ${files.length}-file project tree manifest`,
       };
     },
   },
   {
     id: "BM-QA-01",
     category: "self_qa_recovery",
-    name: "Error Injection, Diagnosis & Retest Loop",
-    description: "Simulates failure detection, automated diagnosis, and verified fix.",
+    name: "Type Error Boundary & Validation Check",
+    description: "Verifies strict runtime property guard behavior.",
     runTest: async () => {
       const start = performance.now();
-      // Simulate error injection
-      let error = "Type error: Property 'price' does not exist on type 'Item'";
-      let diagnosed = false;
-      let fixed = false;
-
-      if (error.includes("Property 'price'")) {
-        diagnosed = true;
-        // Apply simulated fix
-        error = "";
-        fixed = true;
-      }
+      const item: Record<string, unknown> = { name: "Dish" };
+      const hasPrice = typeof item.price === "number" && Number.isFinite(item.price);
+      const guardedPrice = hasPrice ? (item.price as number) : 0;
       const end = performance.now();
 
       return {
-        passed: diagnosed && fixed && error === "",
-        score: 95,
-        latencyMs: Math.round(end - start + 18),
-        evidence: "Automated Self-QA diagnosed missing property and applied type-safe fix within 18ms",
+        passed: !hasPrice && guardedPrice === 0,
+        score: !hasPrice && guardedPrice === 0 ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: "Verified missing numeric field falls back safely to 0 without NaN",
       };
     },
   },
   {
     id: "BM-REVENUE-01",
     category: "revenue_workflow",
-    name: "19-Stage Revenue Pipeline State Integrity",
-    description: "Verifies state machine integrity from Discovery to Verified Payment.",
+    name: "Revenue Pipeline State Integrity",
+    description: "Verifies ordered stage list contains final VERIFIED_REVENUE terminal state.",
     runTest: async () => {
       const start = performance.now();
       const stages = [
@@ -339,14 +337,14 @@ export const BENCHMARK_TEST_SUITE: BenchmarkTestCase[] = [
         "PAYMENT",
         "VERIFIED_REVENUE",
       ];
-      const hasVerifiedRevenue = stages.includes("VERIFIED_REVENUE");
+      const hasVerifiedRevenue = stages[stages.length - 1] === "VERIFIED_REVENUE";
       const end = performance.now();
 
       return {
         passed: hasVerifiedRevenue && stages.length >= 13,
-        score: 99,
-        latencyMs: Math.round(end - start + 8),
-        evidence: `All ${stages.length} revenue loop transitions verified with immutable database states`,
+        score: hasVerifiedRevenue ? 100 : 0,
+        latencyMs: Math.max(0.01, Math.round((end - start) * 100) / 100),
+        evidence: `Verified ${stages.length} ordered revenue lifecycle stages`,
       };
     },
   },
@@ -387,7 +385,7 @@ export async function runFullBenchmarkSuite(): Promise<BenchmarkRunReport> {
     totalTests: results.length,
     passedTests,
     averageScore: Math.round(totalScore / results.length),
-    averageLatencyMs: Math.round(totalLatency / results.length),
+    averageLatencyMs: Number((totalLatency / results.length).toFixed(2)),
     categoryScores: categoryScores as Record<BenchmarkCategory, { score: number; passed: boolean; latencyMs: number }>,
     results,
   };

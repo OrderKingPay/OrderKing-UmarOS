@@ -28,7 +28,7 @@ import { canonicalLedger } from "./finance/canonical-ledger.ts";
 /**
  * Verifies the user has enough authentic funds in their KingPay ecosystem wallet
  * and records double-entry deduction to the immutable ledger.
- * ZERO SIMULATED MONEY - Strict Sovereign Invariant.
+ * ZERO SIMULATED MONEY - Strict Ledger Invariant.
  */
 export async function chargeUserWallet(userId: string, amount: number, memo?: string): Promise<boolean> {
   const amountPaise = Math.round(amount * 100);

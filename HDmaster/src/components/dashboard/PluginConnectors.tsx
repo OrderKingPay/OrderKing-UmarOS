@@ -1476,7 +1476,7 @@ export function PluginConnectors({ forcedTab }: { forcedTab?: ConnectorTab }) {
                     }
                     className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs font-medium"
                   >
-                    <option value="gpt-4o">GPT-4o (Production Flagship)</option>
+                    <option value="gpt-4o">GPT-4o (Primary)</option>
                     <option value="gpt-4o-mini">GPT-4o-mini (Fast Triage)</option>
                     <option value="o1">o1 (Deep Reasoning)</option>
                     <option value="o1-mini">o1-mini (Reasoning Math)</option>

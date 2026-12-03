@@ -3,9 +3,9 @@
  * 
  * Implements intelligent, budget-bounded, and latency-aware model routing:
  * - Evaluates task type, token budget, and required latency.
- * - Cascades: Gemini 2.5 Pro -> Gemini 2.5 Flash -> DeepSeek V3 -> Sovereign Local Core.
+ * - Cascades: Gemini 2.5 Pro -> Gemini 2.5 Flash -> DeepSeek V3 -> Local Rule Fallback.
  * - Enforces context-window checks and budget constraints in INR paise.
- * - Integrates directly with external AI providers and UMAR OS Sovereign Local Core.
+ * - Integrates directly with external AI providers and local rule fallback.
  */
 
 import { z } from "zod";
@@ -215,7 +215,7 @@ export class ModelRoutingExhaustionError extends Error {
 /**
  * Resolves the optimal frontier model by evaluating task type, token budget,
  * context windows, and latency requirements along the verified cascade:
- * Gemini 2.5 Pro -> Gemini 2.5 Flash -> DeepSeek V3 -> Sovereign Local Core.
+ * Gemini 2.5 Pro -> Gemini 2.5 Flash -> DeepSeek V3 -> Local Rule Fallback.
  */
 export function resolveModelRouting(input: ModelSelectionConfigInput): ModelRoutingDecision {
   const config = ModelSelectionConfigSchema.parse(input);

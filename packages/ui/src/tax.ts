@@ -570,8 +570,8 @@ export function compileTPlus1DailySettlement(input: TPlus1DailySettlementInput):
     scheduledPayoutDate: payoutDateStr,
     scheduledPayoutTime: "10:00 AM",
     payoutChannel: input.payoutChannel ?? "BANK_TRANSFER_NEFT_IMPS",
-    bankAccountMasked: input.bankAccountMasked || "XXXX-XXXX-4321",
-    ifscCode: input.ifscCode || "HDFC0001234",
+    bankAccountMasked: input.bankAccountMasked || "",
+    ifscCode: input.ifscCode || "",
     ordersCount: input.orders.length,
 
     totalGrossSalesPaise: totalGrossSales,
@@ -667,7 +667,11 @@ export function generateAutomatedCreditNote(input: CreditNoteInputPaise): Statut
   const tcsReversal = applyTaxBpsPaise(taxable, STATUTORY_TAX_RATES.TCS_SEC52_BPS);
   const tdsAdjustment = applyTaxBpsPaise(taxable, STATUTORY_TAX_RATES.TDS_SEC194_O_BPS);
 
-  const creditNoteNumber = `CN-${yearMonth}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const cnSeq =
+    typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.getRandomValues === "function"
+      ? 100000 + (globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 900000)
+      : 100000 + (now.getTime() % 900000);
+  const creditNoteNumber = `CN-${yearMonth}-${cnSeq}`;
 
   return {
     creditNoteNumber,

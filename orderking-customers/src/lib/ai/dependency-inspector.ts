@@ -43,7 +43,7 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
     name: "OpenAI Platform API",
     envVar: "OPENAI_API_KEY",
     category: "AI_MODEL",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Powers GPT-4o conversational reasoning and multimodal analysis.",
     unlockedCapabilities: [
       "Direct GPT-4o multimodal chat",
@@ -63,7 +63,7 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
     name: "Anthropic Claude API",
     envVar: "ANTHROPIC_API_KEY",
     category: "AI_MODEL",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Powers Claude 3.5 Sonnet deep code generation and technical reasoning.",
     unlockedCapabilities: [
       "Full-stack artifact generation",
@@ -83,7 +83,7 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
     name: "Google Gemini API",
     envVar: "GEMINI_API_KEY",
     category: "AI_MODEL",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Powers Gemini 1.5 Pro 2M token context window and native multimodal analysis.",
     unlockedCapabilities: [
       "Massive document and PDF ingestion",
@@ -96,14 +96,14 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
       "Click 'Get API key' and associate it with your Google Cloud Project.",
       "Add `GEMINI_API_KEY=your_key` to your environment.",
     ],
-    fallbackModeDescription: "Running via local inverted index and TF-IDF memory search.",
+    fallbackModeDescription: "Requires configured runtime environment credentials or explicit manual fallback.",
   },
   {
     id: "DEP-RAZORPAY",
     name: "Razorpay Payment Gateway",
     envVar: "RAZORPAY_KEY_ID",
     category: "PAYMENT",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Processes INR payments via UPI, NetBanking, and Credit Cards.",
     unlockedCapabilities: [
       "Automated UPI dynamic QR code generation",
@@ -116,14 +116,14 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
       "Go to Settings > API Keys > Generate Key.",
       "Add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to environment.",
     ],
-    fallbackModeDescription: "Running via Direct UPI VPA (`9395065587@ybl`) and manual UTR entry.",
+    fallbackModeDescription: "Direct NPCI UPI VPA (`orderking@ybl`) requires manual UTR confirmation when Razorpay keys are absent.",
   },
   {
     id: "DEP-STRIPE",
     name: "Stripe Global Payments",
     envVar: "STRIPE_SECRET_KEY",
     category: "PAYMENT",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Processes global USD/EUR card payments and recurring retainers.",
     unlockedCapabilities: [
       "Global Stripe Checkout sessions",
@@ -143,7 +143,7 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
     name: "GitHub API & CI/CD",
     envVar: "GITHUB_TOKEN",
     category: "DEPLOYMENT",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Automates repository creation, commit pushing, and pull request reviews.",
     unlockedCapabilities: [
       "Autonomous repository provisioning for client projects",
@@ -163,7 +163,7 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
     name: "Vercel Edge Deployment",
     envVar: "VERCEL_TOKEN",
     category: "DEPLOYMENT",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Deploys full-stack React and Node.js applications to global edge network.",
     unlockedCapabilities: [
       "1-tap instant edge domain provisioning (`*.orderking.in`)",
@@ -183,7 +183,7 @@ export const SYSTEM_DEPENDENCIES: SystemDependency[] = [
     name: "Resend Transactional Email",
     envVar: "RESEND_API_KEY",
     category: "COMMUNICATION",
-    status: "LOCAL_FALLBACK_ACTIVE",
+    status: "MISSING",
     description: "Sends client proposals, verified invoices, and milestone receipts.",
     unlockedCapabilities: [
       "Automated invoice PDF email dispatch",
@@ -274,12 +274,12 @@ export function inspectSystemDependencies(): {
 
     return {
       ...dep,
-      status: isSet ? ("CONFIGURED" as DependencyStatus) : ("LOCAL_FALLBACK_ACTIVE" as DependencyStatus),
+      status: isSet ? ("CONFIGURED" as DependencyStatus) : ("MISSING" as DependencyStatus),
     };
   });
 
   const configured = dependencies.filter((d) => d.status === "CONFIGURED").length;
-  const fallbackActive = dependencies.filter((d) => d.status === "LOCAL_FALLBACK_ACTIVE").length;
+  const fallbackActive = dependencies.filter((d) => d.status === "MISSING").length;
 
   return {
     total: dependencies.length,

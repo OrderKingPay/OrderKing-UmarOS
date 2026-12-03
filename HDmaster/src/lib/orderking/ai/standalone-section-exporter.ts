@@ -262,7 +262,7 @@ export class StandaloneSectionExporter {
   <header>
     <div class="logo">
       <span></span>
-      <span>HDmaster Sovereign Section</span>
+      <span>OrderKing Exported Section</span>
     </div>
     <span class="badge">STANDALONE EDITION</span>
   </header>

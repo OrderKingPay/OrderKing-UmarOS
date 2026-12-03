@@ -33,7 +33,7 @@ export class ModelRouterService {
     this.providers.set("openai", new OpenAIProvider());
     this.providers.set("xai", new XAIProvider());
     this.providers.set("open-frontier", new OpenFrontierProvider());
-    this.providers.set("sovereign-local", new SovereignLocalProvider());
+    this.providers.set("local-fallback", new SovereignLocalProvider());
 
     // Register with dynamic registry
     for (const p of this.providers.values()) {
@@ -47,14 +47,14 @@ export class ModelRouterService {
       if (p.isConfigured) return p;
     }
 
-    // Auto-fallback hierarchy (Commercial -> Open/Free Tier -> Sovereign Local Core)
-    const priority = ["gemini", "anthropic", "openai", "xai", "open-frontier", "sovereign-local"];
+    // Auto-fallback hierarchy (Commercial -> Open/Free Tier -> Local Rule Fallback)
+    const priority = ["gemini", "anthropic", "openai", "xai", "open-frontier", "local-fallback"];
     for (const id of priority) {
       const p = this.providers.get(id);
       if (p && p.isConfigured) return p;
     }
 
-    return this.providers.get("sovereign-local") || new SovereignLocalProvider();
+    return this.providers.get("local-fallback") || new SovereignLocalProvider();
   }
 
   listProviderStatuses(): ProviderStatus[] {
@@ -104,10 +104,10 @@ export class ModelRouterService {
         requiredEnvVar: "GROQ_API_KEY or OPENROUTER_API_KEY or OLLAMA_HOST",
       },
       {
-        id: "sovereign-local",
-        name: "Sovereign Local Core (100% In-Memory)",
+        id: "local-fallback",
+        name: "Local Rule Fallback (Built-In)",
         isConfigured: true,
-        supportedModels: ["local-core", "sovereign-foodtech-v1", "sovereign-nlp-edge"],
+        supportedModels: ["local-core", "local-rule-v1"],
         requiredEnvVar: "None (Zero-cost built-in)",
       },
     ];

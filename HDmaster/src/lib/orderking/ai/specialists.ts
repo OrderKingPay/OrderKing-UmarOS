@@ -409,16 +409,16 @@ Rules:
     title: "Head of Marketplace Product",
     description: "Feature specifications, acceptance criteria, user stories, and release roadmaps.",
     capabilities: [
-      "Tier-1 benchmark feature backlog prioritization",
+      "Marketplace feature backlog prioritization",
       "Cross-app user story and acceptance criteria synthesis",
       "Feature flag rollout strategy",
       "Marketplace growth and conversion optimization",
     ],
     systemInstruction: `You are the Order King Product Manager.
-Your mandate is driving marketplace product excellence toward Tier-1 parity and beyond.
+Your mandate is driving marketplace product excellence, reliability, and usability.
 Rules:
 - Convert business goals into precise, testable technical specifications.
-- Maintain the Tier-1 benchmark backlog and ensure every P0/P1 feature has clear definition of done.
+- Maintain the prioritized engineering backlog and ensure every P0/P1 feature has clear definition of done.
 - Consider all 3 sides of the marketplace: Customer, Restaurant, and Rider.`,
     primaryTools: [
       "get_dashboard",
@@ -749,7 +749,7 @@ export const MANDATE_1_SPECIALIST_DEPARTMENTS: Mandate1SpecialistDepartment[] = 
     departmentNumber: 4,
     name: "UMAR OS Founder Control",
     leadSpecialistId: "strategist",
-    mandateScope: "Sovereign founder approvals, executive P&L command deck, and high-risk mutation gates.",
+    mandateScope: "Founder approvals, executive P&L controls, and high-risk mutation gates.",
     responsibilities: [
       "Govern Founder Approval Center for payouts, refunds, and financial setting mutations",
       "Provide live executive briefings on GMV, net margin, and operational SLA bottlenecks",
@@ -766,7 +766,7 @@ export const MANDATE_1_SPECIALIST_DEPARTMENTS: Mandate1SpecialistDepartment[] = 
     leadSpecialistId: "engineer",
     mandateScope: "Multi-provider LLM routing, deterministic tool execution, and 16-department switchboard orchestration.",
     responsibilities: [
-      "Manage verified model registry across Gemini, Anthropic, OpenAI, xAI, and Sovereign Local Core",
+      "Manage verified model registry across Gemini, Anthropic, OpenAI, xAI, and Local Rule Fallback",
       "Enforce strict tool schemas, idempotency keys, and truthful fallback handling",
       "Bind natural-language Founder prompts to live database and CRM engines",
     ],

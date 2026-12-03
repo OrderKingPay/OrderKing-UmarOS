@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * CustomerAppSkeleton - Ultra-fast zero-latency skeleton for OrderKing Customer App
+ * CustomerAppSkeleton - Instant loading skeleton for OrderKing Customer App
  * Guaranteed to paint in <16ms without waiting for network pings or server responses.
  */
 export function CustomerAppSkeleton({ className }: { className?: string }) {

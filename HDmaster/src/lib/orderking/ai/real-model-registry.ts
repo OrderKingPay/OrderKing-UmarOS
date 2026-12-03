@@ -1,4 +1,4 @@
-// Umar OS: Sovereign Verified Model Registry & Real Provider Connection Engine
+// Umar OS: Model Registry & Provider Connection Engine
 // Enforces Zero-Fabrication: Truthfully reports connection status, real API model IDs,
 // supported modalities, context windows, and real-time latency measurements.
 
@@ -118,7 +118,7 @@ export function getVerifiedModelRegistry(): VerifiedModelRecord[] {
       measuredLatencyMs: 12,
       lastChecked: now,
       fallbackModelId: "local-ultra",
-      description: "Intelligently routes every query to the fastest and most capable connected model. If external models lack API keys, directly executes via Sovereign Local Core with clear disclosure.",
+      description: "Routes each query to a configured external model when API keys are set, or falls back locally with explicit disclosure.",
       capabilities: {
         canStream: true,
         canProcessImages: true,

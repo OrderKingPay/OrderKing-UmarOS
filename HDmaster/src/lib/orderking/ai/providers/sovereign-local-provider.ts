@@ -17,8 +17,8 @@ import type {
  * Keyword-based local fallback used when external LLM API keys are not configured.
  */
 export class SovereignLocalProvider implements AIProvider {
-  readonly id = "sovereign-local";
-  readonly name = "Sovereign Local Rule Fallback";
+  readonly id = "local-fallback";
+  readonly name = "Local Rule Fallback";
   readonly supportedModels = ["local-core"];
 
   get isConfigured(): boolean {
@@ -53,7 +53,7 @@ export class SovereignLocalProvider implements AIProvider {
           name: "get_platform_state",
           arguments: {},
         }];
-        responseText = `Executing platform state assessment via Sovereign Local Core.`;
+        responseText = `Executing platform state assessment via Local Rule Fallback.`;
       } else if (lower.includes("cancel") || lower.includes("cancellation")) {
         toolCalls = [{
           callId: `call_${Date.now()}_cancel`,

@@ -61,8 +61,8 @@ export interface VoiceConciergeResponse {
 
 // Default standard prices in SafeInteger paise
 const DEFAULT_DISH_PRICES_PAISE: Record<string, { canonical: string; pricePaise: number }> = {
-  biryani: { canonical: "Royal Chicken Dum Biryani", pricePaise: 28000 },
-  mutton_biryani: { canonical: "Royal Mutton Dum Biryani", pricePaise: 38000 },
+  biryani: { canonical: "Chicken Dum Biryani", pricePaise: 28000 },
+  mutton_biryani: { canonical: "Mutton Dum Biryani", pricePaise: 38000 },
   momos: { canonical: "Steamed Chicken Momos (8 Pcs)", pricePaise: 14000 },
   burger: { canonical: "Crispy Chicken Tower Burger", pricePaise: 16000 },
   pizza: { canonical: "Farmhouse Fresh Pizza", pricePaise: 32000 },
@@ -229,7 +229,7 @@ function matchDish(text: string): { canonical: string; pricePaise: number } {
   for (const group of MULTILINGUAL_DISH_REGISTRY) {
     for (const v of group.variations) {
       if (clean.includes(v.toLowerCase())) {
-        return { canonical: `Royal ${group.canonicalName}`, pricePaise: 24000 };
+        return { canonical: group.canonicalName, pricePaise: 24000 };
       }
     }
   }

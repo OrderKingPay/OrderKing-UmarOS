@@ -193,12 +193,19 @@ export const ALLOWED_PARTNER_HOSTS: readonly string[] = [
 // CRYPTOGRAPHIC TOKEN & SECURITY UTILITIES
 // ============================================================================
 
+let ephemeralPartnerSecret: string | null = null;
 function getPartnerSecret(): string {
-  return (
+  const configured = (
     process.env.TRAVEL_PARTNER_SECRET ||
-        process.env.AUTH_SECRET ||
-    "orderking_sovereign_partner_crypto_key_2026"
-  );
+    process.env.BETTER_AUTH_SECRET ||
+    process.env.AUTH_SECRET ||
+    ""
+  ).trim();
+  if (configured) return configured;
+  if (!ephemeralPartnerSecret) {
+    ephemeralPartnerSecret = globalThis.crypto.randomUUID();
+  }
+  return ephemeralPartnerSecret;
 }
 
 /**

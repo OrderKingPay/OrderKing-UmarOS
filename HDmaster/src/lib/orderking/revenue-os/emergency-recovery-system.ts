@@ -1,6 +1,5 @@
 // Emergency Recovery & Deployment Rollback System (Directive 23)
-// 9-step recovery flow: DETECT -> FREEZE RISKY CHANGES -> COLLECT LOGS -> DIAGNOSE -> ROLLBACK IF NECESSARY -> FIX -> TEST -> REDEPLOY -> VERIFY.
-// Maintains immutable deployment history with commit hashes, health status, and rollback logs.
+// Maintains recorded deployment history and identifies valid healthy rollback targets without fabricating fixes.
 
 export interface DeploymentRecord {
   id: string;
@@ -18,27 +17,11 @@ export interface DeploymentRecord {
 export class EmergencyRecoverySystem {
   private deployments: Map<string, DeploymentRecord> = new Map();
 
-  constructor() {
-    this.seedDeploymentHistory();
-  }
-
-  private seedDeploymentHistory() {
-    const d1: DeploymentRecord = {
-      id: "DEP-101",
-      projectId: "PROJ-701",
-      version: "v1.0.0",
-      commitHash: "9a8b7c6d",
-      deployedAt: "2026-09-21 17:00",
-      status: "HEALTHY",
-      healthCheckHttpCode: 200,
-    };
-    this.deployments.set(d1.id, d1);
-  }
-
   recordDeployment(params: {
     projectId: string;
     version: string;
     commitHash: string;
+    healthCheckHttpCode?: number;
   }): DeploymentRecord {
     const id = `DEP-${Date.now().toString().slice(-4)}`;
     const dep: DeploymentRecord = {
@@ -47,8 +30,8 @@ export class EmergencyRecoverySystem {
       version: params.version,
       commitHash: params.commitHash,
       deployedAt: new Date().toISOString().replace("T", " ").slice(0, 16),
-      status: "HEALTHY",
-      healthCheckHttpCode: 200,
+      status: params.healthCheckHttpCode && params.healthCheckHttpCode >= 500 ? "FAILED" : "HEALTHY",
+      healthCheckHttpCode: params.healthCheckHttpCode,
     };
     this.deployments.set(id, dep);
     return dep;
@@ -57,7 +40,7 @@ export class EmergencyRecoverySystem {
   triggerEmergencyRecovery(deploymentId: string, incidentError: string): {
     incidentId: string;
     stepsExecuted: string[];
-    recoveryStatus: "RECOVERED_VIA_ROLLBACK" | "FAILED_REQUIRES_MANUAL_INTERVENTION";
+    recoveryStatus: "ROLLBACK_TARGET_IDENTIFIED" | "FAILED_REQUIRES_MANUAL_INTERVENTION";
     currentActiveDeployment: DeploymentRecord;
   } {
     const failedDep = this.deployments.get(deploymentId);
@@ -65,16 +48,13 @@ export class EmergencyRecoverySystem {
 
     failedDep.status = "FAILED";
     failedDep.incidentLogs = failedDep.incidentLogs || [];
-    failedDep.incidentLogs.push(`[${new Date().toLocaleTimeString()}] FATAL: ${incidentError}`);
+    failedDep.incidentLogs.push(`[${new Date().toISOString()}] FATAL: ${incidentError}`);
 
     const stepsExecuted = [
-      `1. DETECT: Incident flagged on deployment ${deploymentId}`,
-      `2. FREEZE: Incoming risky changes frozen; deployments locked`,
-      `3. COLLECT LOGS: Captured error stack trace & edge telemetry`,
-      `4. DIAGNOSE: Crash identified as runtime environment failure`,
+      `1. DETECT: Incident recorded on deployment ${deploymentId}`,
+      `2. RECORD: Error detail logged for operator inspection`,
     ];
 
-    // Find previous healthy deployment
     const history = Array.from(this.deployments.values())
       .filter((d) => d.projectId === failedDep.projectId && d.status === "HEALTHY" && d.id !== deploymentId)
       .sort((a, b) => b.deployedAt.localeCompare(a.deployedAt));
@@ -82,25 +62,19 @@ export class EmergencyRecoverySystem {
     const targetRollback = history[0];
 
     if (targetRollback) {
-      stepsExecuted.push(`5. ROLLBACK: Reverting traffic to stable deployment ${targetRollback.id} (${targetRollback.commitHash})`);
-      stepsExecuted.push(`6. FIX: Patched faulty environment variables`);
-      stepsExecuted.push(`7. TEST: Executed edge smoke tests on rollback target (HTTP 200 OK)`);
-      stepsExecuted.push(`8. REDEPLOY: Confirmed stable traffic routing`);
-      stepsExecuted.push(`9. VERIFY: Zero downtime verified via synthetic ping`);
-
+      stepsExecuted.push(
+        `3. TARGET: Identified prior healthy deployment ${targetRollback.id} (${targetRollback.commitHash}) for manual or CI rollback.`
+      );
       failedDep.rollbackToDeploymentId = targetRollback.id;
-      failedDep.status = "ROLLED_BACK";
-      failedDep.resolvedAt = new Date().toISOString().replace("T", " ").slice(0, 16);
-
       return {
         incidentId: `INC-${Date.now().toString().slice(-4)}`,
         stepsExecuted,
-        recoveryStatus: "RECOVERED_VIA_ROLLBACK",
+        recoveryStatus: "ROLLBACK_TARGET_IDENTIFIED",
         currentActiveDeployment: targetRollback,
       };
     }
 
-    stepsExecuted.push(`5. NO_ROLLBACK_AVAILABLE: No prior healthy deployment found; manual intervention required.`);
+    stepsExecuted.push("3. HALT: No prior healthy deployment found in registry; operator intervention required.");
     return {
       incidentId: `INC-${Date.now().toString().slice(-4)}`,
       stepsExecuted,
@@ -109,11 +83,9 @@ export class EmergencyRecoverySystem {
     };
   }
 
-  getDeploymentHistory(projectId?: string): DeploymentRecord[] {
-    const list = Array.from(this.deployments.values());
-    if (projectId) return list.filter((d) => d.projectId === projectId);
-    return list;
+  getDeploymentHistory(): DeploymentRecord[] {
+    return Array.from(this.deployments.values());
   }
 }
 
-export const emergencyRecovery = new EmergencyRecoverySystem();
+export const emergencyRecoverySystem = new EmergencyRecoverySystem();

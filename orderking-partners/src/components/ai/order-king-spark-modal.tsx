@@ -336,7 +336,7 @@ export function OrderKingSparkModal({
     setIsLoading(true);
 
     try {
-      // 1. Check local autonomous action dispatcher first (zero latency)
+      // 1. Check local action dispatcher first
       const menuData = (menuQ.data as any) || {};
       const localContext = {
         restaurantId: activeRestaurantId,

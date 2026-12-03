@@ -106,8 +106,9 @@ export function TravelQuotationModal({
       }
 
       // Send SMS alert to Travel Concierge Desk
+      let notifiedServer = false;
       try {
-        await fetch("/api/travel/booking-confirmed", {
+        const res = await fetch("/api/travel/booking-confirmed", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -122,12 +123,17 @@ export function TravelQuotationModal({
             pnr: inquiryId,
           }),
         });
+        notifiedServer = res.ok;
       } catch {
-        // Non-blocking if network is local
+        notifiedServer = false;
       }
 
       setSubmittedInquiry(inquiry);
-      toast.success(`Inquiry ${inquiryId} submitted directly to our Travel & Umrah Desk!`);
+      if (notifiedServer) {
+        toast.success(`Inquiry ${inquiryId} submitted directly to our Travel & Umrah Desk!`);
+      } else {
+        toast.warning(`Inquiry ${inquiryId} saved locally, but live server dispatch failed. Please tap WhatsApp or Call below.`);
+      }
     } catch {
       toast.error("Failed to submit inquiry. Please call directly.");
     } finally {

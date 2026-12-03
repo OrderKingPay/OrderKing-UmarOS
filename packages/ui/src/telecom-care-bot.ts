@@ -1,5 +1,5 @@
 /**
- * Sovereign Quad-Core Telecom Care, PNR Tracking & WhatsApp Gateway Engine
+ * Quad-Core Telecom Care, PNR Tracking & WhatsApp Gateway Engine
  * Council Domain 6: Rider Fleet & Telecom Specialist (4ee818c6)
  *
  * Implements:
@@ -398,7 +398,12 @@ export function createOtpChallenge(
   }
 
   // Generate 6-digit cryptographic random code
-  const randomVal = Math.floor(100000 + Math.random() * 900000).toString();
+  const buf = new Uint32Array(1);
+  if (typeof globalThis.crypto === "undefined" || typeof globalThis.crypto.getRandomValues !== "function") {
+    throw new Error("Cryptographic RNG unavailable for OTP challenge generation");
+  }
+  globalThis.crypto.getRandomValues(buf);
+  const randomVal = String(100000 + (buf[0] % 900000));
   const expiresAt = Date.now() + OTP_VALIDITY_MS;
 
   return {

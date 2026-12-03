@@ -57,7 +57,7 @@ export class ContinuousCapabilityDiscovery {
       releaseDate: "2026-Q2",
       compatibilityStatus: "COMPATIBLE",
       potentialBenefits: [
-        "Zero-latency cart and checkout updates for storefronts",
+        "Reactive cart and checkout updates for storefronts",
         "Native form handling with progressive enhancement",
       ],
       integrationComplexity: "LOW",

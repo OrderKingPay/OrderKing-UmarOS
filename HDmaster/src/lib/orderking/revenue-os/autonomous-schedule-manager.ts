@@ -93,14 +93,21 @@ export class AutonomousScheduleManager {
     return task;
   }
 
-  executeTask(id: string): { task: ScheduledTask; output: string } {
+  executeTask(id: string, executor?: () => string): { task: ScheduledTask; output: string } {
     const task = this.tasks.get(id);
     if (!task) throw new Error(`Task ${id} not found.`);
 
     task.status = "RUNNING";
     task.lastExecutedAt = new Date().toISOString().replace("T", " ").slice(0, 16);
 
-    const output = `Executed [${task.name}]: Verified live database state. Status: Healthy.`;
+    if (!executor) {
+      const output = `Task [${task.name}] skipped: no live worker executor attached.`;
+      task.lastRunSummary = output;
+      task.status = "FAILED";
+      return { task, output };
+    }
+
+    const output = executor();
     task.lastRunSummary = output;
     task.status = "COMPLETED";
 

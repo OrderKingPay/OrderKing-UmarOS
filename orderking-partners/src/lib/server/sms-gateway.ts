@@ -1035,9 +1035,22 @@ if (!globalPartnerOtpRef.__partnerOtpStore__) {
 
 export const partnerOtpStore = globalPartnerOtpRef.__partnerOtpStore__;
 
+function getPartnerOtpSecret(): string {
+  const envSecret = (
+    process.env.BETTER_AUTH_SECRET ||
+    process.env.ORDERKING_SERVICE_TOKEN ||
+    ""
+  ).trim();
+  if (envSecret) return envSecret;
+  if (!(globalPartnerOtpRef as any).__ephemeralOtpSecret__) {
+    (globalPartnerOtpRef as any).__ephemeralOtpSecret__ = globalThis.crypto.randomUUID();
+  }
+  return (globalPartnerOtpRef as any).__ephemeralOtpSecret__;
+}
+
 function computePartnerStatelessOtp(cleanPhone: string, windowOffset = 0): string {
   const bucket = Math.floor(Date.now() / (5 * 60 * 1000)) + windowOffset;
-  const secret = process.env.BETTER_AUTH_SECRET || "orderking_phone_salt_v1_2026";
+  const secret = getPartnerOtpSecret();
   let h = 2166136261;
   const str = `ok_partner_otp:${secret}:${cleanPhone}:${bucket}`;
   for (let i = 0; i < str.length; i++) {

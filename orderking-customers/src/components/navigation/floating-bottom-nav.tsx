@@ -175,29 +175,28 @@ export function CustomerFloatingBottomNav({ className, onOpenAi }: FloatingBotto
   const search = (useRouterState({ select: (s) => (s?.location?.search as any)?.tab }) as unknown as string | undefined) ?? "";
   const inAccount = pathname.startsWith("/account") || pathname.startsWith("/profile") || pathname.startsWith("/settings");
   const inTravel = pathname.startsWith("/travel");
-  const isSuperApp = inAccount || inTravel || pathname.startsWith("/tutor");
+  const isSecondaryHub = inAccount || inTravel || pathname.startsWith("/tutor");
   const inActivity =
     (inTravel && (search === "trips" || pathname.includes("/trips"))) ||
     pathname.startsWith("/orders") ||
     pathname.startsWith("/kingpay/passbook") ||
     pathname.startsWith("/tutor-jobs/history");
   const inDining = pathname.startsWith("/dining");
-  const inFood = !isSuperApp && !inActivity && !inDining;
+  const inFood = !isSecondaryHub && !inActivity && !inDining;
 
-  // Contextual Dynamic Tab 3: Food Orders vs Travel Bookings & PNRs (Zero layout shift)
-  const rightTab = isSuperApp
+  // Contextual Dynamic Tab 3: Food Orders vs Travel Bookings & PNRs
+  const rightTab = isSecondaryHub
     ? { id: "activity", label: "My Bookings & PNRs", displayLabel: "My Bookings & PNRs", to: "/travel?tab=trips", icon: Luggage }
     : { id: "dining", label: "Dining", displayLabel: "Dining", to: "/dining", icon: UtensilsCrossed };
 
-  // Food Delivery benchmark tabs matching exact Zomato 3-tab layout: Delivery | History | Dining
   const foodTabs = [
     { id: "delivery", label: "Delivery", displayLabel: "Delivery", to: "/", icon: Home, selected: inFood },
-    { id: "activity", label: "My Food Orders", displayLabel: "History", to: "/orders", icon: ClipboardList, selected: inActivity && !isSuperApp },
+    { id: "activity", label: "My Food Orders", displayLabel: "History", to: "/orders", icon: ClipboardList, selected: inActivity && !isSecondaryHub },
     { id: "dining", label: "Dining", displayLabel: "Dining", to: "/dining", icon: Utensils, selected: inDining },
   ] as const;
 
-  // Super-App benchmark tabs for Travel/Account contexts
-  const superAppTabs = [
+  // Contextual tabs for Travel/Account views
+  const secondaryHubTabs = [
     { id: "food", label: "OrderKing", displayLabel: "OrderKing", to: "/", icon: UtensilsCrossed, selected: inFood },
     { id: "account", label: "Account", displayLabel: "Account", to: "/account", icon: Wallet, selected: inAccount },
     rightTab,
@@ -234,13 +233,12 @@ export function CustomerFloatingBottomNav({ className, onOpenAi }: FloatingBotto
           data-testid="customer-bottom-nav"
           className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 flex-1 max-w-md sm:max-w-lg justify-center transform-gpu will-change-transform [contain:paint]"
         >
-          {isSuperApp ? (
-            /* Super-App 3-Tab Grid Dock */
+          {isSecondaryHub ? (
             <ul
               role="list"
               className="grid grid-cols-3 gap-1 w-full rounded-[28px] border border-stone-200/90 bg-white/95 dark:bg-[#141721]/95 dark:border-white/10 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.12)] backdrop-blur-2xl overflow-hidden min-h-[58px] sm:min-h-[62px]"
             >
-              {superAppTabs.map((tab) => {
+              {secondaryHubTabs.map((tab) => {
                 const { id, label, to, icon: Icon } = tab;
                 const selected = id === (inActivity ? "activity" : inAccount ? "account" : "food");
                 return (
@@ -304,10 +302,10 @@ export function CustomerFloatingBottomNav({ className, onOpenAi }: FloatingBotto
                 to="/orders"
                 preload="intent"
                 aria-label="My Food Orders"
-                aria-current={inActivity && !isSuperApp ? "page" : undefined}
+                aria-current={inActivity && !isSecondaryHub ? "page" : undefined}
                 className={cn(
                   "flex flex-1 min-h-[48px] sm:min-h-[52px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-[22px] px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-black tracking-tight no-underline transition-all duration-200 min-w-0 active:scale-95 shadow-lg",
-                  inActivity && !isSuperApp
+                  inActivity && !isSecondaryHub
                     ? "bg-gradient-to-r from-[#b45309] via-[#d97706] to-[#f59e0b] text-slate-950 font-black shadow-[0_4px_18px_rgba(217,119,6,0.45)] ring-1 ring-amber-400/70"
                     : "bg-gradient-to-b from-[#0b1324] via-[#070d1a] to-[#040710] border border-[#1e2a44] text-amber-200/90 hover:text-amber-100 shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
                 )}
@@ -315,7 +313,7 @@ export function CustomerFloatingBottomNav({ className, onOpenAi }: FloatingBotto
                 <ClipboardList
                   className={cn(
                     "size-4.5 sm:size-5 shrink-0 transition-transform duration-200",
-                    inActivity && !isSuperApp ? "text-slate-950 scale-105" : "text-amber-400"
+                    inActivity && !isSecondaryHub ? "text-slate-950 scale-105" : "text-amber-400"
                   )}
                   aria-hidden="true"
                 />

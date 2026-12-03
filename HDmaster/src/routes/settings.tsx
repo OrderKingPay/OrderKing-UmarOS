@@ -163,7 +163,7 @@ const THEME_PRESETS = [
   },
   {
     id: "crimson_slate",
-    name: "Crimson & Slate",
+    name: "Coral & Slate",
     primaryColor: "#E23744",
     accentColor: "#F59E0B",
     surfaceColor: "#0F172A",
@@ -214,7 +214,7 @@ const DEFAULT_TIERS: Record<TierKey, NotificationTierRule> = {
     tier: "EMERGENCY",
     label: "Tier 1 · Emergency SOS & Road Safety",
     slaMinutes: 2,
-    channels: ["SOS Siren", "Direct Phone Call", "SMS", "Founder Command Deck"],
+    channels: ["SOS Siren", "Direct Phone Call", "SMS", "Admin Dashboard"],
     autoRemediate: true,
     remediationAction:
       "Auto-pause active trip SLA, dispatch 112/108 link & reassign order with zero rider penalty",
@@ -658,7 +658,7 @@ function SettingsPage() {
       } else if (lower.includes("crimson") || lower.includes("tier-1 red")) {
         nextBrand.primaryColor = "#E23744";
         nextBrand.accentColor = "#F59E0B";
-        appliedChanges.push("Theme Preset -> Crimson & Slate");
+        appliedChanges.push("Theme Preset -> Coral & Slate");
       } else if (lower.includes("midnight")) {
         nextBrand.primaryColor = "#4F46E5";
         nextBrand.surfaceColor = "#090D16";
@@ -2690,7 +2690,7 @@ function SettingsPage() {
                 </div>
               </div>
 
-              {/* Sub-Category 2E: Central Pricing Switchboard (Tier-1 Parity Algorithmic Knobs & Simulator) */}
+              {/* Sub-Category 2E: Central Pricing Switchboard (Algorithmic Knobs & Simulator) */}
               <div className="pt-2">
                 <CentralPricingSwitch />
               </div>

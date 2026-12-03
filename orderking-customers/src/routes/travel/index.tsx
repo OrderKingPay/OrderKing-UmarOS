@@ -2288,7 +2288,7 @@ export function TravelPage() {
                         title: "Shillong & Meghalaya Northeast Escapes",
                         destination: "Guwahati, Shillong & Cherrapunji",
                         duration: "3 Nights / 4 Days",
-                        category: "Northeast Flagship",
+                        category: "Northeast Escapes",
                         badgeColor: "bg-violet-600",
                         image: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=600&auto=format&fit=crop&q=80",
                         inclusions: [

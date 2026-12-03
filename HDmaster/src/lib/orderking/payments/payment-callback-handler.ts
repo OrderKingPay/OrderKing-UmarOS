@@ -11,7 +11,7 @@
  *    - 2.5% SGST (Assam State Government Treasury)
  *    - Inadmissible for Input Tax Credit (ITC blocked) per Notif 17/2021
  * 3. Section 9(1) CGST Act: 18% GST on platform service charges and commissions (SAC 9985)
- * 4. Sovereign Direct NPCI UPI VPAs: 'orderking@ybl' and '9395065587@ybl'
+ * 4. Direct NPCI UPI VPAs: 'orderking@ybl' and '9395065587@ybl'
  */
 
 import { canonicalLedger, type LedgerEntry, type LedgerTransaction } from "../finance/canonical-ledger";

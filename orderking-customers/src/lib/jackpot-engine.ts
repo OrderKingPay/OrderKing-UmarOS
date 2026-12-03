@@ -30,6 +30,7 @@ export function generateScratchCard(
   userId: string,
   trigger: ScratchTrigger,
   orderTotalPaise?: number,
+  activePartners: string[] = [],
 ): ScratchReward {
   const buf = new Uint32Array(2);
   crypto.getRandomValues(buf);
@@ -37,10 +38,9 @@ export function generateScratchCard(
   const id = `sc_${Date.now()}_${buf[1] % 1000}`;
   const unlockedAt = new Date().toISOString();
 
-  // 35% chance: Partner Dining Voucher (e.g. Biryani Darbar / Bombay Restaurant)
-  if (seed < 35) {
-    const partners = ["Biryani Darbar", "Bombay Restaurant", "Karimganj Dhaba", "Zaika Royal"];
-    const partner = partners[seed % partners.length];
+  // Issue partner voucher only when real verified merchant names are provided
+  if (seed < 35 && activePartners.length > 0) {
+    const partner = activePartners[seed % activePartners.length];
     return {
       id,
       type: "PARTNER_VOUCHER",

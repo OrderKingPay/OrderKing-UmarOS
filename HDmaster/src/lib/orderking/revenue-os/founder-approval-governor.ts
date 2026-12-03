@@ -25,34 +25,6 @@ export interface FounderApprovalCard {
 export class FounderApprovalGovernor {
   private approvalQueue: Map<string, FounderApprovalCard> = new Map();
 
-  constructor() {
-    this.seedPendingApproval();
-  }
-
-  private seedPendingApproval() {
-    const card1: FounderApprovalCard = {
-      id: "APPR-101",
-      action: "sign_and_execute_client_contract",
-      riskCategory: "HIGH_RISK",
-      what: "Sign Contract CTR-982103 for Assam Valley Organic Tea Next.js 15 Storefront.",
-      why: "Client agreed to commercial terms (₹2,99,999) and 50% milestone advance.",
-      who: "Assam Valley Organic Tea & Spices (Mr. Pranab Barua)",
-      costInr: 0,
-      expectedResult: "Legally binding agreement formed; triggers generation of 50% advance invoice (₹1,49,999).",
-      riskDescription: "HIGH_RISK: Legal delivery commitment and 21-day SLA binding.",
-      previewPayload: {
-        contractId: "CTR-982103",
-        amountInr: 299999,
-        advanceInr: 149999,
-        timelineDays: 21,
-      },
-      status: "PENDING_APPROVAL",
-      createdAt: "2026-09-22 07:00",
-    };
-
-    this.approvalQueue.set(card1.id, card1);
-  }
-
   evaluateAction(params: {
     action: string;
     what: string;

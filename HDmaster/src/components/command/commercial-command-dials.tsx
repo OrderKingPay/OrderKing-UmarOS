@@ -425,7 +425,7 @@ function PlatformFeeDialSection({
               <div className="flex justify-between text-[11px] font-mono text-muted mt-2">
                 <span>Standard Gateway Rate</span>
                 <span>₹5</span>
-                <span>₹10 (Tier-1 Parity)</span>
+                <span>₹10 (Standard)</span>
                 <span>₹15</span>
                 <span>₹20</span>
                 <span>₹25 (Cap)</span>
@@ -2000,7 +2000,7 @@ function TravelPartnerGovernanceSection() {
           {/* IRCTC Railway Assistant */}
           <div className="flex items-center justify-between p-3 rounded-lg bg-black/40 border border-border/60">
             <div>
-              <div className="font-bold text-xs text-white">IRCTC NextGen Rail Routing</div>
+              <div className="font-bold text-xs text-white">IRCTC Official Rail Routing</div>
               <div className="text-[11px] text-muted">Station pair assistance, Vande Bharat & Tatkal coach routing</div>
             </div>
             <Button

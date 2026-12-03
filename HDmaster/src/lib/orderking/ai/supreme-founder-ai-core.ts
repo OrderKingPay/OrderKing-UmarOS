@@ -395,7 +395,7 @@ export async function parseFounderQuery(query: string, founderUpiVpa: string = "
   if (isHindi) detectedLanguage = "hi-IN";
   else if (isBengali) detectedLanguage = "bn-IN";
 
-  // 1. Sovereign Purifier & Storage Cleaner Command
+  // 1. Storage & Cache Cleaner Command
   if (
     q.startsWith("/clean") ||
     q.includes("clean cache") ||
@@ -1046,7 +1046,7 @@ ${matchedPlatform.supportedActions.map((a) => `  - **${a.label}** (\`${a.safetyL
     q.includes("deploy")
   ) {
     const deployRes = instantDeployEngine.deployLive(
-      query.includes("hospital") ? "Sribhumi Health Care ERP" : query.includes("market") ? "Hyperlocal Marketplace" : "Sovereign Web System",
+      query.includes("hospital") ? "Sribhumi Health Care ERP" : query.includes("market") ? "Hyperlocal Marketplace" : "OrderKing Web System",
       query.includes("hospital") ? "erp" : query.includes("product") ? "product_page" : "website",
       query
     );

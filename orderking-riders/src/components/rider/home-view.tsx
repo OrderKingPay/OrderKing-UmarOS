@@ -355,7 +355,7 @@ export function HomeView() {
 
   // Quad-Party Real-Time WebSocket Synchronization (Council Specialist f5a2c465)
   // Subscribes to Supabase Realtime PostgreSQL replication on orders and dispatch_assignments
-  // for instant (<200ms) dispatch pings, status transitions, and zero-latency fleet coordination.
+  // for dispatch updates, status transitions, and live fleet coordination.
   useEffect(() => {
     const riderId = home?.rider?.id;
     if (!riderId) return;

@@ -247,7 +247,7 @@ export function calculateFareBreakdown(
   const count = Math.max(1, Math.floor(passengerCount));
   const baseFarePaiseTotal = baseFarePaise * count;
   const taxesPaiseTotal = taxesPaise * count;
-  const orderKingDeskFeePaise = 0 as const; // Sovereign guarantee: strictly 0 paise
+  const orderKingDeskFeePaise = 0 as const; // Platform desk fee is strictly 0 paise
   const totalCheckoutPaise = baseFarePaiseTotal + taxesPaiseTotal + orderKingDeskFeePaise;
 
   const otaBenchmarkFeePaiseTotal = otaBenchmarkFeePaise * count;
@@ -917,7 +917,7 @@ export function searchCabQuotes(
 }
 
 // ============================================================================
-// SOVEREIGN DIGITAL E-TICKET ISSUANCE & PERSISTENCE
+// DIGITAL E-TICKET ISSUANCE & PERSISTENCE
 // ============================================================================
 
 export const CARRIER_ETICKETS_STORAGE_KEY = "orderking_sovereign_etickets_v1";

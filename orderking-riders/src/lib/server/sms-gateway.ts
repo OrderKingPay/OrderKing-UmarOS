@@ -612,10 +612,12 @@ export async function dispatchOtpSms(
       let result: { success: boolean; messageId: string };
 
       if (provider === "fast2sms") {
-        const apiKey = (process.env.FAST2SMS_API_KEY || process.env.SMS_GATEWAY_API_KEY || "8N1WpYHWBVeiCvSqiH0AoYYF8xXp227bvOF3RDFeBBg4QVf4Gx8cACyYk7aiUNowVGPVaj9GePXTJcfU").trim();
+        const apiKey = (process.env.FAST2SMS_API_KEY || process.env.SMS_GATEWAY_API_KEY || "").trim();
+        if (!apiKey) throw new Error("Fast2SMS API key missing");
         result = await sendViaFast2SMS(cleanPhone, otp, apiKey, appName, timeoutMs);
       } else if (provider === "2factor") {
-        const apiKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || process.env.TWO_FACTOR_SMS_KEY || process.env.OTP_2FACTOR_API_KEY || "bae2bf50-d3d4-11f1-ac3e-0200cd936042").trim();
+        const apiKey = (process.env.TWOFACTOR_API_KEY || process.env.TWO_FACTOR_API_KEY || process.env.TWO_FACTOR_SMS_KEY || process.env.OTP_2FACTOR_API_KEY || "").trim();
+        if (!apiKey) throw new Error("2Factor API key missing");
         result = await sendVia2Factor(cleanPhone, otp, apiKey, timeoutMs);
       } else if (provider === "msg91") {
         const apiKey = process.env.MSG91_AUTH_KEY!;
@@ -968,18 +970,6 @@ export async function dispatchBookingConfirmationTelecom(
     notice: fallbackNotice,
     deliveryLatencyMs: Date.now() - startTime,
   };
-}
-
-function computeRiderStatelessOtp(cleanPhone: string, windowOffset = 0): string {
-  const bucket = Math.floor(Date.now() / (5 * 60 * 1000)) + windowOffset;
-  const secret = process.env.BETTER_AUTH_SECRET || "orderking_phone_salt_v1_2026";
-  let h = 2166136261;
-  const str = `ok_rider_otp:${secret}:${cleanPhone}:${bucket}`;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return String(100000 + (Math.abs(h) % 900000));
 }
 
 export async function verifyVia2Factor(phone: string, otp: string): Promise<boolean> {

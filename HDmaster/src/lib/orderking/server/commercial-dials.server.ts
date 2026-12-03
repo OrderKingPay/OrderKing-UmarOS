@@ -1183,14 +1183,14 @@ export async function getTravelPartnerGovernance(ctx: AccessContext): Promise<Tr
         promoPilgrim3000Active: v.promoPilgrim3000Active !== false,
 
         // 3. TBO API Password & Token Sync
-        tboAgencyCode: str(v.tboAgencyCode) || "187051",
-        tboUserName: str(v.tboUserName) || "orderkingpay",
+        tboAgencyCode: str(v.tboAgencyCode),
+        tboUserName: str(v.tboUserName),
         tboEndpoint: str(v.tboEndpoint) || "https://api.tbotechnology.com",
-        tboAuthStatus: (v.tboAuthStatus as any) || "AUTHENTICATED",
-        tboAuthToken: str(v.tboAuthToken) || "TBO-TOKEN-LIVE-AUTH-187051",
-        tboLastSyncAt: v.tboLastSyncAt || new Date().toISOString(),
-        tboMemberId: str(v.tboMemberId) || "MBR-187051-HQ",
-        tboSyncMessage: str(v.tboSyncMessage) || "TBO Tek Agency Token Authenticated & Synced",
+        tboAuthStatus: (v.tboAuthStatus as any) || (str(v.tboAuthToken) ? "AUTHENTICATED" : "PENDING_CREDENTIALS"),
+        tboAuthToken: str(v.tboAuthToken),
+        tboLastSyncAt: v.tboLastSyncAt || "",
+        tboMemberId: str(v.tboMemberId),
+        tboSyncMessage: str(v.tboSyncMessage) || "Configure TBO credentials via Agency Sync",
 
         updatedAt: res[0].updated_at ? new Date(res[0].updated_at).toISOString() : new Date().toISOString(),
         updatedBy: res[0].updated_by || "Founder",
@@ -1221,14 +1221,14 @@ export async function getTravelPartnerGovernance(ctx: AccessContext): Promise<Tr
     promoRail40Active: true,
     promoPilgrim3000Active: true,
 
-    tboAgencyCode: "187051",
-    tboUserName: "orderkingpay",
+    tboAgencyCode: "",
+    tboUserName: "",
     tboEndpoint: "https://api.tbotechnology.com",
-    tboAuthStatus: "AUTHENTICATED",
-    tboAuthToken: "TBO-TOKEN-LIVE-AUTH-187051",
-    tboLastSyncAt: new Date().toISOString(),
-    tboMemberId: "MBR-187051-HQ",
-    tboSyncMessage: "TBO Tek Agency Token Authenticated & Synced",
+    tboAuthStatus: "PENDING_CREDENTIALS",
+    tboAuthToken: "",
+    tboLastSyncAt: "",
+    tboMemberId: "",
+    tboSyncMessage: "Configure TBO credentials via Agency Sync",
 
     updatedAt: new Date().toISOString(),
     updatedBy: "System Default",
@@ -1679,7 +1679,7 @@ export async function listCustomerSupportDisputes(
          t.order_id,
          t.customer_id,
          coalesce(nullif(trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), ''), 'Customer ' || substr(t.customer_id, 1, 6)) as customer_name,
-         coalesce(p.phone, '9395065587') as customer_phone,
+         coalesce(p.phone, '') as customer_phone,
          t.queue,
          t.category,
          t.status as ticket_status,
@@ -1689,7 +1689,7 @@ export async function listCustomerSupportDisputes(
            (SELECT body FROM ticket_messages WHERE ticket_id = t.id AND visibility = 'public' ORDER BY created_at DESC LIMIT 1),
            t.subject
          ) as message,
-         coalesce(o.total_paise, 45000) as order_total_paise,
+         coalesce(o.total_paise, 0) as order_total_paise,
          coalesce(o.refund_paise, 0) as order_refund_paise,
          coalesce(o.status, 'DELIVERED') as order_status,
          t.opened_at,
@@ -1721,7 +1721,7 @@ export async function listCustomerSupportDisputes(
       const isApproved = r.resolution_code === "REFUND_APPROVED";
       const isRejected = r.resolution_code === "REFUND_REJECTED";
 
-      const totalPaise = Number(r.order_total_paise || 45000);
+      const totalPaise = Number(r.order_total_paise || 0);
       const refPaise = Number(r.order_refund_paise || 0);
 
       if (isPending) {
@@ -1740,7 +1740,7 @@ export async function listCustomerSupportDisputes(
         orderId: r.order_id ? str(r.order_id) : null,
         customerId: r.customer_id ? str(r.customer_id) : null,
         customerName: str(r.customer_name) || "Customer",
-        customerPhone: str(r.customer_phone) || "9395065587",
+        customerPhone: str(r.customer_phone) || "",
         queue: str(r.queue),
         category: str(r.category),
         status: str(r.ticket_status),

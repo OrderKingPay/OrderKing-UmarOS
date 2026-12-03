@@ -8,7 +8,7 @@ import { surgePricingEngine } from "../finance/surge-engine.ts";
 export interface AIProviderAdapter {
   id: string;
   name: string;
-  vendor: "Google" | "Anthropic" | "OpenAI" | "xAI" | "OpenSource" | "Sovereign";
+  vendor: "Google" | "Anthropic" | "OpenAI" | "xAI" | "OpenSource" | "LocalFallback";
   isConfigured: boolean;
   activeModels: string[];
   costPer1kTokensUsd: { input: number; output: number };
@@ -274,9 +274,9 @@ export class LiveOrchestrationEngine {
 
     // 5. Local Rule Fallback (Used only when external LLM APIs are unconfigured)
     this.registerProviderAdapter({
-      id: "sovereign_local",
+      id: "local_fallback",
       name: "Local Rule Fallback",
-      vendor: "Sovereign",
+      vendor: "LocalFallback",
       isConfigured: true,
       activeModels: ["local-rule-fallback"],
       costPer1kTokensUsd: { input: 0, output: 0 },

@@ -272,7 +272,7 @@ export class UniversalPlatformManager {
 
     switch (params.platformId) {
       case "github": {
-        const repoName = params.payload.repoName || "orderking-sovereign-app";
+        const repoName = params.payload.repoName || "orderking-web-app";
         const token = getEnvOrStorage("GITHUB_TOKEN");
         if (token) {
           outputData = {
@@ -300,7 +300,7 @@ export class UniversalPlatformManager {
 
       case "upwork": {
         const jobTitle = params.payload.jobTitle || "Senior React & Next.js Architecture Specialist";
-        const proposalText = `Dear Hiring Team,\n\nI reviewed your requirements for '${jobTitle}'. As a sovereign full-stack systems architect, I build high-concurrency applications using zero-bloat modern stacks (TypeScript, React 19, Tailwind, Cloudflare Workers). I can guarantee sub-100ms response times and production deployment in 24 hours.\n\nBest regards,\nOrderKing Architecture Team`;
+        const proposalText = `Dear Hiring Team,\n\nI reviewed your requirements for '${jobTitle}'. As a full-stack systems architect, I build high-concurrency applications using TypeScript, React 19, Tailwind CSS, and Cloudflare Workers.\n\nBest regards,\nOrderKing Architecture Team`;
         outputData = {
           jobTitle,
           status: "PROPOSAL_SYNTHESIZED",

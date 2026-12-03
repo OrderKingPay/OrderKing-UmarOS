@@ -110,10 +110,10 @@ export const CULINARY_PHOTO_DATABASE: CulinaryVisualPreset[] = [
     diet: "NONVEG",
     prepMinutes: 30,
     basePriceRupees: 449,
-    servingSize: "Serves 1-2 (550g Royal Handi)",
+    servingSize: "Serves 1-2 (550g Handi)",
     description:
-      "Slow-cooked tender cuts of prime bone-in mutton infused with royal Awadhi spices, saffron milk, and aromatic aged basmati rice. Served with cooling cucumber raita and spicy salan.",
-    tags: ["Halal Certified", "Royal Awadhi Recipe", "Pure Ghee", "Serves 1-2 (500g)"],
+      "Slow-cooked tender cuts of prime bone-in mutton infused with Awadhi spices, saffron milk, and aromatic aged basmati rice. Served with cooling cucumber raita and spicy salan.",
+    tags: ["Halal Certified", "Awadhi Recipe", "Pure Ghee", "Serves 1-2 (500g)"],
     primaryPhotoUrl:
       "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80",
     alternatePhotoUrls: [
@@ -456,7 +456,7 @@ export const CULINARY_PHOTO_DATABASE: CulinaryVisualPreset[] = [
   },
   {
     id: "beverage-lassi",
-    dishName: "Royal Mango Lassi",
+    dishName: "Fresh Mango Lassi",
     keywords: ["lassi", "mango lassi", "sweet lassi", "cold coffee", "shake", "milkshake", "beverage"],
     category: "Beverages & Desserts",
     diet: "VEG",
@@ -696,7 +696,7 @@ export function generateProceduralCulinaryCanvas(
     bgGrad.addColorStop(0.7, "#cbd5e1");
     bgGrad.addColorStop(1, "#64748b");
   } else {
-    // Warm Tandoor & Royal Handi (rich warm terracotta embers)
+    // Warm Tandoor & Copper Handi (rich warm terracotta embers)
     bgGrad.addColorStop(0, "#2c1c14");
     bgGrad.addColorStop(0.65, "#18110d");
     bgGrad.addColorStop(1, "#0c0806");
@@ -763,12 +763,14 @@ export function generateProceduralCulinaryCanvas(
   ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
   ctx.fill();
 
-  // Green coriander specks
+  // Green coriander specks (deterministic golden-angle placement)
   for (let i = 0; i < 16; i++) {
-    const rx = 340 + Math.random() * 120;
-    const ry = 240 + Math.random() * 120;
+    const theta = i * 2.39996;
+    const radius = 14 + ((i * 7) % 44);
+    const rx = 400 + Math.cos(theta) * radius;
+    const ry = 300 + Math.sin(theta) * radius;
     ctx.beginPath();
-    ctx.arc(rx, ry, 3 + Math.random() * 2, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 3 + (i % 3) * 0.7, 0, Math.PI * 2);
     ctx.fillStyle = "#10b981";
     ctx.fill();
   }

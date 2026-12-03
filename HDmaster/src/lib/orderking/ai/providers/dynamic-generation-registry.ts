@@ -87,7 +87,7 @@ export class DynamicGenerationRegistry {
       modelId: "local-core",
       name: "Local Offline Core",
       generation: "GEN_5_LOCAL_REASONING",
-      providerId: "sovereign-local",
+      providerId: "local-fallback",
       supportsExtendedThinking: true,
       contextWindow: 131072,
       costTier: "FREE_TIER",

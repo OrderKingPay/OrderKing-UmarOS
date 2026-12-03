@@ -6,7 +6,7 @@
  * - Gemini 2.5 Flash (Google DeepMind)
  * - Claude 3.7 Sonnet (Anthropic)
  * - DeepSeek V3 (DeepSeek AI)
- * - Sovereign Local Core (UMAR OS In-Memory Engine)
+ * - Local Rule Fallback (Built-In)
  * 
  * Tracks exact token economics (USD & INR @ ₹86.50/USD), TTFT, throughput,
  * tool calling precision, and composite task intelligence index.

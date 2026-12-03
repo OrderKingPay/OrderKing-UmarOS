@@ -446,7 +446,7 @@ export function CentralPricingSwitch() {
               <div>
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-emerald-600" />
-                  Custom Pricing & Tier-1 Parity Algorithmic Knobs
+                  Custom Pricing & Algorithmic Controls
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
                   Direct founder control over base floors, progressive slabs, kitchen wait pay, COD limits, and AI resolution.
@@ -605,7 +605,7 @@ export function CentralPricingSwitch() {
             <div className="space-y-3 pt-2 border-t border-slate-200">
               <h4 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                2. Indian City Tier Base Floors (Tier-1 Parity)
+                2. Indian City Tier Base Floors
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-3.5 rounded-lg border border-slate-200">
@@ -1157,7 +1157,7 @@ export function CentralPricingSwitch() {
                     }
                     className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold bg-white"
                   >
-                    <option value="Wednesday">Wednesday (Tier-1 Parity)</option>
+                    <option value="Wednesday">Wednesday (Weekly Settlement)</option>
                     <option value="Monday">Monday</option>
                     <option value="Friday">Friday</option>
                     <option value="Daily">Daily (T+1 Escrow)</option>

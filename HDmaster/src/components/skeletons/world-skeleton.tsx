@@ -6,7 +6,7 @@ export interface WorldSkeletonProps {
 }
 
 /**
- * WorldSkeleton - Ultra-fast zero-latency skeleton for the 10 Worlds of Umar OS
+ * WorldSkeleton - Instant loading skeleton for the 10 Worlds of Umar OS
  * (Home, Operations, King Pay, Travel & Work, B2B & Growth, UMAR AI, Media & Studio,
  * Global Tech & Connections, Alerts & Governance, Enterprise Settings).
  *

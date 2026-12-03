@@ -282,7 +282,7 @@ export async function executeAutonomousEmployeeTask(taskType: string, payload: a
  * Master execution handler for chat queries:
  * 1. Checks engineering commands -> runs real workspace tools.
  * 2. Checks active provider -> if connected, calls real model API with real streaming.
- * 3. If external provider missing key -> gracefully and truthfully executes via Sovereign Local Core.
+ * 3. If external provider missing key -> gracefully executes via Local Rule Fallback with disclosure.
  */
 export async function executeFounderAiChat(
   _request: AiChatRequest,

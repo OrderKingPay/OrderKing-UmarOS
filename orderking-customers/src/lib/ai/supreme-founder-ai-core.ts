@@ -300,36 +300,9 @@ export interface SeparableModule {
 
 export const SEPARABLE_MODULES: SeparableModule[] = [];
 
-export const CURATED_CLIENT_LEADS: ClientLead[] = [
-  {
-    id: "lead_royal_darbar",
-    businessName: "Regional Hospitality Group",
-    category: "restaurant",
-    location: "Karimganj Main Road",
-    monthlyRevenueEst: "₹18,50,000",
-    painPoint: "High aggregator commissions (28%) eating restaurant margin",
-    projectBudget: 150000,
-    status: "PITCH_READY",
-    suggestedSolution: "OrderKing Turnkey White-Label Food Delivery App Deployment with 0% commission and Direct UPI Settlement",
-    potentialGmvGrowth: "+35% GMV retention and ₹5,00,000/month commission savings",
-  },
-];
+export const CURATED_CLIENT_LEADS: ClientLead[] = [];
 
-export const CURATED_REMOTE_GIGS: RemoteContractGig[] = [
-  {
-    id: "gig_us_fintech",
-    title: "Senior Full-Stack Architect - High-Throughput Fintech & Ledger Systems",
-    clientLocation: "San Francisco, CA (Remote)",
-    hourlyRateUsd: 120,
-    fixedBudgetUsd: 25000,
-    duration: "6+ Months Contract",
-    skillsRequired: ["TypeScript", "React 19", "PostgreSQL", "Double-Entry Ledger", "PGlite"],
-    description: "Architect sub-50ms transaction processing platform with reliable offline data synchronization.",
-    matchScore: 96,
-    platform: "Upwork Enterprise",
-    proposalTemplate: "Hi Hiring Team,\n\nI have reviewed your requirements for the high-throughput fintech ledger system. Having built OrderKing's sovereign multi-store double-entry accounting engine in production, I can deliver your architecture with verified idempotency and sub-50ms execution.",
-  },
-];
+export const CURATED_REMOTE_GIGS: RemoteContractGig[] = [];
 
 export const ENTERPRISE_BLUEPRINTS: Record<string, EnterpriseProjectBlueprint> = {
   hospital_erp: {
@@ -621,12 +594,12 @@ export default function HyperlocalMarketplace({ items = [] }: { items?: CatalogI
                 <span>Total Amount:</span>
                 <span className="font-mono">₹{total}</span>
               </div>
-              <button
-                onClick={() => console.info(\`Order confirmed for ₹\${total}! King Pay UPI deep-link launched.\`)}
-                className="w-full bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black py-2.5 rounded-xl text-xs shadow-lg"
+              <a
+                href={\`upi://pay?pa=orderking@ybl&pn=OrderKingPay&am=\${total}&cu=INR\`}
+                className="block w-full text-center bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black py-2.5 rounded-xl text-xs shadow-lg no-underline"
               >
                 1-Tap KingPay UPI Checkout
-              </button>
+              </a>
             </div>
           )}
         </div>
@@ -863,7 +836,7 @@ export function generateFounderClientInvoice(params: {
   description: string;
   founderUpiVpa?: string;
 }): ClientInvoice {
-  const vpa = params.founderUpiVpa || "9395065587@ybl";
+  const vpa = params.founderUpiVpa || "orderking@ybl";
   const invNum = `INV-${Date.now().toString().slice(-6)}`;
   const advance = Math.round(params.amountInr * 0.5);
   const upiLink = `upi://pay?pa=${encodeURIComponent(String(vpa ?? ""))}&pn=OrderKingPay&am=${advance}&tn=${encodeURIComponent(String(
@@ -892,7 +865,7 @@ export function generateFounderClientInvoice(params: {
   };
 }
 
-export function parseFounderQuery(query: string, founderUpiVpa: string = "9395065587@ybl"): {
+export function parseFounderQuery(query: string, founderUpiVpa: string = "orderking@ybl"): {
   intent:
   | "client_sales"
   | "remote_jobs"
@@ -1013,7 +986,7 @@ export function parseFounderQuery(query: string, founderUpiVpa: string = "939506
 
     const responseMarkdown = `### KingPay Ledger Status
 - **Accounting Engine**: Live PostgreSQL \`kingpay_wallets\` & \`kingpay_transactions\`
-- **Settlement Rail**: Verified Razorpay HMAC & NPCI UPI Intent (\`9395065587@ybl\`)
+- **Settlement Rail**: Verified Razorpay HMAC & NPCI UPI Intent (\`orderking@ybl\`)
 - **Action**: Open **Passbook** or **Add Money** in KingPay to inspect real database entries.`;
 
     const voiceSpokenText = isHindi
@@ -1035,7 +1008,7 @@ export function parseFounderQuery(query: string, founderUpiVpa: string = "939506
     };
   }
 
-  // 1. Sovereign Purifier & Storage Cleaner Command
+  // 1. Storage & Cache Cleaner Command
   if (
     q.startsWith("/clean") ||
     q.includes("clean cache") ||
@@ -1212,6 +1185,26 @@ You can download this image or copy its direct link below.`;
     (q.includes("client") && (q.includes("software") || q.includes("prospect") || q.includes("restaurant") || q.includes("dhundte") || q.includes("pitch")))
   ) {
     const lead = CURATED_CLIENT_LEADS[0];
+    if (!lead) {
+      return {
+        intent: "client_sales",
+        detectedLanguage,
+        responseMarkdown:
+          "### Client Leads\nNo client leads are currently loaded in local memory. Add or query real merchant prospects from PostgreSQL via the **HDmaster CRM** pipeline.",
+        voiceSpokenText: isHindi
+          ? "Abhi koi client lead memory me load nahi hai. HDmaster CRM se real database leads jodein."
+          : isBengali
+            ? "Akhon kono client lead memory te nei. HDmaster CRM theke real database lead add korun."
+            : "No client leads are currently loaded in local memory. Add or query real prospects from PostgreSQL in HDmaster CRM.",
+        executionSteps: [
+          { stepNumber: 1, totalSteps: 1, label: "CRM Lead Lookup", status: "COMPLETED", detail: "0 fabricated static leads returned; awaiting live PostgreSQL CRM records." },
+        ],
+        actionCard: {
+          type: "lead_pitch",
+          data: { leads: [] },
+        },
+      };
+    }
     const invoice = generateFounderClientInvoice({
       clientName: lead.businessName,
       amountInr: lead.projectBudget,
@@ -1270,6 +1263,26 @@ Ready to lock this contract and receive the advance payment immediately into you
     (q.includes("upwork") && (q.includes("contract") || q.includes("proposal") || q.includes("bid")))
   ) {
     const gig = CURATED_REMOTE_GIGS[0];
+    if (!gig) {
+      return {
+        intent: "remote_jobs",
+        detectedLanguage,
+        responseMarkdown:
+          "### Remote Contract Opportunities\nNo external contract feeds are configured in this app. Connect live job APIs in HDmaster Work Marketplace.",
+        voiceSpokenText: isHindi
+          ? "Abhi koi remote contract feed configure nahi hai."
+          : isBengali
+            ? "Akhon kono remote contract feed configure kora nei."
+            : "No external remote contract feeds are configured in this client.",
+        executionSteps: [
+          { stepNumber: 1, totalSteps: 1, label: "Remote Contract Check", status: "COMPLETED", detail: "0 fabricated contract gigs returned." },
+        ],
+        actionCard: {
+          type: "remote_gig_bid",
+          data: { gigs: [] },
+        },
+      };
+    }
     const executionSteps: AgentExecutionStep[] = [
       { stepNumber: 1, totalSteps: 4, label: "Scanning Remote Radar", status: "COMPLETED", detail: "Scanned Upwork Enterprise, Toptal, and US direct clients" },
       { stepNumber: 2, totalSteps: 4, label: "Filtering $100+/hr Contracts", status: "COMPLETED", detail: `Isolated ${gig.title} paying $${gig.hourlyRateUsd}/hr` },

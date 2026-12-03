@@ -36,9 +36,9 @@ export class KnowledgeEngine {
     });
 
     this.indexDocument({
-      title: "Standard Turnkey 14-Day Delivery SLA Contract",
+      title: "Standard Turnkey 14-Day Delivery Agreement",
       category: "Contract",
-      rawContent: `Commercial Agreement: 50% milestone advance upon signing CTR contract. 50% upon verified staging acceptance. SLA guarantees 99.9% uptime, daily PostgreSQL automated backups, and 4-hour critical incident response.`,
+      rawContent: `Commercial Agreement: 50% milestone advance upon signing CTR contract. 50% upon verified staging acceptance. Includes uptime monitoring and PostgreSQL automated backups.`,
     });
   }
 

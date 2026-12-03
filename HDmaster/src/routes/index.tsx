@@ -4330,13 +4330,6 @@ function UmarOSDashboard() {
                   <option value="English">English</option>
                   <option value="Hindi">हिंदी (Hindi)</option>
                   <option value="Bengali">বাংলা (Bengali)</option>
-                  <option value="Gujarati">ગુજરાતી (Gujarati)</option>
-                  <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
-                  <option value="Malayalam">മലയാളം (Malayalam)</option>
-                  <option value="Marathi">मराठी (Marathi)</option>
-                  <option value="Punjabi">ਪੰਜਾਬੀ (Punjabi)</option>
-                  <option value="Tamil">தமிழ் (Tamil)</option>
-                  <option value="Telugu">తెలుగు (Telugu)</option>
                 </select>
               </div>
             </div>
@@ -4350,6 +4343,12 @@ function UmarOSDashboard() {
                   duration: "2 mins",
                   speechText:
                     "Always greet the customer with a respectful Hello or Good afternoon. Ensure the insulated delivery hot-bag is sealed. Hand over the package carefully with both hands, confirm the order number, and politely wish them an enjoyable meal.",
+                  speechByLang: {
+                    Hindi:
+                      "ग्राहक का हमेशा विनम्रता से नमस्ते कहकर अभिवादन करें। सुनिश्चित करें कि इंसुलेटेड डिलीवरी बैग अच्छी तरह बंद है। दोनों हाथों से पार्सल सौंपें, ऑर्डर नंबर कन्फर्म करें और भोजन के लिए शुभकामनाएं दें।",
+                    Bengali:
+                      "গ্রাহককে সবসময় ভদ্রভাবে নমস্কার বা সালাম জানিয়ে অভিবাদন করুন। ইনসুলেটেড ডেলিভারি ব্যাগ সঠিকভাবে বন্ধ আছে কি না দেখে নিন। দুই হাতে যত্নসহকারে প্যাকেট দিন, অর্ডার নম্বর মিলিয়ে নিন এবং শুভকামনা জানান।",
+                  } as Record<string, string>,
                   summary:
                     "Standard doorstep etiquette: 2-hand handover, insulated bag check, respectful greeting, and zero tip coercion.",
                 },
@@ -4360,6 +4359,12 @@ function UmarOSDashboard() {
                   duration: "3 mins",
                   speechText:
                     "Before handing food to the rider, inspect the tamper-evident seal on every container. Keep cold drinks strictly separate from hot meals. Check that the itemized GST tax invoice with FSSAI license number is securely attached.",
+                  speechByLang: {
+                    Hindi:
+                      "राइडर को खाना देने से पहले हर कंटेनर पर टैम्पर-प्रूफ सील की जांच करें। ठंडे पेय को गर्म भोजन से अलग रखें। सुनिश्चित करें कि एफएसएसएआई लाइसेंस नंबर वाला जीएसटी बिल पैकेट पर सुरक्षित रूप से लगा हो।",
+                    Bengali:
+                      "রাইডারকে খাবার দেওয়ার আগে প্রতিটি পাত্রের ট্যাম্পার-প্রুফ সিল পরীক্ষা করুন। ঠান্ডা পানীয় ও গরম খাবার আলাদা রাখুন। এফএসএসএআই লাইসেন্স নম্বরসহ জিএসটি ইনভয়েস সঠিকভাবে সংযুক্ত আছে কি না নিশ্চিত করুন।",
+                  } as Record<string, string>,
                   summary:
                     "Spill-proof sealing protocol, cold beverage separation, and statutory FSSAI invoice attachment standards.",
                 },
@@ -4370,6 +4375,12 @@ function UmarOSDashboard() {
                   duration: "3 mins",
                   speechText:
                     "Ensure every order receipt clearly shows 5% CGST under Section 9(5) and zero hidden delivery markups. Listen for the voice chime on your UPI soundbox before marking cash or digital payments collected.",
+                  speechByLang: {
+                    Hindi:
+                      "सुनिश्चित करें कि हर ऑर्डर रसीद पर धारा 9(5) के तहत 5 प्रतिशत सीजीएसटी साफ दिखे और कोई छिपा हुआ शुल्क न हो। डिजिटल या नकद भुगतान कन्फर्म करने से पहले अपने यूपीआई साउंडबॉक्स की आवाज ध्यान से सुनें।",
+                    Bengali:
+                      "প্রতিটি অর্ডার রসিদে সেকশন ৯(৫) অনুযায়ী ৫ শতাংশ সিজিএসটি স্পষ্টভাবে দেখানো হয়েছে কি না নিশ্চিত করুন। ডিজিটাল বা নগদ পেমেন্ট সম্পন্ন করার আগে আপনার ইউপিআই সাউন্ডবক্সের কনফার্মেশন শব্দ শুনুন।",
+                  } as Record<string, string>,
                   summary:
                     "Itemized 5% CGST Sec 9(5) tax isolation, UPI soundbox payment confirmation, and daily cash drawer reconciliation.",
                 },
@@ -4380,6 +4391,12 @@ function UmarOSDashboard() {
                   duration: "2 mins",
                   speechText:
                     "Fasten your ISI-certified helmet securely. During rain or slippery road conditions, maintain a maximum speed of 25 kilometers per hour. In case of a flat tire or mechanical breakdown, use the one-tap emergency button in the Rider app immediately.",
+                  speechByLang: {
+                    Hindi:
+                      "अपना आईएसआई प्रमाणित हेलमेट कसकर पहनें। बारिश या फिसलन भरी सड़कों पर अधिकतम 25 किलोमीटर प्रति घंटे की गति रखें। टायर पंक्चर या किसी तकनीकी खराबी पर तुरंत राइडर ऐप में इमरजेंसी बटन दबाएं।",
+                    Bengali:
+                      "আপনার আইএসআই অনুমোদিত হেলমেট সঠিকভাবে বেঁধে নিন। বৃষ্টি বা পিচ্ছিল রাস্তায় ঘণ্টায় সর্বোচ্চ ২৫ কিলোমিটার গতিতে চালান। টায়ার পাংচার বা যান্ত্রিক সমস্যায় পড়লে সঙ্গে সঙ্গে রাইডার অ্যাপের ইমার্জেন্সি বাটনে চাপ দিন।",
+                  } as Record<string, string>,
                   summary:
                     "ISI helmet chin-lock compliance, 25 km/h wet weather speed limits, and 1-tap in-app breakdown assistance.",
                 },
@@ -4419,7 +4436,10 @@ function UmarOSDashboard() {
                       <button
                         type="button"
                         onClick={() =>
-                          handleSpeakLesson(lesson.id, lesson.speechText)
+                          handleSpeakLesson(
+                            lesson.id,
+                            lesson.speechByLang[selectedTutorLang] || lesson.speechText
+                          )
                         }
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                           isSpeaking

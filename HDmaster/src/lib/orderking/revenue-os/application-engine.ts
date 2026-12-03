@@ -50,7 +50,7 @@ export class ApplicationEngine {
     },
     {
       projectName: "Hospital OPD Live Token Queue & Health Console",
-      verifiedMetric: "Zero-latency patient queue allocation, doctor prescription pad, and digital billing.",
+      verifiedMetric: "Real-time patient queue allocation, doctor prescription pad, and digital billing.",
       techStack: ["React", "PostgreSQL", "TailwindCSS"],
       repositoryReference: "OrderKing/HDmaster/src/lib/orderking/business",
     },

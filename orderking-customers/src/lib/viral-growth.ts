@@ -608,7 +608,7 @@ export const ACADEMIC_INVITATIONS_REGISTRY: AcademicInstitutionInvite[] = [
     institution: "Indian Institute of Technology (IIT) Bombay",
     cellOrDepartment: "The E-Cell IIT Bombay (Annual E-Summit)",
     eventType: "Keynote Speaker & National Startup Showcase",
-    topic: "David vs Goliath: Bootstrapping an Indian Super-App against Decacorns",
+    topic: "Bootstrapping a Regional Commerce Platform",
     invitationStatus: "READY_FOR_FOUNDER_PITCH",
     perksAndHonorarium: "National stage keynote address before 15,000+ delegates, VIP speaker dinner, and media syndicate.",
   },
@@ -1011,7 +1011,7 @@ export const OPPORTUNITY_RADAR_REGISTRY: OpportunityRadarItem[] = [
       categoryCode: "NITS_TECHFEST_SPEAKER",
       formIdentifier: "NITS_IIC_KEYNOTE",
       requiredDocuments: ["Founder CV", "Session Outline", "OrderKing Live Architecture"],
-      pitchSummary: "Zero-latency dispatch and 2G offline engineering in Barak Valley.",
+      pitchSummary: "Live dispatch and 2G offline engineering in Barak Valley.",
     },
   },
   {
@@ -1030,7 +1030,7 @@ export const OPPORTUNITY_RADAR_REGISTRY: OpportunityRadarItem[] = [
       categoryCode: "IITB_ESUMMIT_KEYNOTE",
       formIdentifier: "IITB_ES_2026",
       requiredDocuments: ["Founder Profile", "Case Study Deck", "Audited Financials"],
-      pitchSummary: "David vs Goliath: Bootstrapping an Indian Super-App against Decacorns.",
+      pitchSummary: "Bootstrapping an Indian multi-service commerce platform.",
     },
   },
   {

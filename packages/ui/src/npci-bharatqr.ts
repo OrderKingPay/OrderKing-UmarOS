@@ -29,7 +29,7 @@ export type SupportedUPIApp =
   | "universal";
 
 /**
- * Sovereign Direct NPCI VPAs: 0.0% MDR direct settlement to founder accounts
+ * Direct NPCI VPAs: 0.0% MDR settlement to primary merchant accounts
  */
 export const PRIMARY_FOUNDER_VPA = "orderking@ybl";
 export const SECONDARY_FOUNDER_VPA = "9395065587@ybl";
@@ -289,7 +289,7 @@ export function generateAllUPIAppLinks(params: UPIIntentParams): Record<Supporte
 
 /**
  * Generates standards-compliant Dynamic BharatQR EMVCo MPM v1.0 payload.
- * Binds exact order amount in integer paise directly to sovereign founder VPAs
+ * Binds exact order amount in integer paise directly to direct NPCI VPAs
  * (`orderking@ybl` or `9395065587@ybl`).
  */
 export function generateBharatQRPayload(params: BharatQRParams): BharatQRResult {

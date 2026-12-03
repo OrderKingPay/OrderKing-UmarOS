@@ -25,10 +25,15 @@ export function isValidIndianPhone(cleanPhone: string): boolean {
 export function generateOtp(length = 6): string {
   const n = 10 ** length;
   const min = 10 ** (length - 1);
-  if (typeof crypto !== 'undefined' && crypto.randomInt) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomInt === 'function') {
     return String(crypto.randomInt(min, n));
   }
-  return String(Math.floor(min + Math.random() * (n - min)));
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return String(min + (buf[0] % (n - min)));
+  }
+  throw new Error('Cryptographic RNG unavailable for OTP generation');
 }
 
 // ---------------------------------------------------------------------------

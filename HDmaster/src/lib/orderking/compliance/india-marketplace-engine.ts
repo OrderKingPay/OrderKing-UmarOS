@@ -1343,8 +1343,8 @@ export function compileTPlus1DailyMerchantSettlement(input: TPlus1DailySettlemen
     scheduledPayoutDate: payoutDateStr,
     scheduledPayoutTime: "10:00 AM",
     payoutChannel: input.payoutChannel ?? "BANK_TRANSFER_NEFT_IMPS",
-    bankAccountMasked: input.bankAccountMasked || "XXXX-XXXX-4321",
-    ifscCode: input.ifscCode || "HDFC0001234",
+    bankAccountMasked: input.bankAccountMasked || "",
+    ifscCode: input.ifscCode || "",
     ordersCount: input.orders.length,
 
     totalGrossSalesPaise: totalGrossSales,

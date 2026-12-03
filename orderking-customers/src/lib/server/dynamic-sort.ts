@@ -150,7 +150,7 @@ export function getRealTimeMarketContext(
 
   return {
     demandPhase: "PEAK_ORDER_PERIOD",
-    headline: "Peak Hours: Royal Dum Biryani & Chef Specials",
+    headline: "Peak Hours: Fresh Dum Biryani & Chef Specials",
     subheadline:
       "Meals from top-rated restaurants near you.",
     badge: "Top Rated Kitchens",

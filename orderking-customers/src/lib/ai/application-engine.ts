@@ -57,23 +57,23 @@ export const VERIFIED_FOUNDER_PORTFOLIO = [
   {
     id: "PORT-ORDERKING",
     title: "OrderKing — 0% Commission Food Delivery & Logistics Platform",
-    description: "Full-stack React, TypeScript, TanStack Router, PGlite SQL, and Vite architecture with KingPay UPI escrow settlement.",
-    liveUrl: "https://orderking-customers.pages.dev/",
-    verifiedMetric: "14 Cloud Kitchens, Geodesic Rider Dispatch, 0% Platform Fee Model",
+    description: "Full-stack React, TypeScript, TanStack Router, PostgreSQL, and Vite architecture with KingPay UPI settlement.",
+    liveUrl: "https://orderkingpay.com/",
+    verifiedMetric: "0% restaurant commission model with multi-app sync and NPCI UPI settlement",
   },
   {
     id: "PORT-VOICE-AI",
-    title: "HDmaster Premium Autonomous AI Voice Assistant",
-    description: "Real-time Web Speech bidirectional voice synthesis with natural female timbre and native multilingual conversational support.",
-    liveUrl: "https://orderking-hdmaster.pages.dev",
-    verifiedMetric: "Sub-100ms voice synthesis latency, 11-discipline benchmark verification",
+    title: "HDmaster Operational Admin & Voice Console",
+    description: "Browser Web Speech bidirectional voice interface with regional Indian language support.",
+    liveUrl: "https://admin.orderkingpay.com",
+    verifiedMetric: "Web Speech recognition and synthesis with server tool routing",
   },
   {
     id: "PORT-FINTECH-POS",
     title: "KingPay QR & POS Billing Suite",
-    description: "Merchant QR generation, bank-verified UPI settlement, and cryptographic financial event ledger.",
-    liveUrl: "https://orderking-customers.pages.dev/pay",
-    verifiedMetric: "100% IT Act §79 compliant, 0% gateway charges on direct UPI",
+    description: "Merchant QR generation, UPI settlement ledger, and integer-paise tax reporting.",
+    liveUrl: "https://orderkingpay.com/king-pay",
+    verifiedMetric: "Section 9(5) CGST & double-entry ledger reconciliation",
   },
 ];
 

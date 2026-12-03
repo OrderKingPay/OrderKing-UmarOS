@@ -646,7 +646,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     name: "Local Whisper Voice DSP",
     category: "ai_foundation_models",
     provider: "OpenAI / WebAssembly Edge DSP",
-    tier: "Client-Side Zero-Latency Voice Transcription Pipeline",
+    tier: "Client-Side Real-Time Voice Transcription Pipeline",
     status: "ACTIVE",
     version: "Whisper.wasm Tiny/Base Edge Engine",
     latencyMs: 16,

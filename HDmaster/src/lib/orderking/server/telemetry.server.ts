@@ -17,8 +17,8 @@ export interface TelemetryPayload {
 }
 
 /**
- * High-Performance Tier-1 Benchmark Geospatial Telemetry Engine.
- * Logs every single real-time movement perfectly with Uber's H3 Hexagonal Grid Indexing.
+ * Geospatial Telemetry Engine.
+ * Logs location pings using H3 Hexagonal Grid Indexing.
  */
 export async function logGeospatialTelemetry(payload: TelemetryPayload) {
   const sql = await getSql();

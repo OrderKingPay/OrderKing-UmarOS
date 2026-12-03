@@ -360,10 +360,10 @@ describe("Customer Platform End-to-End Navigation & Integrity Suite", () => {
       expect(hubNames).toContain("Bengaluru Tech Hub");
 
       const flagshipLabels = ACTIVE_FLAGSHIP_HUBS.map((h: any) => h.flagshipLabel);
-      expect(flagshipLabels).toContain("Delhi NCR Flagship");
-      expect(flagshipLabels).toContain("Karimganj / Assam Flagship");
-      expect(flagshipLabels).toContain("Bandra / BKC Flagship");
-      expect(flagshipLabels).toContain("Indiranagar Flagship");
+      expect(flagshipLabels).toContain("Delhi NCR Zone");
+      expect(flagshipLabels).toContain("Karimganj / Assam Zone");
+      expect(flagshipLabels).toContain("Bandra / BKC Zone");
+      expect(flagshipLabels).toContain("Indiranagar Zone");
     });
 
     it("ensures each flagship hub coordinates pass geofence guard with deliveryActive = true", async () => {

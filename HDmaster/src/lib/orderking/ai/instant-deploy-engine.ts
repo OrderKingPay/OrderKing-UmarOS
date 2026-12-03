@@ -54,23 +54,23 @@ export class InstantDeployEngine {
     </a>
   </header>
 
-  <main class="max-w-4xl mx-auto w-full py-16 text-center space-y-6">
-    <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tight text-white leading-tight">
-      ${name}
-    </h1>
-    <p class="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
-      ${customPrompt || "Static HTML draft generated locally. Deploy via Cloudflare Pages or Vercel CLI to publish live."}
-    </p>
-  </main>
+    <main id="cta" class="max-w-4xl mx-auto w-full py-16 text-center space-y-6">
+      <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tight text-white leading-tight">
+        ${name}
+      </h1>
+      <p class="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
+        ${customPrompt || "Static HTML draft generated locally. Deploy via Cloudflare Pages or Vercel CLI to publish live."}
+      </p>
+    </main>
 
-  <footer class="max-w-5xl mx-auto w-full py-6 border-t border-white/10 flex items-center justify-between text-xs text-slate-500">
-    <span>© ${new Date().getFullYear()} ${name}.</span>
-    <span>Local HTML Preview</span>
-  </footer>
+    <footer class="max-w-5xl mx-auto w-full py-6 border-t border-white/10 flex items-center justify-between text-xs text-slate-500">
+      <span>© ${new Date().getFullYear()} ${name}.</span>
+      <span>HTML Bundle Prepared</span>
+    </footer>
 </body>
 </html>`;
 
-    const liveUrl = `data:text/html;charset=utf-8,${encodeURIComponent(String(previewBundleHtml ?? ""))}`;
+    const liveUrl = "";
     const targetDomain = "";
 
     return {

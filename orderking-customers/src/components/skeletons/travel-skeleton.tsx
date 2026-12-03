@@ -2,7 +2,7 @@ import { Plane } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * TravelSkeleton - Ultra-fast zero-latency skeleton for Travel, Transit & Stays
+ * TravelSkeleton - Instant loading skeleton for Travel, Transit & Stays
  * Guaranteed to paint in <16ms without waiting for network pings or server responses.
  */
 export function TravelSkeleton({ className }: { className?: string }) {

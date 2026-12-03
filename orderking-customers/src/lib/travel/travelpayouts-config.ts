@@ -1,5 +1,5 @@
 /**
- * OrderKing & KingPay Travelpayouts Sovereign Configuration
+ * OrderKing & KingPay Travelpayouts Configuration
  *
  * Travelpayouts Affiliate Marker: 794122 (affiliate marker for tracking commissions)
  * Travelpayouts Project ID: 589554 (Orderkingpay project)
@@ -17,7 +17,7 @@ export const TP_WL_SCRIPT_URL = "https://tpwidg.com/wl_web/main.js?wl_id=23797";
 
 /**
  * Resolves the active Travelpayouts affiliate marker from Vite client env,
- * Node/process server env, or sovereign default (794122).
+ * Node/process server env, or default marker (794122).
  */
 export function getTravelpayoutsMarker(): string {
   if (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_TRAVELPAYOUTS_MARKER) {

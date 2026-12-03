@@ -95,8 +95,8 @@ export const DEFAULT_UMAROS_CONFIG: UmarOsCustomizationConfig = {
     primaryColor: "#E23744",
     accentColor: "#10B981",
     logoUrl: "/logo.jpg",
-    supportPhone: "+918000000000",
-    supportWhatsApp: "+918000000000",
+    supportPhone: "",
+    supportWhatsApp: "",
   },
   economics: {
     platformFeePaise: 600, // ₹6.00

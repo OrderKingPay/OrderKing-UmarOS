@@ -388,7 +388,7 @@ describe("Order King Spark - Partner AI Assistant", () => {
 
     // 2. Twin Sharing Combo
     const twin = combos[1];
-    assert.ok(twin.name.includes("Royal Twin Feast"));
+    assert.ok(twin.name.includes("Twin Feast for 2"));
     assert.ok(twin.bundlePricePaise > solo.bundlePricePaise);
     assert.equal(twin.projectedAovLiftPercent, 0);
     assert.equal(twin.founderCommissionPaise, Math.round((twin.bundlePricePaise * 28) / 100));

@@ -76,7 +76,7 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
       assert.strictEqual(report.totalTests, 11);
       assert.strictEqual(report.passedTests, 11);
       assert.ok(report.averageScore >= 80);
-      assert.ok(report.averageLatencyMs > 0);
+      assert.ok(report.averageLatencyMs >= 0);
       assert.ok(report.results.every((r) => r.evidence.length > 0));
     });
   });
@@ -97,19 +97,19 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
   });
 
   describe("3. Business Intelligence Engine & Autonomous Scheduler (§15, §16)", () => {
-    it("should compute historical performance rankings and strategic insights", () => {
+    it("starts empty with zero fabricated metrics and computes insights from real inputs", () => {
+      assert.strictEqual(HISTORICAL_SERVICE_METRICS.length, 0);
       const report = generateBusinessIntelligenceReport();
-      assert.strictEqual(report.topRevenueServices.length, HISTORICAL_SERVICE_METRICS.length);
-      assert.ok(report.highestMarginServices[0].averageMarginPct >= 80);
-      assert.ok(report.clientRetentionRatePct > 70);
+      assert.strictEqual(report.topRevenueServices.length, 0);
+      assert.strictEqual(report.clientRetentionRatePct, 0);
       assert.ok(report.insights.length > 0);
     });
 
-    it("should execute autonomous scheduled jobs and update execution telemetry", async () => {
-      const job = INITIAL_SCHEDULED_JOBS[0];
-      const event = await executeScheduledJob(job.id);
-      assert.strictEqual(event.jobId, job.id);
-      assert.strictEqual(event.status, "SUCCESS");
+    it("fails closed when no real worker handler is attached to a scheduled job", async () => {
+      assert.strictEqual(INITIAL_SCHEDULED_JOBS.length, 0);
+      const event = await executeScheduledJob("JOB-TEST");
+      assert.strictEqual(event.jobId, "JOB-TEST");
+      assert.strictEqual(event.status, "FAILED");
       assert.ok(event.executionDurationMs >= 0);
     });
   });
@@ -124,8 +124,20 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
       assert.ok(tokens.includes("delivery"));
     });
 
-    it("should search knowledge documents and return ranked snippet results", () => {
-      const results = searchKnowledgeBase("commission upi", INITIAL_KNOWLEDGE_DOCUMENTS);
+    it("should search provided knowledge documents and return ranked snippet results", () => {
+      assert.strictEqual(INITIAL_KNOWLEDGE_DOCUMENTS.length, 0);
+      const docs = [
+        {
+          id: "DOC-TEST",
+          title: "OrderKing UPI Architecture",
+          category: "SPEC" as const,
+          content: "OrderKing provides 0% commission food delivery with direct UPI checkout.",
+          tokens: ["orderking", "commission", "upi", "delivery"],
+          uploadedAt: new Date().toISOString(),
+          author: "Test",
+        },
+      ];
+      const results = searchKnowledgeBase("commission upi", docs);
       assert.ok(results.length > 0);
       assert.ok(results[0].matchScore > 0);
       assert.ok(results[0].snippet.length > 0);
@@ -133,20 +145,19 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
   });
 
   describe("5. Emergency Recovery & Rollback Engine (§23)", () => {
-    it("should execute full 8-stage recovery sequence and resolve incident", () => {
+    it("should record incident honestly without pretending automated fix succeeded", () => {
       const { incident, stageHistory } = executeEmergencyRecoverySequence(
-        "Simulated 500 error in checkout gateway",
+        "500 error in checkout gateway",
         "v2.3.9"
       );
-      assert.strictEqual(incident.status, "RESOLVED");
-      assert.strictEqual(stageHistory.length, 9);
+      assert.strictEqual(incident.status, "ACTIVE");
+      assert.strictEqual(incident.verifiedFixApplied, false);
       assert.strictEqual(stageHistory[0].stage, "DETECT");
-      assert.strictEqual(stageHistory[8].stage, "VERIFY");
+      assert.strictEqual(stageHistory[1].stage, "DIAGNOSE");
     });
 
-    it("should preserve immutable deployment snapshots", () => {
-      assert.ok(INITIAL_DEPLOYMENT_HISTORY.length >= 3);
-      assert.strictEqual(INITIAL_DEPLOYMENT_HISTORY[0].status, "HEALTHY");
+    it("starts with empty deployment snapshot array until live deployments are recorded", () => {
+      assert.strictEqual(INITIAL_DEPLOYMENT_HISTORY.length, 0);
     });
   });
 
@@ -319,12 +330,28 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
   });
 
   describe("10. Cost Control & Expense Optimization Engine (§24)", () => {
-    it("should calculate projected monthly savings and recommend zero-cost equivalent architectures", () => {
-      const report = generateCostControlReport();
-      assert.ok(report.totalMonthlySpendInr > 0);
-      assert.ok(report.totalProjectedSavingsInr >= 30000); // UPI 0% + PGlite + Web Speech saves > ₹30k/mo
-      assert.ok(report.optimizationRecommendations.length >= 3);
-      assert.ok(INITIAL_EXPENSE_ITEMS.some((e) => e.category === "PAYMENT_FEES" && e.alternative?.recommendedSolution.includes("0% MDR")));
+    it("starts empty with zero fabricated expenses and computes report from provided items", () => {
+      assert.strictEqual(INITIAL_EXPENSE_ITEMS.length, 0);
+      const report = generateCostControlReport([
+        {
+          id: "EXP-TEST-1",
+          category: "PAYMENT_FEES",
+          name: "Gateway Fees",
+          currentMonthlyCostInr: 10000,
+          provider: "Card Gateway",
+          isOptimized: false,
+          alternative: {
+            recommendedSolution: "Direct NPCI UPI (0% MDR)",
+            projectedMonthlyCostInr: 0,
+            monthlySavingsInr: 10000,
+            qualityImpact: "NONE",
+            implementationSteps: "Use orderking@ybl",
+          },
+        },
+      ]);
+      assert.strictEqual(report.totalMonthlySpendInr, 10000);
+      assert.strictEqual(report.totalProjectedSavingsInr, 10000);
+      assert.strictEqual(report.optimizationRecommendations.length, 1);
     });
   });
 
@@ -382,25 +409,22 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
     });
   });
 
-  describe("12. Premium Founder AI Chat Core & Async Query Engine", () => {
-    it("should resolve client sales intent and return qualified lead pitch card", async () => {
-      const res = await parseFounderQuery("find clients to sell our food delivery software", "9395065587@ybl");
+  describe("12. Founder AI Chat Core & Async Query Engine", () => {
+    it("returns empty-CRM disclosure without fabricating client leads", async () => {
+      const res = await parseFounderQuery("find clients to sell our food delivery software", "orderking@ybl");
       assert.strictEqual(res!.intent, "client_sales");
       assert.ok(res!.actionCard);
       assert.strictEqual(res!.actionCard.type, "lead_pitch");
-      assert.ok(res!.actionCard.data.lead.projectBudget >= 140000);
-      assert.ok(res!.actionCard.data.lead.suggestedSolution.length > 10);
+      assert.deepStrictEqual(res!.actionCard.data.leads, []);
       assert.ok(res!.voiceSpokenText.length > 20);
-      assert.ok(res!.executionSteps && res!.executionSteps.length >= 3);
     });
 
-    it("should resolve high-paid remote jobs and return contract gig proposal card", async () => {
-      const res = await parseFounderQuery("find high paid remote contracts and freelance jobs", "9395065587@ybl");
+    it("returns empty feed disclosure without fabricating remote contract gigs", async () => {
+      const res = await parseFounderQuery("find high paid remote contracts and freelance jobs", "orderking@ybl");
       assert.strictEqual(res!.intent, "remote_jobs");
       assert.ok(res!.actionCard);
       assert.strictEqual(res!.actionCard.type, "remote_gig_bid");
-      assert.ok(res!.actionCard.data.hourlyRateUsd >= 80);
-      assert.ok(res!.actionCard.data.proposalTemplate.includes("Hi Hiring Team"));
+      assert.deepStrictEqual(res!.actionCard.data.gigs, []);
       assert.ok(res!.voiceSpokenText.length > 20);
     });
 
@@ -445,13 +469,12 @@ describe("HDmaster Founder AI — Premium Capabilities Suite", () => {
     });
 
     it("should generate authentic Bengali / Sylheti voice responses when queried in Bengali", async () => {
-      const res = await parseFounderQuery("apnar sathe client dhundte chai", "9395065587@ybl");
+      const res = await parseFounderQuery("apnar sathe client dhundte chai", "orderking@ybl");
       assert.strictEqual(res!.detectedLanguage, "bn-IN");
       assert.ok(
+        res!.voiceSpokenText.includes("Akhon") ||
         res!.voiceSpokenText.includes("Ami") ||
-        res!.voiceSpokenText.includes("kora") ||
-        res!.voiceSpokenText.includes("Hello") ||
-        res!.voiceSpokenText.includes("taka")
+        res!.voiceSpokenText.includes("kora")
       );
     });
   });

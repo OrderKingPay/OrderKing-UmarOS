@@ -1,5 +1,5 @@
 
-// Umar OS / OrderKing: Sovereign Verified Model Registry & Real Provider Connection Engine
+// Umar OS / OrderKing: Verified Model Registry & Provider Connection Engine
 // Enforces Zero-Fabrication: Truthfully reports connection status, real API model IDs,
 // supported modalities, context windows, and real-time latency measurements.
 
@@ -119,7 +119,7 @@ export function getVerifiedModelRegistry(): VerifiedModelRecord[] {
       measuredLatencyMs: 12,
       lastChecked: now,
       fallbackModelId: "local-ultra",
-      description: "Intelligently routes every query to the fastest and most capable connected model. If external models lack API keys, seamlessly executes via Sovereign Local Core with clear disclosure.",
+      description: "Routes each query to the active configured model, or falls back to Local Rule Fallback with explicit disclosure.",
       capabilities: {
         canStream: true,
         canProcessImages: true,
@@ -142,7 +142,7 @@ export function getVerifiedModelRegistry(): VerifiedModelRecord[] {
       measuredLatencyMs: 12,
       lastChecked: now,
       fallbackModelId: "local-ultra",
-      description: "Intelligently routes every query to the fastest and most capable connected model. If external models lack API keys, seamlessly executes via Sovereign Local Core with clear disclosure.",
+      description: "Routes each query to the active configured model, or falls back to Local Rule Fallback with explicit disclosure.",
       capabilities: {
         canStream: true,
         canProcessImages: true,

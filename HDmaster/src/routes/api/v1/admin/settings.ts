@@ -59,7 +59,7 @@ export const DEFAULT_NOTIFICATION_RULES = {
       tier: "EMERGENCY",
       label: "Tier 1 · Emergency SOS & Road Safety",
       slaMinutes: 2,
-      channels: ["SOS Siren", "Direct Phone Call", "SMS", "Founder Command Deck"],
+      channels: ["SOS Siren", "Direct Phone Call", "SMS", "Admin Dashboard"],
       autoRemediate: true,
       remediationAction: "Auto-pause active trip SLA, dispatch 112/108 link & reassign order with zero rider penalty",
     },

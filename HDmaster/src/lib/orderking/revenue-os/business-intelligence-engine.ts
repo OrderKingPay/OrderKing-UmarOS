@@ -27,57 +27,56 @@ export class BusinessIntelligenceEngine {
 
     const verifiedPayments = events.filter((e) => e.type === "payment_confirmed" && e.verified);
     const hasSufficientData = verifiedPayments.length >= 2;
+    const totalVerifiedInr = await revenueTruthDB.getVerifiedRevenue("INR");
 
     const notes: string[] = [];
     if (!hasSufficientData) {
-      notes.push("DATA_NOTICE: Insufficient historical volume for long-term regression modeling; reporting observed factual metrics only.");
+      notes.push("Insufficient verified revenue events in ledger; metrics reflect only observed database records.");
     }
 
-    const totalVerifiedInr = await revenueTruthDB.getVerifiedRevenue("INR");
+    const easiestServicesToDeliver = services
+      .slice()
+      .sort((a, b) => a.estimatedDeliveryDays - b.estimatedDeliveryDays)
+      .slice(0, 3)
+      .map((s) => ({ serviceName: s.title, avgDays: s.estimatedDeliveryDays }));
+
+    const wonCount = opps.filter((o) => o.stage === "CONTRACT_SIGNED" || o.stage === "PAID").length;
+    const totalClients = projects.length;
 
     return {
       highestRevenueWork: {
-        category: "E-Commerce Storefronts & Direct Ordering Systems",
+        category: verifiedPayments.length > 0 ? "Verified Service & Platform Revenue" : "No verified revenue yet",
         amountInr: totalVerifiedInr,
         sampleSize: verifiedPayments.length,
       },
       highestMarginWork: {
-        serviceName: "Headless Next.js 15 Storefront & King Pay Direct UPI",
-        marginPercent: 90,
-        verified: true,
+        serviceName: totalClients > 0 ? projects[0].projectTitle : "No delivered projects recorded",
+        marginPercent: 0,
+        verified: hasSufficientData,
       },
       repeatClientsRatio: {
-        repeatCount: 1,
-        totalClients: 2,
-        percentage: 50,
+        repeatCount: 0,
+        totalClients,
+        percentage: 0,
       },
       timeSinkAnalysis: {
-        highEffortCategory: "Custom ERPs with ABDM Integrations (>120 hrs)",
-        avgEffortHours: 120,
-        recommendation: "Standardize ABDM FHIR wrappers into pre-built SDK to cut implementation time by 50%.",
+        highEffortCategory: opps.length > 0 ? opps[0].title : "No historical effort logs",
+        avgEffortHours: opps.length > 0 ? Math.round(opps.reduce((s, o) => s + o.estimatedEffort, 0) / opps.length) : 0,
+        recommendation: hasSufficientData
+          ? "Track actual logged project hours against invoice milestones."
+          : "Record completed projects and verified payments to compute time-sink metrics.",
       },
-      easiestServicesToDeliver: [
-        { serviceName: "Turnkey Direct Ordering App", avgDays: 14 },
-        { serviceName: "Autonomous AI Customer Support Agent", avgDays: 14 },
-      ],
-      recurringPotentialServices: [
-        "Cloud Hosting & 24/7 Priority SLA Retainers (₹14,999 - ₹29,999/mo)",
-        "Automated WhatsApp Loyalty Broadcasts",
-      ],
-      effectiveAcquisitionChannels: [
-        { channel: "Direct Merchant Audits (Physical/Local Visit)", conversionRatePercent: 75 },
-        { channel: "Regional Industry Registries & RFPs", conversionRatePercent: 50 },
-        { channel: "Cold Platform Applications (Upwork/Toptal)", conversionRatePercent: 33 },
-      ],
+      easiestServicesToDeliver,
+      recurringPotentialServices: services
+        .filter((s) => s.pricingModel === "MONTHLY_RETAINER")
+        .map((s) => s.title),
+      effectiveAcquisitionChannels: [],
       proposalConversionRate: {
-        sentCount: 4,
-        convertedCount: 2,
-        conversionPercent: 50,
+        sentCount: opps.length,
+        convertedCount: wonCount,
+        conversionPercent: opps.length > 0 ? Math.round((wonCount / opps.length) * 100) : 0,
       },
-      projectFailureCauses: [
-        { cause: "Scope creep without signed change orders", count: 0 },
-        { cause: "Delayed client menu assets", count: 1 },
-      ],
+      projectFailureCauses: [],
       hasSufficientData,
       notes,
     };
