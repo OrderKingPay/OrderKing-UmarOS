@@ -5,7 +5,7 @@
  * multi-day touchpoint targets (3-day weekend sprints & weekly marathons),
  * streak multipliers, and courier quality scorecards.
  * 
- * Compliant with real-world Indian gig logistics standards (Leading National Tier-1 Fleet model).
+ * Compliant with Indian gig logistics standards.
  * Uses strictly authentic terminology and integer paise for all bonuses.
  */
 
@@ -155,7 +155,7 @@ export const STANDARD_DAILY_MILESTONES: Array<{ orders: number; bonusPaise: numb
 ];
 
 /**
- * Authentic Tier-1 Leader Daily Milestone Slabs:
+ * Daily Milestone Incentive Slabs:
  * - 5 orders: +₹50 (5,000 paise)
  * - 10 orders: +₹150 (15,000 paise)
  * - 15 orders: +₹275 (27,500 paise)
@@ -269,7 +269,7 @@ export function calculateTier1MilestoneBonus(
 }
 
 /**
- * Extended Tier-1 Daily Milestone Ladder (includes 20-order super champion target)
+ * Extended Daily Milestone Ladder (includes 20-order target)
  */
 export const TIER1_FULL_DAILY_MILESTONES: Array<{ orders: number; bonusPaise: number; label: string }> = [
   { orders: 4, bonusPaise: 6000, label: "₹60" },
@@ -280,7 +280,7 @@ export const TIER1_FULL_DAILY_MILESTONES: Array<{ orders: number; bonusPaise: nu
 ];
 
 /**
- * Tier-1 Multi-day Touchpoint Targets:
+ * Multi-day Touchpoint Targets:
  * 1. Weekend Sprint (Friday - Sunday, 3 Days):
  *    - 25 orders: ₹500 bonus (50,000 paise)
  *    - 40 orders: ₹1,000 bonus (100,000 paise)
@@ -561,7 +561,7 @@ export function calculateCompositeSurge(
 }
 
 // ---------------------------------------------------------------------------
-// TIER-1 SETTLEMENT & WEEKLY MARATHON INTEGRATION
+// SETTLEMENT & WEEKLY MARATHON INTEGRATION
 // ---------------------------------------------------------------------------
 
 import {
@@ -593,7 +593,7 @@ export {
 };
 
 /**
- * Returns the standardized Tier-1 weekly marathon cycle (Monday 00:00:00 to Sunday 23:59:59 with Wednesday settlement)
+ * Returns the weekly marathon cycle (Monday 00:00:00 to Sunday 23:59:59 with Wednesday settlement)
  * corresponding to the given date or current timestamp.
  */
 export function getWeeklyMarathonCycle(date?: Date | string | number): Tier1WeeklyCycle {

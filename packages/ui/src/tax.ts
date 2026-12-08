@@ -2,7 +2,7 @@
  * 🇮🇳 ORDERKING / UMAROS STATUTORY TAX & COMPLIANCE ENGINE
  * packages/ui/src/tax.ts
  *
- * Statutory Parity:
+ * Statutory Compliance:
  * 1. CGST Act 2017 Section 9(5) Tax Engine:
  *    - Mandatory 5% GST on Restaurant Food Delivery Orders.
  *    - Remitted directly by Electronic Commerce Operator (ECO / OrderKing) under OrderKing GSTIN.
@@ -21,7 +21,7 @@
  *    - Section 34 CGST Act compliant credit note generation for order cancellations, refunds,
  *      and post-sale commission adjustments.
  *
- * 100% SafeInteger paise arithmetic. Zero floating-point rounding drift.
+ * SafeInteger paise arithmetic. Zero floating-point rounding drift.
  */
 
 // ============================================================================

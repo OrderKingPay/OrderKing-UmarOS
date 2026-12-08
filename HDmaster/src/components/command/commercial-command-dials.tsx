@@ -355,7 +355,7 @@ function PlatformFeeDialSection({
     { label: "₹3.00 (Minimal)", val: 3.0 },
     { label: "₹5.00 (Standard)", val: 5.0 },
     { label: "₹7.50 (Default)", val: 7.5 },
-    { label: "₹10.00 (Tier-1 Standard)", val: 10.0 },
+    { label: "₹10.00 (Platform Standard)", val: 10.0 },
     { label: "₹15.00 (Peak Margin)", val: 15.0 },
     { label: "₹25.00 (Max Cap)", val: 25.0 },
   ];
@@ -387,13 +387,13 @@ function PlatformFeeDialSection({
     <div className="space-y-6 rounded-xl border border-orange-500/40 bg-black/60 p-5 sm:p-6 shadow-xl">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <DollarSign className="size-5 text-orange-400" />
-            Platform Fee Dial (₹0 to ₹25)
-          </h2>
-          <p className="text-xs text-muted">
-            Live real-time operational dial directly governing customer checkout convenience fees across all orders.
-          </p>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <DollarSign className="size-5 text-orange-400" />
+              Platform Fee (₹0 to ₹25)
+            </h2>
+            <p className="text-xs text-muted">
+              Checkout platform fee saved to PostgreSQL.
+            </p>
         </div>
         <Badge className="bg-orange-500/20 text-orange-300 font-mono text-xs w-fit">
           Live Fee: ₹{feeInr.toFixed(2)} / {feePaise} paise
@@ -2165,7 +2165,7 @@ function TravelPartnerGovernanceSection() {
             <h3 className="text-sm font-bold text-white">1-Click Promo Campaign Master Toggles</h3>
           </div>
           <Badge className="border-purple-500/40 bg-purple-950/60 text-purple-300 font-mono text-[10px]">
-            INSTANT CAMPAIGN ENGINE
+            CAMPAIGN TOGGLES
           </Badge>
         </div>
 
@@ -2281,7 +2281,7 @@ function TravelPartnerGovernanceSection() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2">
             <Lock className="size-4 text-orange-400" />
-            <h3 className="text-sm font-bold text-white">TBO Tek Enterprise GDS Gateway & Token Synchronization</h3>
+            <h3 className="text-sm font-bold text-white">TBO GDS Token Sync</h3>
           </div>
           <Badge className={cn(
             "font-mono text-xs px-3 py-1 border",

@@ -458,22 +458,42 @@ export async function interveneOrder(
         [nid("tkt"), ws.ctx.orgId, order.cityId, `Escalation ${input.orderId}`, input.orderId, ws.settings.supportSlaMinutes],
       );
     }
-    await sql.query(
-      `insert into order_events (id, org_id, order_id, actor_employee_id, from_status, to_status, action, note)
-       values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [
-        nid("ev"),
-        ws.ctx.orgId,
-        input.orderId,
-        ws.ctx.employeeId,
-        order.status,
-        input.toStatus ?? input.action,
-        `admin.${input.action}`,
-        input.action === "assign_rider"
-          ? `Dispatch REQUEST sent to core: ${input.reason}`
-          : input.reason,
-      ],
-    );
+    if (input.toStatus === "DELIVERED") {
+      await sql.query(
+        `insert into order_events (id, org_id, order_id, actor_employee_id, from_status, to_status, action, note)
+         select $1::text,$2::text,$3::text,$4::text,$5::text,$6::text,$7::text,$8::text
+         where not exists (
+           select 1 from order_events where order_id = $3::text and upper(coalesce(to_status, new_state, '')) = 'DELIVERED'
+         )`,
+        [
+          nid("ev"),
+          ws.ctx.orgId,
+          input.orderId,
+          ws.ctx.employeeId,
+          order.status,
+          input.toStatus,
+          `admin.${input.action}`,
+          input.reason,
+        ],
+      );
+    } else {
+      await sql.query(
+        `insert into order_events (id, org_id, order_id, actor_employee_id, from_status, to_status, action, note)
+         values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [
+          nid("ev"),
+          ws.ctx.orgId,
+          input.orderId,
+          ws.ctx.employeeId,
+          order.status,
+          input.toStatus ?? input.action,
+          `admin.${input.action}`,
+          input.action === "assign_rider"
+            ? `Dispatch REQUEST sent to core: ${input.reason}`
+            : input.reason,
+        ],
+      );
+    }
     await appendAudit({
       orgId: ws.ctx.orgId,
       employeeId: ws.ctx.employeeId,
@@ -652,6 +672,119 @@ export async function getRestaurant(ctx: AccessContext, id: string) {
   };
 }
 
+export async function resolveRestaurantCityAndZone(
+  sql: Awaited<ReturnType<typeof getSql>>,
+  rest: {
+    city_id?: unknown;
+    zone_id?: unknown;
+    city?: unknown;
+    service_area?: unknown;
+    address?: unknown;
+  },
+  outlets: Array<{ zone_id?: string | null }>,
+  fallbackLat: number | null,
+  fallbackLng: number | null,
+): Promise<{ cityId: string; zoneId: string; cityName: string }> {
+  let resolvedCityId = "";
+  let resolvedZoneId = "";
+  let resolvedCityName = "";
+
+  const rawCityId = rest.city_id ? String(rest.city_id).trim() : "";
+  if (rawCityId) {
+    const cRows = await sql.query<{ id: string; name: string }>(`SELECT id, name FROM cities WHERE id = $1 LIMIT 1`, [rawCityId]);
+    if (cRows[0]) {
+      resolvedCityId = cRows[0].id;
+      resolvedCityName = cRows[0].name;
+    }
+  }
+
+  const rawZoneId = rest.zone_id ? String(rest.zone_id).trim() : "";
+  if (rawZoneId) {
+    const zRows = await sql.query<{ id: string; city_id: string }>(`SELECT id, city_id FROM service_zones WHERE id = $1 LIMIT 1`, [rawZoneId]);
+    if (zRows[0]) {
+      resolvedZoneId = zRows[0].id;
+      if (!resolvedCityId && zRows[0].city_id) resolvedCityId = zRows[0].city_id;
+    }
+  }
+
+  if (!resolvedZoneId) {
+    for (const o of outlets) {
+      const oZoneId = o.zone_id ? String(o.zone_id).trim() : "";
+      if (!oZoneId) continue;
+      const zRows = await sql.query<{ id: string; city_id: string }>(`SELECT id, city_id FROM service_zones WHERE id = $1 LIMIT 1`, [oZoneId]);
+      if (zRows[0]) {
+        resolvedZoneId = zRows[0].id;
+        if (!resolvedCityId && zRows[0].city_id) resolvedCityId = zRows[0].city_id;
+        break;
+      }
+    }
+  }
+
+  if (!resolvedCityId) {
+    const allCities = await sql.query<{ id: string; name: string; state: string }>(`SELECT id, name, state FROM cities WHERE active = true`);
+    const cityText = String(rest.city || "").trim().toLowerCase();
+    const areaText = String(rest.service_area || "").trim().toLowerCase();
+    const addrText = String(rest.address || "").trim().toLowerCase();
+    const realCities = allCities.filter((c) => c.id !== "city_1" && c.name.trim().toLowerCase() !== "test");
+    const candidates = realCities.length > 0 ? realCities : allCities;
+
+    const matchedCity =
+      candidates.find((c) => c.name.trim().toLowerCase() === cityText && cityText.length > 0) ||
+      candidates.find((c) => c.name.trim().toLowerCase() === areaText && areaText.length > 0) ||
+      candidates.find((c) => {
+        const cn = c.name.trim().toLowerCase();
+        return cn.length >= 3 && (cityText.includes(cn) || areaText.includes(cn) || addrText.includes(cn));
+      });
+    if (matchedCity) {
+      resolvedCityId = matchedCity.id;
+      resolvedCityName = matchedCity.name;
+    }
+  }
+
+  if (!resolvedZoneId && resolvedCityId) {
+    const zRows = await sql.query<{ id: string }>(
+      `SELECT id FROM service_zones WHERE city_id = $1 ORDER BY active DESC LIMIT 1`,
+      [resolvedCityId],
+    );
+    if (zRows[0]) resolvedZoneId = zRows[0].id;
+  }
+
+  if (!resolvedZoneId && fallbackLat != null && fallbackLng != null && fallbackLat >= 6 && fallbackLat <= 38 && fallbackLng >= 68 && fallbackLng <= 98) {
+    const nearest = await sql.query<{ id: string; city_id: string }>(
+      `SELECT id, city_id
+       FROM service_zones
+       WHERE active = true AND (center_lat <> 0 OR center_lng <> 0)
+       ORDER BY ((center_lat - $1)*(center_lat - $1) + (center_lng - $2)*(center_lng - $2)) ASC
+       LIMIT 1`,
+      [fallbackLat, fallbackLng],
+    );
+    if (nearest[0]) {
+      resolvedZoneId = nearest[0].id;
+      if (!resolvedCityId && nearest[0].city_id) resolvedCityId = nearest[0].city_id;
+    }
+  }
+
+  if (!resolvedZoneId) {
+    const zRows = await sql.query<{ id: string; city_id: string }>(
+      `SELECT id, city_id
+       FROM service_zones
+       ORDER BY active DESC, (case when center_lat <> 0 or center_lng <> 0 then 0 else 1 end) ASC
+       LIMIT 1`,
+    );
+    if (zRows[0]) {
+      resolvedZoneId = zRows[0].id;
+      if (!resolvedCityId && zRows[0].city_id) resolvedCityId = zRows[0].city_id;
+    }
+  }
+
+  if (resolvedCityId && !resolvedCityName) {
+    const cRows = await sql.query<{ name: string }>(`SELECT name FROM cities WHERE id = $1 LIMIT 1`, [resolvedCityId]);
+    if (cRows[0]) resolvedCityName = cRows[0].name;
+  }
+
+  return { cityId: resolvedCityId, zoneId: resolvedZoneId, cityName: resolvedCityName };
+}
+
 export async function setRestaurantStatus(
   ws: Workspace,
   id: string,
@@ -665,55 +798,58 @@ export async function setRestaurantStatus(
       : status === "ACTIVE" || status === "APPROVED"
         ? "approve_restaurants"
         : "approve_restaurants";
-  requireHighRisk(ws.ctx, perm, reason, { orgId: ws.ctx.orgId, cityId: String(current.cityId) });
+  requireHighRisk(ws.ctx, perm, reason, { orgId: ws.ctx.orgId, cityId: String(current.cityId ?? "") });
   const sql = await getSql();
   const nextVerificationStatus = (status === "ACTIVE" || status === "APPROVED") ? "VERIFIED" : (status === "REJECTED" ? "REJECTED" : "PENDING");
   const nextActive = (status === "ACTIVE" || status === "APPROVED");
+
+  let resolvedCityId = "";
+  let resolvedZoneId = "";
 
   if (nextActive) {
     const restRows = await sql.query<{
       id: string;
       name: string;
       address: string;
-      city_id: string;
-      zone_id: string;
+      city: string;
+      service_area: string;
+      city_id: string | null;
+      zone_id: string | null;
       lat: number | null;
       lng: number | null;
       phone: string | null;
       fssai_number: string | null;
       commission_bps: number | null;
-    }>(`select id, name, address, city_id, zone_id, lat, lng, phone, fssai_number, commission_bps from restaurants where id=$1`, [id]);
+    }>(`select id, name, address, city, service_area, city_id, zone_id, lat, lng, phone, fssai_number, commission_bps from restaurants where id=$1`, [id]);
     const rRow = restRows[0];
     const rLat = rRow && (typeof rRow.lat === "number" ? rRow.lat : parseFloat(String(rRow.lat ?? "")));
     const rLng = rRow && (typeof rRow.lng === "number" ? rRow.lng : parseFloat(String(rRow.lng ?? "")));
     const hasValidRestCoords = typeof rLat === "number" && typeof rLng === "number" && !Number.isNaN(rLat) && !Number.isNaN(rLng) && rLat >= 6 && rLat <= 38 && rLng >= 68 && rLng <= 98;
 
-    const existingOutlets = await sql.query<{ id: string; lat: number | null; lng: number | null }>(
-      `select id, lat, lng from restaurant_outlets where restaurant_id=$1`,
+    const existingOutlets = await sql.query<{ id: string; zone_id: string | null; lat: number | null; lng: number | null }>(
+      `select id, zone_id, lat, lng from restaurant_outlets where restaurant_id=$1`,
       [id],
     );
+
+    const loc = await resolveRestaurantCityAndZone(
+      sql,
+      rRow ?? {},
+      existingOutlets,
+      hasValidRestCoords ? rLat : null,
+      hasValidRestCoords ? rLng : null,
+    );
+    resolvedCityId = loc.cityId;
+    resolvedZoneId = loc.zoneId;
 
     if (existingOutlets.length === 0) {
       if (!hasValidRestCoords) {
         throw new Error(`Cannot activate restaurant "${rRow?.name || id}" without valid geographic coordinates (lat: 6..38, lng: 68..98).`);
       }
-      let zoneId = rRow?.zone_id ? String(rRow.zone_id) : "";
-      if (zoneId) {
-        const zRows = await sql.query<{ id: string }>(`select id from service_zones where id=$1 limit 1`, [zoneId]);
-        if (!zRows[0]) zoneId = "";
-      }
-      if (!zoneId && rRow?.city_id) {
-        const zRows = await sql.query<{ id: string }>(`select id from service_zones where city_id=$1 order by active desc limit 1`, [rRow.city_id]);
-        if (zRows[0]) zoneId = zRows[0].id;
-      }
-      if (!zoneId) {
-        const zRows = await sql.query<{ id: string }>(`select id from service_zones order by active desc limit 1`);
-        if (zRows[0]) zoneId = zRows[0].id;
-      }
-      if (!zoneId) {
+      if (!resolvedZoneId) {
         throw new Error("Cannot activate restaurant: no service_zones configured in system.");
       }
       const outletId = nid("outl");
+      const areaLabel = rRow?.city || loc.cityName || resolvedCityId || "Main Area";
       await sql.query(
         `insert into restaurant_outlets (
           id, restaurant_id, zone_id, name, address_line, area, lat, lng, phone, fssai_number, data_label, open_override, active, commission_bps
@@ -721,10 +857,10 @@ export async function setRestaurantStatus(
         [
           outletId,
           id,
-          zoneId,
+          resolvedZoneId,
           rRow?.name || "Main Outlet",
           rRow?.address || "Main Road",
-          rRow?.city_id || "Main Area",
+          areaLabel,
           rLat,
           rLng,
           rRow?.phone ?? null,
@@ -747,16 +883,41 @@ export async function setRestaurantStatus(
       if (!anyValid && !hasValidRestCoords) {
         throw new Error(`Cannot activate restaurant "${rRow?.name || id}": outlet lacks valid geographic coordinates (lat: 6..38, lng: 68..98).`);
       }
-      await sql.query(`update restaurant_outlets set active=true, data_label='REAL' where restaurant_id=$1`, [id]);
+      await sql.query(
+        `update restaurant_outlets
+         set active=true,
+             data_label='REAL',
+             zone_id=coalesce(nullif(zone_id, ''), $2)
+         where restaurant_id=$1`,
+        [id, resolvedZoneId || null],
+      );
     }
   } else {
     await sql.query(`update restaurant_outlets set active=false where restaurant_id=$1`, [id]);
   }
 
-  await sql.query(
-    `update restaurants set status=$2, verification_status=$3, active=$4, data_label='REAL', org_id=coalesce(org_id, $5), updated_at=now() where id=$1`,
-    [id, status, nextVerificationStatus, nextActive, ws.ctx.orgId]
-  );
+  if (nextActive) {
+    await sql.query(
+      `update restaurants
+       set status=$2,
+           verification_status=$3,
+           active=true,
+           kyc_status='VERIFIED',
+           data_label='REAL',
+           data_mode='LIVE',
+           city_id=coalesce(nullif(city_id, ''), $5),
+           zone_id=coalesce(nullif(zone_id, ''), $6),
+           org_id=coalesce(org_id, $4),
+           updated_at=now()
+       where id=$1`,
+      [id, status, nextVerificationStatus, ws.ctx.orgId, resolvedCityId || null, resolvedZoneId || null]
+    );
+  } else {
+    await sql.query(
+      `update restaurants set status=$2, verification_status=$3, active=false, data_label='REAL', org_id=coalesce(org_id, $4), updated_at=now() where id=$1`,
+      [id, status, nextVerificationStatus, ws.ctx.orgId]
+    );
+  }
 
   await appendAudit({
     orgId: ws.ctx.orgId,
@@ -938,31 +1099,16 @@ export async function evaluateAndVerifyPartnerOnboarding(
     reasons.push("Geographic coordinates are invalid or out of bounds (lat: 6..38, lng: 68..98 required for live delivery dispatch)");
   }
 
-  // 9. Service Zone resolution
-  let resolvedZoneId = "";
-  if (r.zone_id) {
-    const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones WHERE id = $1 LIMIT 1`, [r.zone_id]);
-    if (zRows[0]) resolvedZoneId = zRows[0].id;
-  }
-  if (!resolvedZoneId) {
-    for (const o of outlets) {
-      if (o.zone_id) {
-        const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones WHERE id = $1 LIMIT 1`, [o.zone_id]);
-        if (zRows[0]) {
-          resolvedZoneId = zRows[0].id;
-          break;
-        }
-      }
-    }
-  }
-  if (!resolvedZoneId && r.city_id) {
-    const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones WHERE city_id = $1 ORDER BY active DESC LIMIT 1`, [r.city_id]);
-    if (zRows[0]) resolvedZoneId = zRows[0].id;
-  }
-  if (!resolvedZoneId) {
-    const zRows = await sql.query<{ id: string }>(`SELECT id FROM service_zones ORDER BY active DESC LIMIT 1`);
-    if (zRows[0]) resolvedZoneId = zRows[0].id;
-  }
+  // 9. City & Service Zone resolution
+  const loc = await resolveRestaurantCityAndZone(
+    sql,
+    r,
+    outlets,
+    resolvedLat || null,
+    resolvedLng || null,
+  );
+  const resolvedZoneId = loc.zoneId;
+  const resolvedCityId = loc.cityId;
 
   if (resolvedZoneId) {
     checks.zone = true;
@@ -982,7 +1128,7 @@ export async function evaluateAndVerifyPartnerOnboarding(
     checks.zone;
 
   if (allPassed) {
-    // 1. Update restaurant to ACTIVE / VERIFIED
+    // 1. Update restaurant to ACTIVE / VERIFIED / LIVE with resolved city & zone
     await sql.query(
       `UPDATE restaurants
        SET status = 'ACTIVE',
@@ -990,19 +1136,22 @@ export async function evaluateAndVerifyPartnerOnboarding(
            active = true,
            kyc_status = 'VERIFIED',
            data_label = 'REAL',
+           data_mode = 'LIVE',
            verification_note = 'Autonomous Statutory Verification Passed',
+           city_id = COALESCE(NULLIF(city_id, ''), $6),
            zone_id = COALESCE(NULLIF(zone_id, ''), $2),
            lat = CASE WHEN lat IS NULL OR lat = 0 THEN $3 ELSE lat END,
            lng = CASE WHEN lng IS NULL OR lng = 0 THEN $4 ELSE lng END,
            org_id = COALESCE(org_id, $5),
            updated_at = NOW()
        WHERE id = $1`,
-      [restaurantId, resolvedZoneId, resolvedLat, resolvedLng, ws.ctx.orgId],
+      [restaurantId, resolvedZoneId, resolvedLat, resolvedLng, ws.ctx.orgId, resolvedCityId || null],
     );
 
     // 2. Ensure outlet exists and is active
     if (outlets.length === 0) {
       const outletId = nid("outl");
+      const areaLabel = r.city || loc.cityName || resolvedCityId || "Main Area";
       await sql.query(
         `INSERT INTO restaurant_outlets (
           id, restaurant_id, zone_id, name, address_line, area, lat, lng, phone, fssai_number, data_label, open_override, active, commission_bps
@@ -1013,7 +1162,7 @@ export async function evaluateAndVerifyPartnerOnboarding(
           resolvedZoneId,
           r.name || "Main Outlet",
           r.address || "Main Road",
-          r.city_id || "Main Area",
+          areaLabel,
           resolvedLat,
           resolvedLng,
           r.phone ? String(r.phone) : null,

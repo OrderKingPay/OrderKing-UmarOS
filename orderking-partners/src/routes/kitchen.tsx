@@ -83,6 +83,7 @@ export function buildLocalizedVoiceAlert(lang: AppLanguage, shortId: string, amo
 // Global continuous alarm state
 let alarmAudioCtx: AudioContext | null = null;
 let alarmOscillator: OscillatorNode | null = null;
+let alarmLfo: OscillatorNode | null = null;
 let alarmGain: GainNode | null = null;
 let isAlarmPlaying = false;
 
@@ -106,14 +107,14 @@ function startContinuousAlarm() {
     alarmGain = alarmAudioCtx.createGain();
 
     alarmOscillator.type = "square";
-    const lfo = alarmAudioCtx.createOscillator();
-    lfo.type = "square";
-    lfo.frequency.value = 2;
+    alarmLfo = alarmAudioCtx.createOscillator();
+    alarmLfo.type = "square";
+    alarmLfo.frequency.value = 2;
 
     const lfoGain = alarmAudioCtx.createGain();
     lfoGain.gain.value = 800;
 
-    lfo.connect(lfoGain);
+    alarmLfo.connect(lfoGain);
     lfoGain.connect(alarmOscillator.frequency);
 
     alarmOscillator.frequency.value = 800;
@@ -123,7 +124,7 @@ function startContinuousAlarm() {
     alarmGain.connect(alarmAudioCtx.destination);
 
     alarmOscillator.start();
-    lfo.start();
+    alarmLfo.start();
 
     isAlarmPlaying = true;
   } catch (e) {
@@ -134,6 +135,7 @@ function startContinuousAlarm() {
 function stopContinuousAlarm() {
   if (!isAlarmPlaying) return;
   try {
+    if (alarmLfo) { try { alarmLfo.stop(); alarmLfo.disconnect(); } catch {} alarmLfo = null; }
     if (alarmOscillator) {
       alarmOscillator.stop();
       alarmOscillator.disconnect();
@@ -373,7 +375,7 @@ export function KitchenPage({
               Kitchen Display & Operations
             </h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Complete your restaurant registration to access live KDS cook stations, order flow management, and thermal printer routing.
+              Finish onboarding to access live KDS stations.
             </p>
             <Button asChild size="lg" className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold h-12 px-8 rounded-xl shadow-md shadow-red-500/20">
               <Link to="/onboarding">Complete Restaurant Registration</Link>
@@ -494,11 +496,11 @@ export function KitchenPage({
             <div>
               <div>
                 {kitchenPaused
-                  ? "EMERGENCY KITCHEN PAUSE ACTIVE: New incoming orders temporarily halted to clear backlog."
-                  : `KITCHEN RUSH PREP BUFFER ACTIVE (+${throttleBuffer} MINS): Prep SLA extended by ${throttleBuffer} mins to prevent premature rider arrivals.`}
+                  ? "KITCHEN PAUSED: New orders halted."
+                  : `RUSH BUFFER (+${throttleBuffer}m): Prep time extended.`}
               </div>
               <p className="text-[10px] font-normal opacity-90 mt-0.5">
-                Riders, customers, and KDS station queues automatically calibrated to extended cooking times.
+                Extended cooking ETA synced to KDS &amp; dispatch.
               </p>
             </div>
           </div>
@@ -521,7 +523,7 @@ export function KitchenPage({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-gray-900">
-                  Kitchen Display System (KDS)
+                  Kitchen Display (KDS)
                 </h2>
                 <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-700">
                   {q.data ? `SYNCED ${new Date(q.data.serverTime).toLocaleTimeString()}` : "SYNCING"}
@@ -529,7 +531,7 @@ export function KitchenPage({
 
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                Manage order preparation stages and coordinate food handover with delivery partners.
+                Live prep &amp; rider handover queue.
               </p>
             </div>
           </div>

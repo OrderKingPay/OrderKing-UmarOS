@@ -220,7 +220,7 @@ export function OneTapStockToggle({
         )}
       </div>
 
-      {/* Tier-1 Timed Availability Modal */}
+      {/* Timed Availability Modal */}
       <TimedStockoutPickerModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}

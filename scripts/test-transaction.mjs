@@ -1,6 +1,13 @@
 import pg from "../orderking-riders/node_modules/pg/lib/index.js";
+import crypto from "node:crypto";
+import dotenv from "dotenv";
 
-const url = "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=no-verify";
+dotenv.config({ path: "./.env" });
+
+const url = process.env.DATABASE_URL;
+if (!url) {
+  throw new Error("DATABASE_URL environment variable is required.");
+}
 const pool = new pg.Pool({
   connectionString: url,
   ssl: { rejectUnauthorized: false },
@@ -10,15 +17,15 @@ const pool = new pg.Pool({
 async function executeLifecycleTransaction() {
   const client = await pool.connect();
   const testId = `ORD-LIVE-${Date.now()}`;
-  const publicId = `OK-${Math.floor(100000 + Math.random() * 900000)}`;
-  const otp = String(Math.floor(1000 + Math.random() * 9000));
+  const publicId = `OK-${crypto.randomInt(100000, 1000000)}`;
+  const otp = String(crypto.randomInt(1000, 10000));
   const testRiderId = `rd_courier_${Date.now()}`;
   const testRestaurantId = "rst_dispatch_test_1793601672499";
   const zoneId = "zone_karimganj_01";
   const idempotencyKey = `idem_${testId}`;
   const addressSnapshot = JSON.stringify({
     recipient: "Verified Customer",
-    phone: "9876543210",
+    phone: process.env.TEST_CUSTOMER_PHONE || "",
     line1: "Station Road, Ward No 4",
     area: "Karimganj Town",
     city: "Karimganj",

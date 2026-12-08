@@ -67,7 +67,7 @@ export function TimedStockoutPickerModal({
           </button>
         </div>
 
-        {/* Tier-1 Partner Replenishment Presets */}
+        {/* Timed Replenishment Presets */}
         <div className="space-y-2.5">
           {TIER1_STOCKOUT_PRESETS.map((preset) => {
             const isSelected = selectedOption === preset.id;

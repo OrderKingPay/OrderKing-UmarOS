@@ -1290,7 +1290,7 @@ export function CustomerConciergeDrawer({
                   {area === "kingpay" ? "KingPay Support" : "OrderKing Support"}
                 </h2>
                 <p className="text-[11px] text-slate-400 truncate">
-                  Voice &amp; Chat Customer Assistant
+                  Voice &amp; Chat Support
                 </p>
               </div>
             </div>
@@ -1324,7 +1324,7 @@ export function CustomerConciergeDrawer({
               {!embedded && (
                 <button
                   type="button"
-                  aria-label="Close concierge"
+                  aria-label="Close assistant"
                   onClick={onClose}
                   className="rounded-xl p-1.5 text-slate-300 hover:bg-white/10 transition cursor-pointer"
                 >
@@ -1608,7 +1608,7 @@ export function CustomerConciergeDrawer({
                   ? "bg-gradient-to-br from-amber-400 via-amber-500 to-yellow-500 text-slate-950 ring-4 ring-amber-400/70 ring-offset-2 ring-offset-slate-950 animate-pulse shadow-[0_0_25px_rgba(251,191,36,0.7)]"
                   : "bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 hover:border-amber-400/50"
               )}
-              title={isListening ? "Stop listening" : "Speak your question (Voice Concierge)"}
+              title={isListening ? "Stop listening" : "Speak your question"}
               aria-label={isListening ? "Listening active. Tap to stop." : "Activate voice input"}
             >
               {isListening ? (
@@ -1888,21 +1888,20 @@ export function CustomerConciergeDrawer({
                     </div>
                   </div>
 
-                  {/* 1-Tap Confirm & Pay via KingPay UPI Button */}
+                  {/* Browse Live Kitchens CTA (routes to real merchant search & verified checkout) */}
                   <button
                     type="button"
                     onClick={() => {
-                      toast.success(
-                        `Order Placed. Paid ${formatPaise(grandTotalPaise)} via KingPay UPI.`
-                      );
+                      const query = activePopup.dishName || "";
+                      toast.info("Select a verified kitchen to add items to your cart and complete checkout.");
                       setActivePopup(null);
                       onClose();
-                      void navigate({ to: "/orders" as any });
+                      void navigate({ to: "/search", search: query ? { q: query } : ({} as any) });
                     }}
                     className="w-full min-h-[46px] py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-xs sm:text-sm transition-all shadow-[0_4px_20px_rgba(251,191,36,0.3)] flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <CreditCard className="size-4 text-slate-950" />
-                    <span>Confirm &amp; Pay {formatPaise(grandTotalPaise)} via KingPay UPI</span>
+                    <span>Browse Live Kitchens ({formatPaise(grandTotalPaise)} Est.)</span>
                   </button>
                 </>
               ) : (
@@ -1998,12 +1997,12 @@ export function CustomerConciergeDrawer({
                       <a
                         href={`upi://pay?pa=orderking@ybl&pn=OrderKingPay&am=${kingpayAmountRupees}&cu=INR&tn=OrderKingSupport`}
                         onClick={() => {
-                          toast.success(`Launching UPI app for ₹${kingpayAmountRupees}...`);
+                          toast.info(`Opening UPI app for ₹${kingpayAmountRupees}...`);
                         }}
                         className="w-full min-h-[46px] py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:brightness-110 active:scale-[0.98] text-white font-black text-xs sm:text-sm transition-all shadow-[0_4px_20px_rgba(16,185,129,0.3)] flex items-center justify-center gap-2 no-underline cursor-pointer"
                       >
                         <Zap className="size-4" />
-                        <span>Launch UPI (PhonePe / GPay / Paytm)</span>
+                        <span>Launch Installed UPI App</span>
                       </a>
                     </div>
                   ) : (

@@ -19,10 +19,7 @@ import {
   serializeTboTicketRequest,
   serializeTboGetBookingDetailsRequest,
   calculateTboFounderMargin,
-  calculateOtaHighYieldFare,
   calculateTrainTripGuarantee,
-  calculateAlternateOriginRailArbitrage,
-  calculateOmniCompetitorShadowPrice,
   authenticateTbo,
   searchTboFlights,
   fareQuoteTbo,
@@ -206,7 +203,7 @@ describe("TBO B2B Wholesale Client (#187051) & Production Serializers", () => {
           paxType: 1,
           dateOfBirth: "1992-06-15T00:00:00",
           gender: 1,
-          contactNo: "9395065587",
+          contactNo: "9000000001",
           email: "vikram@example.com",
           isLeadPax: true,
           city: "Guwahati",
@@ -217,7 +214,7 @@ describe("TBO B2B Wholesale Client (#187051) & Production Serializers", () => {
           lastName: "Sharma",
           paxType: 1,
           gender: 2,
-          contactNo: "9395065587",
+          contactNo: "9000000001",
           email: "pooja@example.com",
           isLeadPax: false,
         },
@@ -434,7 +431,7 @@ describe("TBO B2B Wholesale Client (#187051) & Production Serializers", () => {
               lastName: "Verma",
               paxType: 1,
               gender: 1,
-              contactNo: "9395065587",
+              contactNo: "9000000001",
               email: "rahul@example.com",
               isLeadPax: true,
             },
@@ -450,72 +447,7 @@ describe("TBO B2B Wholesale Client (#187051) & Production Serializers", () => {
     });
   });
 
-  describe("9. High-Yield OTA Convenience Fee & Psychological Pricing Engine", () => {
-    it("applies mandatory ₹399/pax fee on domestic flights with zero promo code", () => {
-      const quote = calculateOtaHighYieldFare({
-        serviceType: "FLIGHT",
-        wholesaleNetPaise: 480_000, // ₹4,800 net TBO
-        publishedMrpPaise: 520_000, // ₹5,200 airline MRP
-        passengerCount: 2,
-      });
-
-      expect(quote.passengerCount).toBe(2);
-      expect(quote.wholesaleNetPaiseTotal).toBe(960_000);   // ₹9,600
-      expect(quote.publishedMrpPaiseTotal).toBe(1_040_000); // ₹10,400
-      expect(quote.mandatoryConvenienceFeePaise).toBe(79_800); // 2 * ₹399 = ₹798
-      expect(quote.tripProtectionPaise).toBe(0);
-      expect(quote.promoCodeApplied).toBeNull();
-      expect(quote.promoCashbackFoodWalletPaise).toBe(0);
-      expect(quote.customerPayablePaiseTotal).toBe(1_119_800); // ₹10,400 + ₹798 = ₹11,198
-      // Platform gross retained: Wholesale commission (₹800) + Convenience fee (₹798) = ₹1,598
-      expect(quote.platformRetainedMarginPaise).toBe(159_800);
-      expect(quote.guaranteedUpfrontCashFloatPaise).toBe(159_800);
-      expect(quote.strikethroughBenchmarkPaise).toBeGreaterThan(quote.customerPayablePaiseTotal);
-    });
-
-    it("applies opt-in promo code FLYKING credited strictly to KingPay Food Wallet without diluting cash fee below ₹249", () => {
-      const quote = calculateOtaHighYieldFare({
-        serviceType: "FLIGHT",
-        wholesaleNetPaise: 480_000, // ₹4,800
-        publishedMrpPaise: 520_000, // ₹5,200
-        passengerCount: 1,
-        promoCode: "FLYKING",
-        optInTripProtection: true, // ₹149 trip protection
-      });
-
-      expect(quote.passengerCount).toBe(1);
-      expect(quote.mandatoryConvenienceFeePaise).toBe(39_900); // ₹399
-      expect(quote.tripProtectionPaise).toBe(14_900);          // ₹149
-      expect(quote.promoCodeApplied).toBe("FLYKING");
-      // Max 40% of fee capped at 15,000 paise (₹150): floor(39900 * 0.40) = 15,960 -> capped at 15,000 paise
-      expect(quote.promoCashbackFoodWalletPaise).toBe(15_000); // ₹150 in food wallet
-      expect(quote.customerPayablePaiseTotal).toBe(520_000 + 39_900 + 14_900); // ₹5,748
-      // Retained margin: ₹399 fee + ₹400 wholesale + ₹149 trip protection - ₹150 food cashback = ₹798
-      expect(quote.platformRetainedMarginPaise).toBe(39_900 + 40_000 + 14_900 - 15_000);
-      // Upfront cash collected remains 100% intact before food delivery order
-      expect(quote.guaranteedUpfrontCashFloatPaise).toBe(39_900 + 40_000 + 14_900);
-    });
-
-    it("enforces ₹40 train convenience fee and ₹250 hotel fee", () => {
-      const train = calculateOtaHighYieldFare({
-        serviceType: "TRAIN",
-        wholesaleNetPaise: 120_000, // ₹1,200
-        publishedMrpPaise: 120_000,
-        passengerCount: 3,
-      });
-      expect(train.mandatoryConvenienceFeePaise).toBe(12_000); // 3 * ₹40 = ₹120
-
-      const hotel = calculateOtaHighYieldFare({
-        serviceType: "HOTEL",
-        wholesaleNetPaise: 300_000, // ₹3,000
-        publishedMrpPaise: 350_000, // ₹3,500
-        passengerCount: 1,
-      });
-      expect(hotel.mandatoryConvenienceFeePaise).toBe(25_000); // ₹250
-    });
-  });
-
-  describe("10. KingConfirm Train Trip Guarantee Engine (Zero Founder Risk)", () => {
+  describe("10. KingConfirm Train Trip Availability Estimator", () => {
     it("charges non-refundable ₹99 for Sleeper and calculates high confirmation probability for low WL", () => {
       const guarantee = calculateTrainTripGuarantee({
         pnrOrTrainNo: "12345",
@@ -559,125 +491,4 @@ describe("TBO B2B Wholesale Client (#187051) & Production Serializers", () => {
     });
   });
 
-  describe("11. KingConfirm Alternate-Origin Rail Quota Arbitrage Engine (Bypass 2 & 3)", () => {
-    it("scans upstream Agartala (AGTL) quota when Badarpur (BPB) is waitlisted and charges ₹750 for 3A", () => {
-      const result = calculateAlternateOriginRailArbitrage({
-        boardStationCode: "BPB",
-        destinationStationCode: "ANVT",
-        journeyDate: "2026-11-05",
-        travelClass: "3A",
-        currentWaitlistStatus: "WL/18",
-      });
-
-      expect(result.serviceName).toBe("KingConfirm Alternate-Origin Arbitrage");
-      expect(result.boardStationCode).toBe("BPB");
-      expect(result.destinationStationCode).toBe("ANVT");
-      expect(result.upstreamOriginStationCode).toBe("AGTL");
-      expect(result.upstreamQuotaAvailability).toBe("CONFIRMED_GN");
-      expect(result.arbitrageConfirmationFeePaise).toBe(75_000); // ₹750
-      expect(result.isNonRefundableFee).toBe(true);
-      expect(result.founderFinancialRiskPaise).toBe(0);
-      expect(result.boardingPointChangePermitted).toBe(true);
-      expect(result.guaranteedConfirmation).toBe(true);
-    });
-
-    it("scans upstream Silchar (SCL) when Badarpur (BPB) to Guwahati (GHY) is waitlisted and scales fee to ₹1,100 for 1A", () => {
-      const result = calculateAlternateOriginRailArbitrage({
-        boardStationCode: "BPB",
-        destinationStationCode: "GHY",
-        journeyDate: "2026-11-06",
-        travelClass: "1A",
-        currentWaitlistStatus: "WL/8",
-      });
-
-      expect(result.upstreamOriginStationCode).toBe("SCL");
-      expect(result.upstreamOriginStationName).toBe("Silchar");
-      expect(result.arbitrageConfirmationFeePaise).toBe(110_000); // ₹1,100
-      expect(result.founderFinancialRiskPaise).toBe(0);
-      expect(result.isNonRefundableFee).toBe(true);
-    });
-  });
-
-  describe("12. Omni-Competitor Dynamic Shadow Pricing & Zero-Loss Surge Engine", () => {
-    it("guarantees OrderKing is ₹150 cheaper than Skyscanner/MakeMyTrip while capturing high wholesale margin", () => {
-      const pricing = calculateOmniCompetitorShadowPrice({
-        tboWholesaleNetPaise: 450_000, // ₹4,500 (TBO B2B net)
-        publishedCarrierMrpPaise: 580_000, // ₹5,800 (IndiGo retail)
-        competitorRates: {
-          skyscannerPaise: 565_000,  // ₹5,650
-          makeMyTripPaise: 570_000,  // ₹5,700
-          easeMyTripPaise: 568_000,  // ₹5,680
-        },
-        departureHoursRemaining: 72,
-        passengerCount: 1,
-        enableClosedLoopFoodWalletReward: true,
-      });
-
-      // 1. Lowest competitor was Skyscanner at ₹5,650
-      expect(pricing.competitorBenchmarkSource).toBe("Skyscanner");
-      expect(pricing.lowestCompetitorRatePaiseTotal).toBe(565_000);
-
-      // 2. OrderKing undercuts by exactly ₹150 (₹5,650 - ₹150 = ₹5,500)
-      expect(pricing.orderKingPublishedFarePaiseTotal).toBe(550_000); // ₹5,500
-      expect(pricing.undercutAmountPaiseTotal).toBe(15_000); // ₹150
-
-      // 3. Zero Loss Safeguard is verified
-      expect(pricing.isZeroLossGuaranteed).toBe(true);
-      expect(pricing.orderKingPublishedFarePaiseTotal).toBeGreaterThan(pricing.tboWholesaleNetPaiseTotal);
-
-      // 4. Convenience fee at standard tier
-      expect(pricing.convenienceFeeSurgeTier).toBe("STANDARD");
-      expect(pricing.dynamicConvenienceFeePaiseTotal).toBe(49_900); // ₹499
-
-      // 5. Customer pays Fare (₹5,500) + Fee (₹499) = ₹5,999
-      expect(pricing.customerTotalPayablePaise).toBe(599_900);
-
-      // 6. Founder retains Wholesale Margin (₹1,000) + Convenience Fee (₹499) - Food Wallet (₹200) = ₹1,299
-      expect(pricing.founderNetRetainedProfitPaise).toBe(129_900); // ₹1,299 net cash profit
-      expect(pricing.closedLoopFoodWalletRewardPaiseTotal).toBe(20_000); // ₹200 food retention credit
-    });
-
-    it("activates surge multiplier during festive peak (Eid/Diwali) and scales fee to ₹1,299", () => {
-      const pricing = calculateOmniCompetitorShadowPrice({
-        tboWholesaleNetPaise: 600_000,
-        publishedCarrierMrpPaise: 750_000,
-        competitorRates: {
-          makeMyTripPaise: 740_000,
-        },
-        isFestiveCorridor: true,
-        passengerCount: 1,
-      });
-
-      expect(pricing.convenienceFeeSurgeTier).toBe("FESTIVAL_PEAK");
-      expect(pricing.dynamicConvenienceFeePaiseTotal).toBe(129_900); // ₹1,299
-      expect(pricing.isZeroLossGuaranteed).toBe(true);
-      expect(pricing.founderNetRetainedProfitPaise).toBeGreaterThan(200_000); // > ₹2,000 net profit
-    });
-
-    it("activates last-minute urgency multiplier when departure is in less than 48 hours", () => {
-      const pricing = calculateOmniCompetitorShadowPrice({
-        tboWholesaleNetPaise: 500_000,
-        publishedCarrierMrpPaise: 650_000,
-        departureHoursRemaining: 18,
-      });
-
-      expect(pricing.convenienceFeeSurgeTier).toBe("LAST_MINUTE_SURGE");
-      expect(pricing.dynamicConvenienceFeePaiseTotal).toBe(99_900); // ₹999
-    });
-
-    it("strictly floors at TBO wholesale net price if aggressive competitor rate would cause a loss", () => {
-      const pricing = calculateOmniCompetitorShadowPrice({
-        tboWholesaleNetPaise: 400_000, // ₹4,000
-        publishedCarrierMrpPaise: 420_000,
-        competitorRates: {
-          skyscannerPaise: 405_000, // ₹4,050 (undercutting by ₹150 would be ₹3,900 = loss!)
-        },
-      });
-
-      // Strictly floored at ₹4,000 (TBO net)
-      expect(pricing.orderKingPublishedFarePaiseTotal).toBe(400_000);
-      expect(pricing.isZeroLossGuaranteed).toBe(true);
-      expect(pricing.founderNetRetainedProfitPaise).toBeGreaterThanOrEqual(pricing.dynamicConvenienceFeePaiseTotal - 20_000);
-    });
-  });
 });

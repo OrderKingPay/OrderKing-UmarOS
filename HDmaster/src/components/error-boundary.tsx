@@ -119,7 +119,7 @@ export class AdminErrorBoundary extends Component<AdminErrorBoundaryProps, State
           className="min-h-screen w-full bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 flex flex-col items-center justify-center p-6 select-none"
         >
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-8 text-center shadow-2xl space-y-5">
-            {/* Ambient luxury shield icon */}
+            {/* Shield icon */}
             <div className="relative mx-auto flex size-16 items-center justify-center">
               <div className="absolute inset-0 rounded-2xl bg-orange-500/20 blur-md animate-pulse" />
               <div className="relative flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-md">

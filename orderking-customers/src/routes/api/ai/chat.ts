@@ -84,7 +84,7 @@ export const Route = createFileRoute("/api/ai/chat")({
         } catch (error) {
           return new Response(
             JSON.stringify({ error: error instanceof Error ? error.message : "Internal chat error" }),
-            { status: 500, headers: { "content-type": "application/json" } }
+            { status: error instanceof Error && error.message.includes("No external AI provider") ? 503 : 500, headers: { "content-type": "application/json" } }
           );
         }
       },

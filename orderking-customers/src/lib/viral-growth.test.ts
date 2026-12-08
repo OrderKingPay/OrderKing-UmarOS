@@ -142,7 +142,7 @@ describe("OrderKing Omni-Prestige, Subsidies & Hyper-Viral Engine", () => {
   it("generates 1-Click Auto-Booking Dossiers with complete statutory and banking details", () => {
     const dossier = generateAutoBookingDossier("opp_assam_mas", {
       name: "Hasan",
-      entityName: "OrderKing Technologies Private Limited",
+      entityName: "Orderkingpay",
       email: "founder@orderking.in",
       phone: "+91 98765 43210",
       bankAccount: {
@@ -153,6 +153,7 @@ describe("OrderKing Omni-Prestige, Subsidies & Hyper-Viral Engine", () => {
     });
     assert.equal(dossier.opportunityId, "opp_assam_mas");
     assert.equal(dossier.applicant.founderName, "Hasan");
+    assert.equal(dossier.applicant.entityName, "Orderkingpay");
     assert.equal(dossier.submissionStatus, "READY_FOR_ONE_CLICK_DISPATCH");
     assert.ok(dossier.directPayoutChannel.includes("RTGS"));
     assert.ok(dossier.formPayload.statutoryDeclarations.length >= 3);

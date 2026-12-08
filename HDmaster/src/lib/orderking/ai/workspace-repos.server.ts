@@ -38,10 +38,6 @@ export function resolveRepoPath(repoName: AllowedRepo): string {
   
   // Option 1: cwd is inside HDmaster, parent directory contains the other repos
   const parentSideBySide = path.resolve(currentDir, "..", repoName);
-  // Option 2: cwd is OrderKing root
-  const childSubdir = path.resolve(currentDir, repoName);
-  // Option 3: Hardcoded known workspace fallback
-  const standardWorkspace = path.resolve(currentDir, "..", repoName);
 
   if (path.basename(currentDir).toLowerCase() === repoName.toLowerCase()) {
     return currentDir;

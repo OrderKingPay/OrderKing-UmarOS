@@ -177,7 +177,7 @@ export const MASTER_AI_TOOL_REGISTRY = {
   create_ai_evaluation_case: write("create_ai_evaluation_case", "Create a reproducible AI evaluation case and expected outcome.", "access_AI", "LOW_RISK_WRITE", false, ENGINEERING_ROLES),
 
   // Autonomous AI Employee Suite (Fintech, Ledger, Fraud, Settlements)
-  reconcile_wallet_ledger: read("reconcile_wallet_ledger", "Autonomously audit double-entry ledger invariant, escrow float, and UPI deposits without human accountants.", "view_finance", FINANCE_ROLES, "ORG", true),
+  reconcile_wallet_ledger: read("reconcile_wallet_ledger", "Audit double-entry ledger invariant, escrow float, and UPI deposits from database records.", "view_finance", FINANCE_ROLES, "ORG", true),
   analyze_fintech_risk: read("analyze_fintech_risk", "Autonomously evaluate user velocity, multi-accounting, and referral loop abuse to shield platform capital.", "view_risk", ["SUPER_ADMIN", "CEO", "COO", "FRAUD", "AUDITOR"]),
   run_weekly_settlements: write("run_weekly_settlements", "Autonomously generate Wednesday weekly settlements with statutory GST, TCS, and TDS deductions.", "view_finance", "HIGH_RISK", true, FINANCE_ROLES, true),
   optimize_affiliate_alliances: write("optimize_affiliate_alliances", "Evaluate active platform promotions and partner offers from PostgreSQL.", "manage_promotions", "LOW_RISK_WRITE", false, ["SUPER_ADMIN", "CEO", "COO", "MARKETING"]),
@@ -189,7 +189,7 @@ export const MASTER_AI_TOOL_REGISTRY = {
   maximize_profit_margins: write("maximize_profit_margins", "Analyze and tune take-rates, packaging fees, and dynamic delivery margins to maximize operational EBITDA.", "manage_promotions", "LOW_RISK_WRITE", false, ["SUPER_ADMIN", "CEO", "COO", "FINANCE"], true),
   harvest_financial_bonuses: write("harvest_financial_bonuses", "Discover and claim payment gateway rebates, GST input tax credits, and promotional co-funding splits.", "view_finance", "LOW_RISK_WRITE", false, FINANCE_ROLES, true),
   generate_corporate_alliance: write("generate_corporate_alliance", "Create structured B2B corporate catering accounts and co-funded payment partnerships.", "manage_promotions", "LOW_RISK_WRITE", false, ["SUPER_ADMIN", "CEO", "COO", "MARKETING"]),
-  customer_mind_reader_recommend: read("customer_mind_reader_recommend", "Contextually recommend menu items using time of day, category demand, and previous order history.", "view_customers", ALL_READ_ROLES),
+  customer_mind_reader_recommend: read("customer_mind_reader_recommend", "Recommend menu items using time of day, category demand, and order history.", "view_customers", ALL_READ_ROLES),
   audit_loan_and_card_affiliate_commissions: read("audit_loan_and_card_affiliate_commissions", "Audit commercial loan and financial lead conversions, tracking IDs, and partner commission payouts.", "view_finance", FINANCE_ROLES, "ORG", true),
   audit_bajaj_finance_affiliate_and_emi_leads: read("audit_bajaj_finance_affiliate_and_emi_leads", "Audit equipment financing and consumer credit lead conversions with zero commission leakage.", "view_finance", FINANCE_ROLES, "ORG", true),
   orchestrate_universal_pos_printer_sync: read("orchestrate_universal_pos_printer_sync", "Audit and orchestrate universal POS/KOT connectors and thermal receipt printer hardware health across all restaurants.", "view_restaurants", OPS_ROLES, "ORG", false),

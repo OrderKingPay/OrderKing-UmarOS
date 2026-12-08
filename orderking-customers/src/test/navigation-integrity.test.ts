@@ -348,41 +348,41 @@ describe("Customer Platform End-to-End Navigation & Integrity Suite", () => {
       ]);
     });
   });
-  describe("8. Hyperlocal Food Delivery and Active Flagship Hub Switching Invariants", { timeout: 60_000 }, () => {
-    it("exports all 4 active flagship hubs matching gold-standard specifications", async () => {
-      const { ACTIVE_FLAGSHIP_HUBS } = await import("@/components/market/home-feed");
-      expect(ACTIVE_FLAGSHIP_HUBS).toHaveLength(4);
+  describe("8. Hyperlocal Food Delivery and Active Service Hub Switching Invariants", { timeout: 60_000 }, () => {
+    it("exports all 4 active service hubs", async () => {
+      const { ACTIVE_SERVICE_HUBS } = await import("@/components/market/home-feed");
+      expect(ACTIVE_SERVICE_HUBS).toHaveLength(4);
 
-      const hubNames = ACTIVE_FLAGSHIP_HUBS.map((h: any) => h.name);
+      const hubNames = ACTIVE_SERVICE_HUBS.map((h: any) => h.name);
       expect(hubNames).toContain("Connaught Place Central");
       expect(hubNames).toContain("Sribhumi Core");
       expect(hubNames).toContain("Mumbai Metropolitan");
       expect(hubNames).toContain("Bengaluru Tech Hub");
 
-      const flagshipLabels = ACTIVE_FLAGSHIP_HUBS.map((h: any) => h.flagshipLabel);
-      expect(flagshipLabels).toContain("Delhi NCR Zone");
-      expect(flagshipLabels).toContain("Karimganj / Assam Zone");
-      expect(flagshipLabels).toContain("Bandra / BKC Zone");
-      expect(flagshipLabels).toContain("Indiranagar Zone");
+      const zoneLabels = ACTIVE_SERVICE_HUBS.map((h: any) => h.zoneLabel);
+      expect(zoneLabels).toContain("Delhi NCR Zone");
+      expect(zoneLabels).toContain("Karimganj / Assam Zone");
+      expect(zoneLabels).toContain("Bandra / BKC Zone");
+      expect(zoneLabels).toContain("Indiranagar Zone");
     });
 
-    it("ensures each flagship hub coordinates pass geofence guard with deliveryActive = true", async () => {
-      const { ACTIVE_FLAGSHIP_HUBS } = await import("@/components/market/home-feed");
+    it("ensures each service hub coordinates pass geofence guard with deliveryActive = true", async () => {
+      const { ACTIVE_SERVICE_HUBS } = await import("@/components/market/home-feed");
       const { isDeliveryActiveInLocation } = await import("@/lib/geo/geofence-guard");
 
-      for (const hub of ACTIVE_FLAGSHIP_HUBS) {
+      for (const hub of ACTIVE_SERVICE_HUBS) {
         const active = isDeliveryActiveInLocation(hub.lat, hub.lng, hub.cityId);
         expect(active).toBe(true);
       }
     });
 
-    it("updates useLocationStore instantly upon switching to any flagship hub", async () => {
-      const { ACTIVE_FLAGSHIP_HUBS } = await import("@/components/market/home-feed");
+    it("updates useLocationStore instantly upon switching to any service hub", async () => {
+      const { ACTIVE_SERVICE_HUBS } = await import("@/components/market/home-feed");
       const { useLocationStore } = await import("@/lib/stores/location");
 
-      const cp = ACTIVE_FLAGSHIP_HUBS.find((h: any) => h.id === "delhi-cp");
+      const cp = ACTIVE_SERVICE_HUBS.find((h: any) => h.id === "delhi-cp");
       expect(cp).toBeDefined();
-      if (!cp) throw new Error("Flagship hub delhi-cp not found");
+      if (!cp) throw new Error("Service hub delhi-cp not found");
 
       useLocationStore.getState().setLocation({
         cityId: cp.cityId,
@@ -402,7 +402,7 @@ describe("Customer Platform End-to-End Navigation & Integrity Suite", () => {
       expect(state.lng).toBe(77.2167);
 
       // Switch to Sribhumi Core
-      const sribhumi = ACTIVE_FLAGSHIP_HUBS.find((h: any) => h.id === "sribhumi-core");
+      const sribhumi = ACTIVE_SERVICE_HUBS.find((h: any) => h.id === "sribhumi-core");
       expect(sribhumi).toBeDefined();
       if (!sribhumi) throw new Error("Flagship hub sribhumi-core not found");
 

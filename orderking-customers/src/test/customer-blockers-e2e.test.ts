@@ -303,6 +303,29 @@ describe("OrderKing Customer Platform Critical Blockers", () => {
       expect(payload.restaurant?.outletId).toBe(target.ghy_outlet_id);
       expect(payload.restaurant?.outletId).not.toBe(target.cp_outlet_id);
 
+      // Canonical alias slug resolution: /api/restaurant?slug=kake-da-hotel resolves kake-da-hotel-cp cleanly
+      if (target.slug.endsWith("-cp")) {
+        const bareSlug = target.slug.slice(0, -3);
+        const aliasRes = await apiHandler({
+          request: new Request(
+            `https://orderkingpay.com/api/restaurant?slug=${encodeURIComponent(bareSlug)}&lat=26.155&lng=91.77&zoneId=geo-26155-91770`,
+          ),
+        });
+        expect(aliasRes.status).toBe(200);
+        const aliasPayload = await aliasRes.json();
+        expect(aliasPayload.restaurant?.card?.id).toBe(target.id);
+        expect(aliasPayload.restaurant?.outletId).toBe(target.ghy_outlet_id);
+      }
+
+      const missingRes = await apiHandler({
+        request: new Request(
+          "https://orderkingpay.com/api/restaurant?slug=nonexistent-kitchen-xyz-999&lat=26.155&lng=91.77",
+        ),
+      });
+      expect(missingRes.status).toBe(200);
+      const missingPayload = await missingRes.json();
+      expect(missingPayload.restaurant).toBeNull();
+
       const built = await buildQuote(
         {
           restaurantId: target.id,

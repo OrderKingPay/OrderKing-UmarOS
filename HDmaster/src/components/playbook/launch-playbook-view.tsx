@@ -183,17 +183,17 @@ export function LaunchPlaybookView() {
         <div className="absolute bottom-0 left-1/3 -mb-20 w-96 h-96 rounded-full bg-orange-500/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-semibold tracking-wide uppercase">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Ground-Truth Hyperlocal Launch Engine</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
-              5-Day Hyperlocal Launch Playbook
-            </h1>
-            <p className="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Precision operational framework: Onboard 20 restaurants, recruit 15 delivery partners, and acquire 500 local customer leads inside a dense 3km urban cluster.
-            </p>
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-semibold tracking-wide uppercase">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Launch Operations</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+            5-Day Launch Playbook
+          </h1>
+          <p className="text-slate-300 text-sm max-w-2xl">
+            Targets: 20 kitchens, 15 riders, 500 local customers within a 3 km radius.
+          </p>
             <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-mono text-emerald-300">
               <span className="flex items-center gap-1.5 bg-slate-900/80 px-3 py-1 rounded-lg border border-emerald-800/40">
                 <MapPin className="w-3.5 h-3.5 text-orange-400" />
@@ -387,7 +387,7 @@ export function LaunchPlaybookView() {
                 />
                 <div className="flex justify-between text-[10px] text-slate-400 font-mono">
                   <span>₹100 (Snack)</span>
-                  <span>₹300 (Astra Baseline)</span>
+                  <span>₹300 (Launch Baseline)</span>
                   <span>₹1500 (Family Feast)</span>
                 </div>
               </div>
@@ -902,7 +902,7 @@ export function LaunchPlaybookView() {
               </div>
               <div className="text-3xl font-black text-slate-900">₹500 / day</div>
               <p className="text-xs text-slate-600">
-                Minimum gross guaranteed payout for an 8-hour shift or 4 completed deliveries with &gt;=90% acceptance.
+                Minimum gross floor payout for an 8-hour shift or 4 completed deliveries with &gt;=90% acceptance.
               </p>
             </div>
 

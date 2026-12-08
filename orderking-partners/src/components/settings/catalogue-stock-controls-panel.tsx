@@ -111,10 +111,10 @@ export function CatalogueStockControlsPanel({
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-gray-900 flex items-center gap-2">
-              Menu Inventory &amp; Stock Availability
+              Inventory &amp; Stock
             </h2>
             <p className="text-xs text-gray-500">
-              Manage automatic stock resets and low-inventory warning thresholds for kitchen staff.
+              Auto-reset &amp; low-stock alerts
             </p>
           </div>
         </div>
@@ -155,7 +155,7 @@ export function CatalogueStockControlsPanel({
             </div>
 
             <p className="text-xs text-gray-600 leading-relaxed">
-              When kitchen staff marks a dish as &quot;Out of Stock&quot; during dinner service, automatically re-enable it at <strong>06:00 AM IST</strong> the following morning so breakfast items are available.
+              Re-enables out-of-stock dishes daily at <strong>06:00 AM IST</strong>.
             </p>
 
             {/* Next Scheduled Reset Badge */}
@@ -171,7 +171,7 @@ export function CatalogueStockControlsPanel({
           </div>
 
           <div className="text-[11px] text-gray-500 border-t border-gray-200 pt-2.5">
-            {autoReset6Am ? "Stock status will reset automatically every morning at 06:00 AM." : "Manual stock update required via Menu."}
+            {autoReset6Am ? "Resets daily at 06:00 AM." : "Manual reset via Menu."}
           </div>
         </div>
 
@@ -191,7 +191,7 @@ export function CatalogueStockControlsPanel({
             </div>
 
             <p className="text-xs text-gray-600 leading-relaxed">
-              Displays a low-stock alert on kitchen order tickets and dish listings when remaining portions drop below this threshold.
+              Flags low stock on tickets below this count.
             </p>
 
             {/* Threshold Preset Selector Pills (3, 5, 10 units) */}

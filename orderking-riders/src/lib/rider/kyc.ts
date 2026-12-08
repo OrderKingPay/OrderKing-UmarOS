@@ -95,8 +95,8 @@ export function validateAadhaar(rawInput: string | null | undefined): AadhaarVal
   // DigiLocker XML or XML payload tag
   if (clean.includes("DigiLocker") || clean.endsWith(".xml")) {
     const last4Match = clean.match(/(\d{4})/);
-    const last4 = last4Match ? last4Match[1] : "4821";
-    return { valid: true, mode: "DIGILOCKER_XML", last4 };
+    if (!last4Match) { return { valid: false, mode: "DIGILOCKER_XML", last4: "", reason: "DigiLocker XML must contain Aadhaar last 4 digits" }; }
+    return { valid: true, mode: "DIGILOCKER_XML", last4: last4Match[1] };
   }
 
   // Pure digits: 12-digit full UIDAI with Verhoeff

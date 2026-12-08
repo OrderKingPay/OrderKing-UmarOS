@@ -414,37 +414,68 @@ export const acceptOrder = createServerFn({ method: "POST" })
         action: "restaurant.preparing",
         reason: prepMins ? `Order Accepted with ${prepMins}m Prep SLA` : "Order Accepted",
       });
-      // Direct algorithmic nearest-rider dispatch ping (Council Specialist f5a2c465)
-      // Dispatches sub-second offer ping to online fleet terminal while food prepares
-      await sql`
-        INSERT INTO dispatch_assignments (
-          id, org_id, order_id, rider_id, score, distance_m, eta_seconds, status, offered_at, cascade_index, bounty_paise, distance_km
-        )
-        SELECT
-          'offer_' || substr(md5(${data.orderId} || r.id || clock_timestamp()::text), 1, 20),
-          coalesce((SELECT org_id FROM orders WHERE id = ${data.orderId} LIMIT 1), 'org_1'),
-          ${data.orderId},
-          r.id,
-          0,
-          1000,
-          300,
-          'OFFERED',
-          now(),
-          0,
-          0,
-          1.0
-        FROM riders r
-        WHERE r.status in ('ACTIVE', 'ONLINE')
-          AND r.online = 1
-          AND r.active_order_id is null
-          AND NOT EXISTS (
-            SELECT 1 FROM dispatch_assignments da
-            WHERE da.order_id = ${data.orderId} AND da.rider_id = r.id AND da.status in ('OFFERED', 'ACCEPTED')
+      // Initial dispatch offer broadcast to available online rider using real Haversine distance when coordinates exist
+      try {
+        await sql`
+          INSERT INTO dispatch_assignments (
+            id, org_id, order_id, rider_id, score, distance_m, eta_seconds, status, offered_at, cascade_index, bounty_paise, distance_km
           )
-        ORDER BY r.created_at ASC
-        LIMIT 1
-        ON CONFLICT DO NOTHING;
-      `.catch(() => undefined);
+          SELECT
+            'offer_' || substr(md5(${data.orderId} || r.id || clock_timestamp()::text), 1, 20),
+            coalesce((SELECT org_id FROM orders WHERE id = ${data.orderId} LIMIT 1), 'org_1'),
+            ${data.orderId},
+            r.id,
+            0,
+            CASE
+              WHEN r.lat IS NOT NULL AND r.lng IS NOT NULL AND rest.lat IS NOT NULL AND rest.lng IS NOT NULL
+              THEN round((6371000 * 2 * asin(sqrt(
+                power(sin(radians(r.lat - rest.lat) / 2), 2) +
+                cos(radians(rest.lat)) * cos(radians(r.lat)) * power(sin(radians(r.lng - rest.lng) / 2), 2)
+              )))::numeric)::int
+              ELSE NULL
+            END,
+            CASE
+              WHEN r.lat IS NOT NULL AND r.lng IS NOT NULL AND rest.lat IS NOT NULL AND rest.lng IS NOT NULL
+              THEN greatest(60, round((6371000 * 2 * asin(sqrt(
+                power(sin(radians(r.lat - rest.lat) / 2), 2) +
+                cos(radians(rest.lat)) * cos(radians(r.lat)) * power(sin(radians(r.lng - rest.lng) / 2), 2)
+              )) / 6.0)::numeric)::int)
+              ELSE NULL
+            END,
+            'OFFERED',
+            now(),
+            0,
+            0,
+            CASE
+              WHEN r.lat IS NOT NULL AND r.lng IS NOT NULL AND rest.lat IS NOT NULL AND rest.lng IS NOT NULL
+              THEN round((6371 * 2 * asin(sqrt(
+                power(sin(radians(r.lat - rest.lat) / 2), 2) +
+                cos(radians(rest.lat)) * cos(radians(r.lat)) * power(sin(radians(r.lng - rest.lng) / 2), 2)
+              )))::numeric, 2)::float8
+              ELSE NULL
+            END
+          FROM riders r
+          CROSS JOIN (SELECT lat, lng FROM restaurants WHERE id = ${ctx.restaurantId} LIMIT 1) rest
+          WHERE r.status in ('ACTIVE', 'ONLINE')
+            AND r.online = 1
+            AND r.active_order_id is null
+            AND NOT EXISTS (
+              SELECT 1 FROM dispatch_assignments da
+              WHERE da.order_id = ${data.orderId} AND da.rider_id = r.id AND da.status in ('OFFERED', 'ACCEPTED')
+            )
+          ORDER BY
+            CASE
+              WHEN r.lat IS NOT NULL AND r.lng IS NOT NULL AND rest.lat IS NOT NULL AND rest.lng IS NOT NULL
+              THEN (r.lat - rest.lat) * (r.lat - rest.lat) + (r.lng - rest.lng) * (r.lng - rest.lng)
+              ELSE 999999999
+            END ASC,
+            r.created_at ASC
+          LIMIT 1
+          ON CONFLICT DO NOTHING;
+        `;
+      } catch (dispatchErr) {
+        console.warn("[acceptOrder] Dispatch assignment insert skipped:", dispatchErr);
+      }
 
       return { ok: true, status: 'PREPARING', state: 'PREPARING' };
     });
@@ -747,6 +778,7 @@ export const requestRiderDispatch = createServerFn({ method: "POST" })
       if (!rows[0]) throw new Error("Order not found or unauthorized");
 
       let dispatchResult: any = null;
+      let dispatchError: string | null = null;
       try {
         const res = await fetch(`${coreUrl()}/v1/admin/orders/${encodeURIComponent(String(data.orderId ?? ""))}/dispatch-rider`, {
           method: "POST",
@@ -758,16 +790,30 @@ export const requestRiderDispatch = createServerFn({ method: "POST" })
         });
         if (res.ok) {
           dispatchResult = await res.json();
+        } else {
+          const errBody = await res.text().catch(() => "");
+          dispatchError = `Core dispatch returned HTTP ${res.status}${errBody ? `: ${errBody}` : ""}`;
         }
       } catch (err) {
+        dispatchError = err instanceof Error ? err.message : "Core dispatch request failed";
         console.warn("[requestRiderDispatch] Core dispatch call:", err);
+      }
+
+      if (dispatchError) {
+        return {
+          ok: false as const,
+          orderId: data.orderId,
+          orderNumber: rows[0].order_number,
+          error: dispatchError,
+          dispatchResult: null,
+        };
       }
 
       await notifyInApp(sql, {
         restaurantId: ctx.restaurantId,
         type: "order_status",
-        title: `Rider Dispatch Pinged for Order #${rows[0].order_number}`,
-        body: "Nearby active delivery couriers alerted for immediate pickup.",
+        title: `Rider Dispatch Requested for Order #${rows[0].order_number}`,
+        body: "Dispatch request acknowledged by core fleet service.",
       });
 
       await recordOrderEvent(sql, {
@@ -783,7 +829,7 @@ export const requestRiderDispatch = createServerFn({ method: "POST" })
       });
 
       return {
-        ok: true,
+        ok: true as const,
         orderId: data.orderId,
         orderNumber: rows[0].order_number,
         dispatchResult,

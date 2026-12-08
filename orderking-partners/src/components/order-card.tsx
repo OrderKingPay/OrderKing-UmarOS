@@ -503,8 +503,8 @@ export function OrderCard({
             </div>
           </div>
           <div class="footer" style="border-top:2px dashed #000;padding-top:8px;margin-top:8px;text-align:center">
-            <div style="font-weight:bold;font-size:12px;margin-bottom:4px">SCAN TO REORDER DIRECTLY FROM KITCHEN</div>
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`https://orderkingpay.com/checkout?reorder=${order.orderNumber}&src=receipt_qr`)}" style="width:34mm;height:34mm;margin:4px auto;display:block" alt="Reorder QR" />
+            <div style="font-weight:bold;font-size:12px;margin-bottom:4px">REORDER DIRECTLY FROM KITCHEN</div>
+            <div style="font-size:9px;word-break:break-all;margin:4px 0">orderkingpay.com/checkout?reorder=${encodeURIComponent(order.orderNumber)}</div>
             <div style="font-size:10px;font-weight:bold">Kitchen Pricing • Itemized Billing</div>
             <div style="font-size:9px;color:#444;margin-top:2px">OrderKing • FSSAI &amp; CGST Sec 9(5) Compliant</div>
           </div>
@@ -749,7 +749,7 @@ export function OrderCard({
                   type="button"
                   onClick={() => void handleAddPrepDelay(5)}
                   className="border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold"
-                  title="Push back rider arrival window and update delivery ETA (+5 mins)"
+                  title="Extend prep ETA by 5 mins"
                 >
                   <Clock className="mr-1 size-3.5 text-gray-500" />
                   +5m Delay
@@ -761,7 +761,7 @@ export function OrderCard({
                   type="button"
                   onClick={() => void handleAddPrepDelay(10)}
                   className="border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold"
-                  title="Push back rider arrival window and update delivery ETA (+10 mins)"
+                  title="Extend prep ETA by 10 mins"
                 >
                   <Clock className="mr-1 size-3.5 text-gray-500" />
                   +10m Delay
@@ -788,7 +788,7 @@ export function OrderCard({
               type="button"
               onClick={() => void handleRequestRider()}
               className="border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-bold"
-              title="Trigger immediate algorithmic auto-dispatch ping to closest online delivery partner"
+              title="Ping nearby courier for pickup"
             >
               <Zap className="size-3.5 mr-1" /> {requestingRider ? "Broadcasting..." : "Ping Nearby Couriers"}
             </Button>
@@ -810,7 +810,7 @@ export function OrderCard({
                   <Receipt className="size-4 text-primary" /> 80mm Thermal KOT &amp; Itemized GST §9(5) Bill
                 </h3>
                 <p className="text-[11px] text-muted">
-                  ESC/POS 80mm Standard · Integer-Paise Verified Breakdown
+                  80mm Thermal Receipt · Sec 9(5) GST
                 </p>
               </div>
               <button

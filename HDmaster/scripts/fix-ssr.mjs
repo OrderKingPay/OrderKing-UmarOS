@@ -38,17 +38,27 @@ function readEnv() {
       }
     }
   }
-  // Guarantee authentic production telecom fallback bindings
-  const productionDefaults = {
-    FAST2SMS_API_KEY: '8N1WpYHWBVeiCvSqiH0AoYYF8xXp227bvOF3RDFeBBg4QVf4Gx8cACyYk7aiUNowVGPVaj9GePXTJcfU',
+  // Fill any missing keys from process.env (never hardcode API secrets)
+  const runtimeKeys = [
+    'FAST2SMS_API_KEY',
+    'FAST2SMS_ROUTE',
+    'SMS_GATEWAY_API_KEY',
+    'TWOFACTOR_API_KEY',
+    'OTP_2FACTOR_API_KEY',
+    'TWOFACTOR_OTP_TEMPLATE',
+    'VITE_AUTH_ENABLED',
+  ];
+  for (const k of runtimeKeys) {
+    if (!(k in envMap) && process.env[k]) {
+      envMap[k] = process.env[k];
+    }
+  }
+  const nonSecretDefaults = {
     FAST2SMS_ROUTE: 'q',
-    SMS_GATEWAY_API_KEY: '8N1WpYHWBVeiCvSqiH0AoYYF8xXp227bvOF3RDFeBBg4QVf4Gx8cACyYk7aiUNowVGPVaj9GePXTJcfU',
-    TWOFACTOR_API_KEY: 'bae2bf50-d3d4-11f1-ac3e-0200cd936042',
-    OTP_2FACTOR_API_KEY: 'bae2bf50-d3d4-11f1-ac3e-0200cd936042',
     TWOFACTOR_OTP_TEMPLATE: 'OTP1',
     VITE_AUTH_ENABLED: 'true',
   };
-  for (const [k, v] of Object.entries(productionDefaults)) {
+  for (const [k, v] of Object.entries(nonSecretDefaults)) {
     if (!(k in envMap)) {
       envMap[k] = v;
     }
@@ -111,10 +121,19 @@ for (const targetDir of targets) {
       const targetPattern = 'return nitroApp.fetch(cfReq);';
       const replacementPattern = `try {
 			if (env) {
-				Object.assign(processModule.env, env);
+				for (const [k, v] of Object.entries(env)) {
+					if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+						processModule.env[k] = String(v);
+					}
+				}
 			}
 			const nitroRes = await nitroApp.fetch(cfReq);
-			if (nitroRes.status >= 500 && cfReq.method === 'GET' && !cfReq.url.includes('/api/')) {
+			const reqUrl = new URL(cfReq.url);
+			const isApiOrRpc =
+				reqUrl.pathname.includes('/api/') ||
+				reqUrl.pathname.includes('/_server') ||
+				reqUrl.pathname.includes('/v1/');
+			if (nitroRes.status >= 500 && cfReq.method === 'GET' && !isApiOrRpc) {
 				if (env.ASSETS) {
 					try {
 						const staticRes = await env.ASSETS.fetch(new Request(new URL("/", cfReq.url)));
@@ -126,13 +145,27 @@ for (const targetDir of targets) {
 		} catch (workerErr) {
 			console.error("[OrderKing Umar OS Edge Worker] Trapped unhandled SSR exception:", workerErr);
 			const url = new URL(cfReq.url);
+			if (
+				cfReq.method !== 'GET' ||
+				url.pathname.includes('/_server') ||
+				url.pathname.includes('/api/') ||
+				url.pathname.includes('/v1/')
+			) {
+				return new Response(
+					JSON.stringify({ success: false, error: workerErr?.message || "Server Error" }),
+					{
+						status: 500,
+						headers: { "Content-Type": "application/json; charset=utf-8" }
+					}
+				);
+			}
 			if (env.ASSETS) {
 				try {
 					const staticFallback = await env.ASSETS.fetch(new Request(new URL("/", url)));
 					if (staticFallback && staticFallback.status < 400) return staticFallback;
 				} catch {}
 			}
-			return new Response("<!DOCTYPE html><html><head><meta http-equiv='refresh' content='2'><title>Umar OS</title></head><body style='font-family:sans-serif;text-align:center;padding:40px;background:#0d3b2e;color:#fff;'><h2>👑 Umar OS Edge Recovery</h2><p>Auto-refreshing live session...</p></body></html>", {
+			return new Response("<!DOCTYPE html><html><head><meta http-equiv='refresh' content='2'><title>Umar OS</title></head><body style='font-family:sans-serif;text-align:center;padding:40px;background:#0d3b2e;color:#fff;'><h2>Umar OS</h2><p>Restoring session...</p></body></html>", {
 				status: 200,
 				headers: { "Content-Type": "text/html; charset=utf-8" }
 			});

@@ -114,7 +114,7 @@ describe("Reporting & AI Document Workspace Engine", () => {
       },
     });
     const netDisbursement = settlement.sections[1]?.metrics?.find((m) => m.key === "net_bank_disbursement");
-    // 10200 gross - 1000 comm - 180 GST on comm - 100 TCS - 100 TDS = 8820.00
-    assert.equal(netDisbursement?.value, "₹8,820.00");
+    // 10200 gross - 1000 comm - 180 GST on comm - 100 TCS - 10 TDS (0.1% Sec 194-O) = 8910.00
+    assert.equal(netDisbursement?.value, "₹8,910.00");
   });
 });

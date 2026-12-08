@@ -196,11 +196,11 @@ describe("Phase 4: End-to-End Fintech Payment & Settlement Engine Lifecycle", ()
   });
 
   // =========================================================================
-  // TEST 3: Place Direct UPI Order to Verified VPA 9395065587@ybl
+  // TEST 3: Place Direct UPI Order to Official VPA orderking@ybl
   // =========================================================================
   describe("Test 3: Direct 1-Tap UPI Peer-to-Merchant Payment Processing Rail", () => {
-    it("asserts 0 paise platform markup and valid NPCI UPI intent payload to 9395065587@ybl", () => {
-      const verifiedFounderVpa = "9395065587@ybl";
+    it("asserts 0 paise platform markup and valid NPCI UPI intent payload to orderking@ybl", () => {
+      const verifiedFounderVpa = "orderking@ybl";
       const orderTotalPaise = 48500; // ₹485.00
       const orderRef = "ORDK-TEST-9901";
 
@@ -256,7 +256,7 @@ describe("Phase 4: End-to-End Fintech Payment & Settlement Engine Lifecycle", ()
       };
 
       expect(dbPaymentPayload.surchargePaise).toBe(0);
-      expect(dbPaymentPayload.payeeVpa).toBe("9395065587@ybl");
+      expect(dbPaymentPayload.payeeVpa).toBe("orderking@ybl");
     });
   });
 

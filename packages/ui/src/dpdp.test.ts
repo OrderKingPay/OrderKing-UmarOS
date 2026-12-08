@@ -97,8 +97,9 @@ describe("DPDP Act 2023 Data Governance Engine (packages/ui/src/dpdp.ts)", () =>
       assert.strictEqual(summary.dataPrincipalId, "usr_merchant_456");
       assert.strictEqual(summary.dataPrincipalType, "MERCHANT");
       assert.ok(summary.processedCategories.length > 0);
-      assert.ok(summary.dataFiduciariesSharedWith.includes("OrderKing Technologies Private Limited (Data Fiduciary)"));
+      assert.ok(summary.dataFiduciariesSharedWith.includes("Orderkingpay (GSTIN: 18AFXPH9838M1Z9, Data Fiduciary)"));
       assert.strictEqual(summary.dpoGrievanceDesk.email, DPDP_OFFICIAL_DPO.email);
+      assert.ok(summary.dpoGrievanceDesk.postalAddress.includes("Assam - 788710"));
       assert.strictEqual(summary.dpoGrievanceDesk.escalationSlaDays, 15);
       assert.ok(summary.rightsAvailable.some(r => r.includes("Section 11: Right to Access Summary")));
       assert.ok(summary.rightsAvailable.some(r => r.includes("Section 12: Right to Correction")));

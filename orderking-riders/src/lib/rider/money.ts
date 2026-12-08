@@ -1,5 +1,5 @@
 /**
- * OrderKing Money & Tier-1 Algorithmic Payout Matrix
+ * OrderKing Money & Algorithmic Payout Matrix
  *
  * Implements Indian courier payout calculations in integer paise:
  * 1. Base Pay (Pickup fee + Drop fee) by city tier (Tier 1/2/3).
@@ -14,7 +14,7 @@
  *    - EXACTLY ₹1/minute after first 6 minutes grace period upon marking 'ARRIVED_AT_RESTAURANT'.
  *    - Capped at MAX_BILLABLE_WAIT_MINUTES = 30 (cap at ₹30.00 / 3,000 paise) to eliminate runaway liability.
  * 5. Rain Surge & Peak Hour Pay: dynamic multiplier & ₹10 - ₹45 surge bonus.
- * 6. Customer Tips: 100% direct pass-through with zero platform deductions.
+ * 6. Customer Tips: direct pass-through with zero platform deductions.
  * 7. Standardized Weekly Payout Cycle:
  *    - Monday 00:00:00 to Sunday 23:59:59 with automated Wednesday afternoon settlement.
  *
@@ -77,11 +77,11 @@ export const STATUTORY_BASE_DISTANCE_KM = 2;
 /** Standard distance rate beyond base distance: ₹12/km (1,200 paise/km) */
 export const STATUTORY_DISTANCE_RATE_PER_KM_PAISE = 1200;
 
-/** Distance rate allowable boundary: ₹7/km to ₹14/km (Statutory Tier-1 boundary: ₹7-₹12/km) */
+/** Distance rate allowable boundary: ₹7/km to ₹14/km (Statutory boundary: ₹7-₹12/km) */
 export const MIN_DISTANCE_RATE_PER_KM_PAISE = 700; // ₹7/km
 export const MAX_DISTANCE_RATE_PER_KM_PAISE = 1400; // ₹14/km
 
-/** Tier-1 Base Pay boundaries: ₹20 to ₹35 depending on zone/tier */
+/** Metro base pay boundaries: ₹20 to ₹35 depending on zone/tier */
 export const MIN_TIER1_BASE_PAY_PAISE = 2000; // ₹20.00
 export const MAX_TIER1_BASE_PAY_PAISE = 3500; // ₹35.00
 
@@ -358,7 +358,7 @@ export function calculateProgressiveDistancePay(
 }
 
 /**
- * Statutory Tier-1 Progressive Distance Slabs covering 0-3km base distance:
+ * Statutory Progressive Distance Slabs covering 0-3km base distance:
  * - Base 0 to 3.0 km: Covered in base pay (₹0 extra).
  * - Slab 2 (3.0 to 6.0 km): ₹8.50/km (850 paise/km) [Statutory range: ₹7–₹12/km].
  * - Slab 3 (6.0 to 8.0 km): ₹10.50/km (1,050 paise/km) [Statutory range: ₹7–₹12/km].
@@ -489,7 +489,7 @@ export function calculateDistancePay(
  * to strictly eliminate runaway financial liability from errant restaurant operations.
  */
 export const RESTAURANT_WAIT_GRACE_PERIOD_MINUTES = 6;
-/** Tier-1 statutory wait grace threshold: >5 minutes at restaurant pays ₹1.00/min compensation */
+/** Statutory wait grace threshold: >5 minutes at restaurant pays ₹1.00/min compensation */
 export const TIER1_WAIT_GRACE_MINUTES = 5;
 export const RESTAURANT_WAIT_PAY_RATE_PER_MIN_PAISE = 100; // ₹1.00 / min
 export const MAX_BILLABLE_WAIT_MINUTES = 30; // ₹30.00 (3,000 paise) safety cap
@@ -606,7 +606,7 @@ export function calculateWaitTimeMinutes(
 }
 
 /**
- * Exact Tier-1 Kitchen Wait Pay:
+ * Kitchen Wait Pay:
  * - Counter wait begins upon courier marking 'ARRIVED_AT_RESTAURANT'.
  * - Starts automatically after 5 minutes grace period.
  * - Paid at ₹1.00/minute (100 paise/minute).
@@ -732,11 +732,11 @@ export function calculateSurgePay(input: SurgePayCalculationInput): {
 }
 
 // ---------------------------------------------------------------------------
-// 5. CUSTOMER TIPS: 100% DIRECT PASS-THROUGH (ZERO PLATFORM DEDUCTION)
+// 5. CUSTOMER TIPS: DIRECT PASS-THROUGH (ZERO PLATFORM DEDUCTION)
 // ---------------------------------------------------------------------------
 
 /**
- * Customer tips are strictly 100% pass-through with zero platform deductions.
+ * Customer tips are direct pass-through with zero platform deductions.
  * OrderKing never charges commission, convenience, or payment fees on tips.
  */
 export function calculateCustomerTipPassThrough(tipPaise: number): {
@@ -1440,7 +1440,8 @@ export function generateUpiQrUrl(
   size = 200,
 ): string {
   const intent = generateUpiDepositIntent(amountRupees, vpa, note);
-  return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(String(intent ?? ""))}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120"><rect width="120" height="120" fill="#ffffff"/><text x="60" y="54" font-size="10" text-anchor="middle" fill="#111827" font-family="monospace">NPCI UPI INTENT</text><text x="60" y="72" font-size="9" text-anchor="middle" fill="#374151" font-family="monospace">${encodeURIComponent(vpa)}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}#${encodeURIComponent(String(intent ?? ""))}`;
 }
 
 // ---------------------------------------------------------------------------

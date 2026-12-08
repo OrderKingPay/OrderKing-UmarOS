@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/rider/app-shell";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ArrowLeft, FileText, Scale, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/terms")({
@@ -7,100 +8,80 @@ export const Route = createFileRoute("/terms")({
 });
 
 export function DeliveryPartnerTermsPage() {
-  return (
-    <AppShell>
-      <div className="mx-auto max-w-2xl px-4 py-6 space-y-6 text-foreground font-sans">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/login"
-            className="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition"
-          >
-            <ArrowLeft className="size-4" />
-          </Link>
-          <div>
-            <h1 className="text-xl font-black text-foreground">Delivery Partner Agreement</h1>
-            <p className="text-xs text-muted-foreground">OrderKing Delivery Partner Terms of Service</p>
-          </div>
-        </div>
+  const { user } = useCurrentUserState();
 
-        <div className="rounded-2xl border border-border bg-card p-5 space-y-5 text-xs text-muted-foreground leading-relaxed">
-          <div className="border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <Scale className="size-4" />
-              <span>1. Nature of Engagement (Independent Contractor)</span>
-            </div>
-            <p className="mt-2">
-              This Agreement constitutes a Principal-to-Principal contract under the provisions of the Code on Social Security, 2020 governing gig and platform workers. The Delivery Partner ("Partner") operates as an independent contractor and not an employee, agent, or representative of OrderKing (Orderkingpay). The Partner retains complete autonomy over shift start/stop timings, geographic operational zones, and trip acceptance.
-            </p>
-          </div>
-
-          <div className="border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <ShieldCheck className="size-4" />
-              <span>2. Delivery Payout Architecture &amp; Tariffs</span>
-            </div>
-            <ul className="mt-2 list-disc pl-4 space-y-1">
-              <li>
-                <strong className="text-foreground">Base Fare Floor:</strong> ₹35 statutory minimum floor covering initial 2.0 km of each dispatched trip.
-              </li>
-              <li>
-                <strong className="text-foreground">Distance Compensation:</strong> ₹12.00/km for distance between 2.0 km and 5.0 km; ₹15.00/km for distances exceeding 5.0 km.
-              </li>
-              <li>
-                <strong className="text-foreground">Merchant Wait-Time Pay:</strong> ₹1.00 per minute auto-credited for wait time exceeding 6 minutes from arrival timestamp at restaurant.
-              </li>
-              <li>
-                <strong className="text-foreground">Customer Tip Pass-Through:</strong> Customer tips are credited directly to the Partner with zero platform commission or tax withholding.
-              </li>
-              <li>
-                <strong className="text-foreground">Settlement Cycles:</strong> T+1 automated daily settlement to verified Bank Account or UPI ID, with weekly Wednesday reconciliation.
-              </li>
-            </ul>
-          </div>
-
-          <div className="border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <FileText className="size-4" />
-              <span>3. Cash on Delivery (COD) &amp; Float Limits</span>
-            </div>
-            <p className="mt-2">
-              Partners collecting cash on delivery (COD) are held strictly accountable as custodians of platform funds. Cash collected must be deposited prior to cutoff via direct NPCI UPI float clearing (<code className="text-primary font-mono font-bold">orderking@ybl</code>). Exceeding your tier COD holding limit temporarily pauses COD order dispatching while prepaid orders remain active.
-            </p>
-          </div>
-
-          <div className="border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <ShieldCheck className="size-4" />
-              <span>4. Doorstep Delivery 4-Digit OTP Protocol</span>
-            </div>
-            <p className="mt-2">
-              To enforce fulfillment integrity, every delivery completion is gated by the customer's 4-digit doorstep delivery OTP or doorstep photo proof of delivery. Releasing goods without verification marks the trip disputed under audit protocol.
-            </p>
-          </div>
-
-          <div className="border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <ShieldCheck className="size-4" />
-              <span>5. Road Safety, CMVR &amp; FSSAI Standards</span>
-            </div>
-            <ul className="mt-2 list-disc pl-4 space-y-1">
-              <li>Partners operating motorized two-wheelers must maintain a valid Driving License, active Vehicle RC plate, and third-party insurance under the Central Motor Vehicles Rules (CMVR). Non-motorized bicycles and low-speed EVs are exempt under CMVR Rule 2(u).</li>
-              <li>Wearing an ISI-certified helmet and high-visibility reflective gear is mandatory during active shifts. The platform enforces helmet selfie verification before shift activation.</li>
-              <li>All food packages must be transported inside insulated, hygienic delivery bags in compliance with Food Safety and Standards Authority of India (FSSAI) norms. Tampering with or opening customer packaging is cause for permanent deactivation.</li>
-            </ul>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <Scale className="size-4" />
-              <span>6. Statutory Disclosures &amp; Jurisdiction</span>
-            </div>
-            <p className="mt-2">
-              This Agreement is governed by the laws of India, under Section 9(5) of the Central Goods and Services Tax Act, 2017 and applicable statutory provisions. Any disputes arising from or in connection with this Agreement are subject to the jurisdiction of the competent courts in Assam, India.
-            </p>
-          </div>
+  const content = (
+    <div className="mx-auto max-w-2xl px-4 py-6 space-y-4 text-foreground font-sans">
+      <div className="flex items-center gap-3">
+        <Link
+          to={user ? "/" : "/login"}
+          className="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition"
+        >
+          <ArrowLeft className="size-4" />
+        </Link>
+        <div>
+          <h1 className="text-xl font-black text-foreground">Delivery Partner Terms</h1>
+          <p className="text-xs text-muted-foreground">Orderkingpay · India</p>
         </div>
       </div>
-    </AppShell>
+
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-4 text-xs text-muted-foreground leading-relaxed">
+        <div className="border-b border-border pb-3">
+          <div className="flex items-center gap-2 text-primary font-bold text-sm">
+            <Scale className="size-4" />
+            <span>1. Independent Partner</span>
+          </div>
+          <p className="mt-1.5">
+            Principal-to-principal gig engagement under the Code on Social Security, 2020. Partners choose shift hours, zones, and offers independently.
+          </p>
+        </div>
+
+        <div className="border-b border-border pb-3">
+          <div className="flex items-center gap-2 text-primary font-bold text-sm">
+            <ShieldCheck className="size-4" />
+            <span>2. Payouts &amp; Rate Card</span>
+          </div>
+          <ul className="mt-1.5 list-disc pl-4 space-y-1">
+            <li><strong className="text-foreground">Base:</strong> ₹35.00 min (first 2.0 km)</li>
+            <li><strong className="text-foreground">Distance:</strong> ₹12.00/km (2–5 km) · ₹15.00/km (&gt;5 km)</li>
+            <li><strong className="text-foreground">Wait Pay:</strong> ₹1.00/min after 6 mins at kitchen (cap ₹30)</li>
+            <li><strong className="text-foreground">Tips:</strong> 100% direct to partner</li>
+            <li><strong className="text-foreground">Settlement:</strong> Weekly Wednesday NEFT/IMPS or instant UPI payout</li>
+          </ul>
+        </div>
+
+        <div className="border-b border-border pb-3">
+          <div className="flex items-center gap-2 text-primary font-bold text-sm">
+            <FileText className="size-4" />
+            <span>3. COD &amp; Doorstep Verification</span>
+          </div>
+          <p className="mt-1.5">
+            Deposit collected COD cash via UPI (<code className="text-primary font-mono font-bold">orderking@ybl</code>) with UTR before hitting your float ceiling. Every trip completion requires the customer's 4-digit PIN or doorstep photo proof.
+          </p>
+        </div>
+
+        <div className="border-b border-border pb-3">
+          <div className="flex items-center gap-2 text-primary font-bold text-sm">
+            <ShieldCheck className="size-4" />
+            <span>4. Safety &amp; Vehicle Rules</span>
+          </div>
+          <p className="mt-1.5">
+            Maintain valid DL, RC, and insurance under CMVR (exempt for bicycles/low-speed EVs under Rule 2(u)). Wear an ISI helmet and carry food in a sealed delivery bag.
+          </p>
+        </div>
+
+        <div>
+          <div className="flex items-center gap-2 text-primary font-bold text-sm">
+            <Scale className="size-4" />
+            <span>5. Governing Law</span>
+          </div>
+          <p className="mt-1.5">
+            Governed by Indian law (Section 9(5) CGST Act, 2017). Jurisdiction: Assam, India.
+          </p>
+        </div>
+      </div>
+    </div>
   );
+
+  return user ? <AppShell>{content}</AppShell> : <div className="min-h-screen bg-background text-foreground">{content}</div>;
 }

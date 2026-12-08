@@ -248,7 +248,7 @@ export function ShiftsManagementPage() {
             <h3>₹1,500 COD Cash Ceiling</h3>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            Automated hard lock prevents high cash risks. Instant conversion via dynamic BharatQR UPI (orderking@ybl) unlocks the next dispatch slot.
+            Auto-lock prevents high cash liability; settled via BharatQR UPI (orderking@ybl).
           </p>
         </div>
 
@@ -500,10 +500,10 @@ export function IncidentsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Cybersecurity &amp; Incident Command</p>
-          <h1 className="font-display text-3xl">6-Tier Operational Incident Command Center</h1>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Security</p>
+          <h1 className="font-display text-3xl">Incidents</h1>
           <p className="mt-1 text-sm text-muted">
-            Deterministic incident classification, IT Act 2000 &amp; CERT-In statutory 6-hour cybersecurity reporting readiness.
+            IT Act 2000 &amp; CERT-In 6-hour incident classification.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void healthQ.refetch()}>
@@ -558,10 +558,10 @@ export function RbiComplianceHubPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Banking &amp; Regulatory Compliance</p>
-          <h1 className="font-display text-3xl">RBI PA/PG &amp; Escrow Settlement Compliance Hub</h1>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Compliance</p>
+          <h1 className="font-display text-3xl">Escrow &amp; Settlements</h1>
           <p className="mt-1 text-sm text-muted">
-            Reserve Bank of India Payment Aggregator guidelines compliance: Nodal escrow ledger, direct NPCI UPI routing, and T+1/T+2 settlement cycles.
+            Nodal escrow ledger, NPCI UPI routing, and T+1 settlement cycles.
           </p>
         </div>
       </header>
@@ -594,10 +594,10 @@ export function FintechConnectorsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Payment Rails &amp; Settlement Switches</p>
-          <h1 className="font-display text-3xl">Fintech Rails &amp; Payment Switchboard</h1>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Payments</p>
+          <h1 className="font-display text-3xl">Payment Rails</h1>
           <p className="mt-1 text-sm text-muted">
-            Direct integration with NPCI UPI, Razorpay Gateway, RazorpayX payouts, and integer-paise payment switches.
+            NPCI UPI, Razorpay gateway, and integer-paise settlement switches.
           </p>
         </div>
       </header>
@@ -645,10 +645,10 @@ export function TravelDeskPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Transit Ops &amp; GDS Aggregation</p>
-          <h1 className="font-display text-3xl">Official GDS Travel Comparison &amp; Transit Meal Desk</h1>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Transit Ops</p>
+          <h1 className="font-display text-3xl">Travel &amp; Rail Desk</h1>
           <p className="mt-1 text-sm text-muted">
-            Official carrier fare comparison with Travelpayouts live white label, official IRCTC CRIS Railway Direct Handoff (₹0 platform fee), and highway corridor pre-orders.
+            Travelpayouts fare comparison, ₹0 fee IRCTC rail handoff, and station meals.
           </p>
         </div>
       </header>
@@ -681,10 +681,10 @@ export function EducationDeskPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Partner Academy &amp; Academic Engine</p>
-          <h1 className="font-display text-3xl">Partner Academy &amp; Academic Engine Console</h1>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Training</p>
+          <h1 className="font-display text-3xl">Partner Academy</h1>
           <p className="mt-1 text-sm text-muted">
-            FSSAI 14-digit FoSCoS hygiene SOP certification, rider road safety training, and Google Gemini 2.5 Flash academic solver telemetry.
+            FSSAI FoSCoS hygiene SOPs, rider safety training, and Gemini 2.5 Flash tutor.
           </p>
         </div>
       </header>
@@ -797,19 +797,16 @@ export function PosTerminalsDeskPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Hardware Infrastructure</p>
-          <h1 className="font-display text-3xl">POS Hardware, Thermal Printers &amp; Soundbox Terminals</h1>
-          <p className="mt-1 text-sm text-muted">
-            WebUSB &amp; Bluetooth raw byte ESC/POS 58mm/80mm thermal receipt printing, Kitchen Order Ticket (KOT) spooler, and audio payment confirmation soundboxes.
-          </p>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Hardware</p>
+          <h1 className="font-display text-3xl">Printers &amp; Soundbox</h1>
         </div>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Thermal Standards" value="ESC/POS 58mm &amp; 80mm" source="RAW BYTES" />
         <MetricCard label="Interface Rails" value="WebUSB &amp; Bluetooth" source="HARDWARE API" />
-        <MetricCard label="Soundbox Dispatch" value="Instant Audio" source="VOICE BROADCAST" />
-        <MetricCard label="KOT Buffer" value="Lossless Queue" source="RESTAURANT KDS" />
+        <MetricCard label="Soundbox" value="Voice Alert" source="VOICE" />
+        <MetricCard label="KOT Queue" value="Lossless" source="KDS" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

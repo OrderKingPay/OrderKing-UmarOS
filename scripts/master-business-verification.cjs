@@ -21,11 +21,15 @@ try {
   }
 }
 
+const crypto = require("crypto");
+require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
+
 const { Pool } = pg;
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=no-verify&connection_limit=10";
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  throw new Error("DATABASE_URL environment variable is required.");
+}
 
 const cleanDbUrl = DATABASE_URL.replace(":6543", ":5432").replace("&pgbouncer=true", "");
 
@@ -89,9 +93,9 @@ async function main() {
     console.log(`\n[Transaction Lifecycle] Initiating authentic end-to-end order fulfillment:`);
 
     const orderId = `ORD-LIVE-${Date.now()}`;
-    const publicCode = `OK-${Math.floor(100000 + Math.random() * 900000)}`;
-    const deliveryOtp = String(Math.floor(1000 + Math.random() * 9000));
-    const customerPhone = "+919876543210";
+    const publicCode = `OK-${crypto.randomInt(100000, 1000000)}`;
+    const deliveryOtp = String(crypto.randomInt(1000, 10000));
+    const customerPhone = process.env.TEST_CUSTOMER_PHONE || "";
     const testRiderId = "rdr_cp_del_01";
     const restaurantId = "rst_kake_da_hotel";
     const zoneId = "zone_karimganj_01";

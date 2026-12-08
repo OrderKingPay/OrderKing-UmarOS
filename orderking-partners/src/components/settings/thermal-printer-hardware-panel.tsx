@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { generateEscPosReceipt, type PaperWidth } from "@/lib/hardware/escpos";
 import { getOutletHardwareSettings, saveOutletHardwareSettings } from "@/lib/server/api-more";
+import { getMenu } from "@/lib/server/api-menu";
+import { listOrders } from "@/lib/server/api-orders";
 import {
   Printer,
   FileText,
@@ -69,6 +71,28 @@ export function ThermalPrinterHardwarePanel({
 
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [liveMenuItems, setLiveMenuItems] = useState<
+    Array<{ name: string; pricePaise: number; prepMinutes: number | null }>
+  >([]);
+  const [latestOrder, setLatestOrder] = useState<{
+    orderNumber: string;
+    customerArea: string | null;
+    prepMinutes: number;
+    specialInstructions: string | null;
+    prices: {
+      foodValuePaise: number;
+      packingPaise: number;
+      restaurantDiscountPaise: number;
+      taxPaise: number;
+      customerTotalPaise: number;
+    };
+    lines: Array<{
+      itemName: string;
+      quantity: number;
+      lineTotalPaise: number;
+      specialInstructions: string | null;
+    }>;
+  } | null>(null);
   const [previewTicket, setPreviewTicket] = useState<{
     show: boolean;
     copyType: "KITCHEN" | "CUSTOMER" | "RIDER";
@@ -89,6 +113,39 @@ export function ThermalPrinterHardwarePanel({
         if (typeof s.riderCopies === "number") setRiderCopies(Math.min(2, Math.max(0, s.riderCopies)));
       })
       .catch(() => {});
+
+    void listOrders({ data: { restaurantId, scope: "all" } })
+      .then((res) => {
+        if (!active || !res?.orders?.length) return;
+        const match = res.orders.find((o) => Array.isArray(o.lines) && o.lines.length > 0);
+        if (match) {
+          setLatestOrder({
+            orderNumber: match.orderNumber,
+            customerArea: match.customerArea ?? null,
+            prepMinutes: Number(match.prepMinutes) || 20,
+            specialInstructions: match.specialInstructions ?? null,
+            prices: match.prices,
+            lines: match.lines,
+          });
+        }
+      })
+      .catch(() => {});
+
+    void getMenu({ data: { restaurantId } })
+      .then((res) => {
+        if (!active || !res?.items?.length) return;
+        const items = res.items
+          .filter((it) => it.isActive !== false && it.name)
+          .slice(0, 3)
+          .map((it) => ({
+            name: it.name,
+            pricePaise: Number(it.variants?.[0]?.pricePaise ?? 0),
+            prepMinutes: it.prep_minutes ?? null,
+          }));
+        setLiveMenuItems(items);
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -133,47 +190,87 @@ export function ThermalPrinterHardwarePanel({
   };
 
   const handleGeneratePreview = (copyType: "KITCHEN" | "CUSTOMER" | "RIDER") => {
-    const res = generateEscPosReceipt(
-      {
-        restaurantName,
-        orderNumber: "SAMPLE-001",
-        orderType: "DELIVERY",
-        tableOrArea: "Sample Delivery Layout",
-        timestamp: new Date().toLocaleString("en-IN"),
-        prepMinutes: 20,
-        items: [
-          {
-            name: "[Sample Main Item]",
-            quantity: 2,
-            pricePaise: 50000,
+    const receiptPayload = latestOrder
+      ? {
+          restaurantName,
+          orderNumber: latestOrder.orderNumber,
+          orderType: "DELIVERY" as const,
+          tableOrArea: latestOrder.customerArea || "DELIVERY",
+          timestamp: new Date().toLocaleString("en-IN"),
+          prepMinutes: latestOrder.prepMinutes || 20,
+          items: latestOrder.lines.map((line) => ({
+            name: line.itemName,
+            quantity: line.quantity,
+            pricePaise: line.lineTotalPaise,
             station: "MAIN",
-            instructions: "Sample kitchen note",
-          },
-          {
-            name: "[Sample Side Item]",
-            quantity: 3,
-            pricePaise: 15000,
-            station: "BREAD",
-          },
-          {
-            name: "[Sample Dessert]",
-            quantity: 1,
-            pricePaise: 10000,
-            station: "DESSERT",
-          },
-        ],
-        subtotalPaise: 75000,
-        packingPaise: 3000,
-        discountPaise: 0,
-        cgstPaise: 1950,
-        sgstPaise: 1950,
-        totalPaise: 81900,
-        specialInstructions: `*** SAMPLE RECEIPT FORMAT (${copyType} COPY) ***`,
-        qrPayload: "https://partner.orderkingpay.com/orders",
-        autoCut: true,
-      },
-      paperWidth,
-    );
+            instructions: line.specialInstructions || undefined,
+          })),
+          subtotalPaise: latestOrder.prices.foodValuePaise,
+          packingPaise: latestOrder.prices.packingPaise,
+          discountPaise: latestOrder.prices.restaurantDiscountPaise,
+          cgstPaise: Math.floor(latestOrder.prices.taxPaise / 2),
+          sgstPaise: Math.ceil(latestOrder.prices.taxPaise / 2),
+          totalPaise: latestOrder.prices.customerTotalPaise,
+          specialInstructions:
+            latestOrder.specialInstructions || `${copyType} COPY — LIVE ORDER`,
+          qrPayload: "https://partner.orderkingpay.com/orders",
+          autoCut: true,
+        }
+      : liveMenuItems.length > 0
+        ? (() => {
+            const subtotalPaise = liveMenuItems.reduce((sum, it) => sum + it.pricePaise, 0);
+            const gstHalf = Math.round((subtotalPaise * 25) / 1000);
+            return {
+              restaurantName,
+              orderNumber: "ESC-TEST",
+              orderType: "DELIVERY" as const,
+              tableOrArea: `ESC/POS ${paperWidth} Check`,
+              timestamp: new Date().toLocaleString("en-IN"),
+              prepMinutes: liveMenuItems[0]?.prepMinutes || 20,
+              items: liveMenuItems.map((it) => ({
+                name: it.name,
+                quantity: 1,
+                pricePaise: it.pricePaise,
+                station: "MAIN",
+              })),
+              subtotalPaise,
+              packingPaise: 0,
+              discountPaise: 0,
+              cgstPaise: gstHalf,
+              sgstPaise: gstHalf,
+              totalPaise: subtotalPaise + gstHalf * 2,
+              specialInstructions: `ESC/POS TEST (${copyType} COPY)`,
+              qrPayload: "https://partner.orderkingpay.com/orders",
+              autoCut: true,
+            };
+          })()
+        : {
+            restaurantName,
+            orderNumber: "ESC-TEST",
+            orderType: "DELIVERY" as const,
+            tableOrArea: `ESC/POS ${paperWidth} Check`,
+            timestamp: new Date().toLocaleString("en-IN"),
+            prepMinutes: 0,
+            items: [
+              {
+                name: `ESC/POS Alignment Line (${copyType})`,
+                quantity: 1,
+                pricePaise: 0,
+                station: "MAIN",
+              },
+            ],
+            subtotalPaise: 0,
+            packingPaise: 0,
+            discountPaise: 0,
+            cgstPaise: 0,
+            sgstPaise: 0,
+            totalPaise: 0,
+            specialInstructions: `*** ESC/POS TEST (${copyType} COPY) ***`,
+            qrPayload: "https://partner.orderkingpay.com/orders",
+            autoCut: true,
+          };
+
+    const res = generateEscPosReceipt(receiptPayload, paperWidth);
 
     setPreviewTicket({
       show: true,
@@ -192,10 +289,10 @@ export function ThermalPrinterHardwarePanel({
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-gray-900 flex items-center gap-2">
-              Receipt &amp; Kitchen Order Printers
+              Receipt &amp; Kitchen Printers
             </h2>
             <p className="text-xs text-gray-500">
-              Configure receipt roll sizes, automatic ticket printing upon order acceptance, and print copies.
+              Paper size, auto-print &amp; copies
             </p>
           </div>
         </div>
@@ -217,10 +314,6 @@ export function ThermalPrinterHardwarePanel({
                 <span className="font-bold text-xs text-gray-900">Receipt Paper Width</span>
               </div>
             </div>
-
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Select your thermal receipt printer roll width for optimal text formatting:
-            </p>
 
             <div className="grid grid-cols-1 gap-2.5">
               {/* 58mm Option */}
@@ -288,7 +381,7 @@ export function ThermalPrinterHardwarePanel({
             </div>
 
             <p className="text-xs text-gray-600 leading-relaxed">
-              When enabled, accepting an order automatically prints the kitchen order ticket without requiring extra taps.
+              Prints KOT automatically when an order is accepted.
             </p>
 
             <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2 text-xs shadow-xs">
@@ -319,16 +412,12 @@ export function ThermalPrinterHardwarePanel({
               </span>
             </div>
 
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Select how many copies are generated per order:
-            </p>
-
             <div className="space-y-2.5">
               {/* Kitchen Copy */}
               <div className="flex items-center justify-between p-2.5 rounded-xl border border-gray-200 bg-white shadow-xs">
                 <div>
                   <div className="font-bold text-xs text-gray-900">Kitchen Copy</div>
-                  <div className="text-[11px] text-gray-500">For chef &amp; preparation line</div>
+                  <div className="text-[11px] text-gray-500">Cook line</div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3].map((num) => (
@@ -352,7 +441,7 @@ export function ThermalPrinterHardwarePanel({
               <div className="flex items-center justify-between p-2.5 rounded-xl border border-gray-200 bg-white shadow-xs">
                 <div>
                   <div className="font-bold text-xs text-gray-900">Customer Bill</div>
-                  <div className="text-[11px] text-gray-500">Attach to food package</div>
+                  <div className="text-[11px] text-gray-500">Package slip</div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {[0, 1, 2].map((num) => (
@@ -376,7 +465,7 @@ export function ThermalPrinterHardwarePanel({
               <div className="flex items-center justify-between p-2.5 rounded-xl border border-gray-200 bg-white shadow-xs">
                 <div>
                   <div className="font-bold text-xs text-gray-900">Rider Handover</div>
-                  <div className="text-[11px] text-gray-500">Delivery verification slip</div>
+                  <div className="text-[11px] text-gray-500">Pickup slip</div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {[0, 1, 2].map((num) => (

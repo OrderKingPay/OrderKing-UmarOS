@@ -14,6 +14,7 @@ import type {
 } from "@/lib/market-types";
 import { loadConfig } from "./load-config";
 import { getMarketContext } from "./dynamic-sort";
+import { queryRestaurantOutletsBySlugOrAlias } from "./restaurant-slug";
 
 type RestaurantRow = {
   id: string;
@@ -284,10 +285,7 @@ export const getRestaurant = createServerFn({ method: "GET" })
     const cfg = await loadConfig();
     const sql = await getSql();
     const lang = data.lang === "bn" ? "bn" : "en";
-    const rows = await sql.query<RestaurantRow>(
-      `${RESTAURANT_SELECT} where r.slug = $1 and r.active = true and r.data_label in ('REAL', 'LIVE', 'VERIFIED') and upper(coalesce(r.verification_status, '')) in ('VERIFIED', 'APPROVED') and coalesce(r.data_mode, 'LIVE') = 'LIVE' and r.name not ilike 'Test%'`,
-      [data.slug],
-    );
+    const rows = await queryRestaurantOutletsBySlugOrAlias<RestaurantRow>(sql, data.slug);
     const hasCoords = Number.isFinite(data.lat) && Number.isFinite(data.lng) && (data.lat !== 0 || data.lng !== 0);
     const row =
       rows.length > 1 && hasCoords

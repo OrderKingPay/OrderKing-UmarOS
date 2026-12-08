@@ -193,7 +193,7 @@ export function SupportPage() {
   const [chatMessages, setChatMessages] = useState<AiChatMessage[]>([
     {
       role: "assistant",
-      content: "Hello! I can help you right away with your live food orders, missing or wrong items, refund requests, utility bill payments, and travel bookings.",
+      content: "Hi. Ask about live food orders, missing items, refunds, bill payments, or travel bookings.",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -312,9 +312,9 @@ export function SupportPage() {
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="rounded-full bg-emerald-500/15 px-2 py-0.2 text-[10px] font-black text-emerald-700">
-                    AI Concierge
+                    Support Desk
                   </span>
-                  <span className="text-[10px] text-stone-500">24x7 Help</span>
+                  <span className="text-[10px] text-stone-500">Help</span>
                 </div>
                 <h2 className="font-display text-lg font-black text-stone-900">
                   OrderKing Support
@@ -322,7 +322,7 @@ export function SupportPage() {
               </div>
             </div>
             <span className="text-xs font-bold text-orange-900 bg-orange-100/70 px-2.5 py-1 rounded-lg">
-              Instant Guidance
+              Live Help
             </span>
           </div>
 

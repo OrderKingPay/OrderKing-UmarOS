@@ -5,8 +5,7 @@ import { LocationDialog } from "@/components/market/location-dialog";
 import { useLocationStore } from "@/lib/stores/location";
 
 /**
- * Authentic empty state matching industry delivery standards (Zomato/Swiggy)
- * when no restaurants deliver to the customer's current location.
+ * Empty state when no restaurants deliver to the customer's current location.
  */
 export function KitchenDiscoveryEmptyState() {
   const location = useLocationStore((s) => s.location);

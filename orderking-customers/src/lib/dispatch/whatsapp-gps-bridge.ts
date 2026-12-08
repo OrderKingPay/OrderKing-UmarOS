@@ -34,19 +34,20 @@ export interface GeolocationResult {
 /**
  * Default Dispatch Coordinator phone numbers in India (+91)
  */
-export const DEFAULT_DISPATCH_PHONE = "919395065587";
+export const DEFAULT_DISPATCH_PHONE =
+  (typeof process !== "undefined" ? process.env?.FOUNDER_DISPATCH_PHONE : undefined) || "";
 export const FOUNDER_UPI_VPA = "orderking@ybl";
 export const OFFICIAL_NPCI_UPI_VPA = "orderking@ybl";
 export const SOVEREIGN_NPCI_UPI_VPA = OFFICIAL_NPCI_UPI_VPA;
 export const FOUNDER_MERCHANT_NAME = "OrderKingPay";
 
 export const FOUNDER_UPI_VPAS = {
-  phonepe: "9395065587@ybl",
-  paytm: "9395065587@pthdfc",
-  cred: "9395065587@yescred",
-  bhim: "9395065587@upi",
-  amazonpay: "9395065587@apl",
-  universal: "9395065587@ybl",
+  phonepe: "orderking@ybl",
+  paytm: "orderking@ybl",
+  cred: "orderking@ybl",
+  bhim: "orderking@ybl",
+  amazonpay: "orderking@ybl",
+  universal: "orderking@ybl",
 } as const;
 
 /**

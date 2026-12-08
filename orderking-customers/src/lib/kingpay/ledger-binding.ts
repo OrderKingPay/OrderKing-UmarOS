@@ -3,7 +3,7 @@
  * Authentic Supabase & Double-Entry Ledger Binding for KingPay
  *
  * MANDATE:
- * - 100% Authentic Balances (Zero Simulated Default Credits / No Fake ₹5,000)
+ * - Authentic Balances Only (Zero Simulated Default Credits / No Fake ₹5,000)
  * - Mathematical Double-Entry Invariant: Every Debit strictly matches Credit
  * - Binds directly to `kingpay_ledger_entries` table in Supabase & Local Database
  */

@@ -1,6 +1,6 @@
 /**
  * OrderKing Fleet Device Health, Permissions & Sunlight Visibility Engine
- * Mandate: Operational parity with leading delivery partner platforms.
+ * Standard operational telemetry for delivery partner devices.
  */
 
 export interface PermissionStatusSummary {

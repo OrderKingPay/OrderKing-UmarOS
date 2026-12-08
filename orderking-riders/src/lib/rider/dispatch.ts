@@ -510,7 +510,7 @@ export interface DynamicKptSyncResult {
  * Courier arrival is mathematically synchronized at:
  * T_dispatch = T_ready - T_transit
  *
- * Guarantees 0-minute counter wait time (zero rider dwell time).
+ * Targets minimal counter wait time by aligning courier arrival with prep readiness.
  * Courier reaches restaurant counter exactly as kitchen finishes bagging the order.
  */
 export function evaluateDynamicKptSync(params: DynamicKptSyncParams): DynamicKptSyncResult {

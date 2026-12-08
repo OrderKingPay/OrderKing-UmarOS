@@ -28,7 +28,6 @@ describe("Ultra-Luxury UI Architect Audit Suite (783ded97)", () => {
   const bottomNavCode = readFile("../components/navigation/floating-bottom-nav.tsx");
   const kingpayExperienceCode = readFile("../components/fintech/supreme-kingpay-experience.tsx");
   const travelIndexCode = readFile("../routes/travel/index.tsx");
-  const garageHubCode = readFile("../components/fintech/vehicle-garage-hub.tsx");
 
   /* =====================================================================
      1. TOP HEADER AUDIT (shell.tsx)
@@ -265,8 +264,6 @@ describe("Ultra-Luxury UI Architect Audit Suite (783ded97)", () => {
       expect(kingpayExperienceCode).toContain("Acko");
       expect(kingpayExperienceCode).toContain("buildMotorInsuranceAffiliateUrl(\"policybazaar\", veh.regNo)");
       expect(kingpayExperienceCode).toContain("buildMotorInsuranceAffiliateUrl(\"acko\", veh.regNo)");
-      expect(garageHubCode).toContain("buildMotorInsuranceAffiliateUrl(\"policybazaar\", \"GENERAL\")");
-      expect(garageHubCode).toContain("buildMotorInsuranceAffiliateUrl(\"acko\", \"GENERAL\")");
     });
   });
 

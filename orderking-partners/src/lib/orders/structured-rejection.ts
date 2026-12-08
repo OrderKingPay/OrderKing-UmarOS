@@ -1,5 +1,5 @@
 /**
- * AUTHENTIC TIER-1 LEADER STRUCTURED ORDER REJECTION & STOCKOUT LINK
+ * STRUCTURED ORDER REJECTION & STOCKOUT LINK
  * 
  * Enforces structured operational rejection reasons:
  * 1. 'Kitchen Overloaded / Too Many Orders' (kitchen_overloaded)
@@ -79,7 +79,7 @@ export interface ProcessRejectionResult {
 }
 
 /**
- * Validates and processes a structured Tier-1 Leader order rejection.
+ * Validates and processes a structured order rejection.
  */
 export function processStructuredRejection(input: ProcessRejectionInput): ProcessRejectionResult {
   const reasonConfig = TIER1_REJECTION_REASONS.find((r) => r.id === input.reason);

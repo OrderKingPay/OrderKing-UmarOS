@@ -57,29 +57,29 @@ function buildHumanStyleReply(
 
   if (tone === "WARM_GRATITUDE") {
     if (lower.includes("pack") || lower.includes("hot") || lower.includes("fresh")) {
-      return `Thank you so much! Our kitchen team at ${store} takes extra care to pack every dish hot and sealed fresh. We look forward to cooking for you again soon!`;
+      return `Thank you! Glad your meal from ${store} arrived hot and fresh.`;
     }
     if (lower.includes("portion") || lower.includes("quantity") || lower.includes("value")) {
-      return `Thank you for the wonderful feedback! At ${store}, generous portions and quality ingredients are our top priority. We appreciate your support!`;
+      return `Thank you for the feedback and ordering from ${store}.`;
     }
     if (rating >= 4) {
-      return `Thank you for the ${rating}-star review! It means a lot to our entire team at ${store}. See you on your next order!`;
+      return `Thanks for the ${rating}-star rating from everyone at ${store}.`;
     }
-    return `Thank you for reviewing your meal from ${store}. Your feedback helps our kitchen serve you better.`;
+    return `Thank you for reviewing your meal from ${store}.`;
   }
 
   if (tone === "EMPATHETIC_QA") {
     if (lower.includes("late") || lower.includes("delay") || lower.includes("cold")) {
-      return `We are truly sorry that your order from ${store} did not arrive on time. We have reviewed our kitchen dispatch timing to ensure faster turnaround. We hope to serve you better next time.`;
+      return `Sorry your order from ${store} was delayed. We are reviewing dispatch timing.`;
     }
     if (lower.includes("pack") || lower.includes("spill") || lower.includes("leak")) {
-      return `Please accept our sincere apologies for the packaging issue. At ${store}, we have briefed our packing counter to double-seal all containers before handover.`;
+      return `Sorry about the packaging issue from ${store}. We have flagged this to our packing counter.`;
     }
-    return `We sincerely apologize that your meal from ${store} fell short of expectations. We have shared this with our head chef to tighten quality checks.`;
+    return `Sorry the meal from ${store} fell short. We have shared this with our kitchen team.`;
   }
 
   // INVITE_BACK
-  return `Thank you for dining with ${store}! We look forward to preparing your favorites again very soon.`;
+  return `Thank you for dining with ${store}. See you next time.`;
 }
 
 function ReviewsPage() {

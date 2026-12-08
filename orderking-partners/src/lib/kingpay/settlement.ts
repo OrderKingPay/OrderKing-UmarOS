@@ -268,13 +268,9 @@ export const settlementEngine = {
       const keyId = process.env.RAZORPAY_KEY_ID?.trim();
       const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
       if (!keyId || !keySecret) {
-        // Safe internal ledger payout update when external gateway credentials are not configured in test/staging
-        await tx`
-          UPDATE settlement_history 
-          SET status = 'COMPLETED'
-          WHERE idempotency_key = ${data.idempotencyKey}
-        `;
-        return { status: "completed", transferId: `tx_${Date.now()}` };
+        throw new Error(
+          "Settlement payout gateway is not configured (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET missing).",
+        );
       }
 
       const token = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
@@ -361,7 +357,18 @@ export const settlementEngine = {
         throw new Error("Insufficient balance for Express Daily payout");
       }
 
-      // Debit entire amount from merchant ledger
+      const keyId = (process.env.RAZORPAYX_KEY_ID || process.env.RAZORPAY_KEY_ID || "").trim();
+      const keySecret = (process.env.RAZORPAYX_KEY_SECRET || process.env.RAZORPAY_KEY_SECRET || "").trim();
+      if (!keyId || !keySecret) {
+        throw new Error(
+          "Express settlement payout gateway is not configured (Razorpay/RazorpayX credentials missing).",
+        );
+      }
+      if (!ledger.fund_account_id) {
+        throw new Error("Partner settlement fund account is not configured.");
+      }
+
+      // Debit entire amount from merchant ledger and submit real transfer
       await tx`
         UPDATE partner_ledgers 
         SET balance_paise = balance_paise - ${amountPaise}, 
@@ -369,18 +376,44 @@ export const settlementEngine = {
         WHERE restaurant_id = ${data.restaurantId}
       `;
 
-      const transferId = `exp_${Date.now()}`;
+      const token = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+      const res = await fetch("https://api.razorpay.com/v1/transfers", {
+        method: "POST",
+        headers: {
+          "Authorization": `Basic ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          account: ledger.fund_account_id,
+          amount: netDisbursedPaise,
+          currency: "INR",
+          notes: {
+            restaurantId: data.restaurantId,
+            idempotencyKey: data.idempotencyKey,
+            cycleType: "EXPRESS_DAILY",
+          },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`Failed to create Razorpay Express transfer (${res.status}): ${err}`);
+      }
+      const transfer = (await res.json()) as { id?: string };
+      if (!transfer.id) {
+        throw new Error("Razorpay Express transfer response missing transfer ID.");
+      }
+
       await tx`
         INSERT INTO settlement_history (
           restaurant_id, amount_paise, idempotency_key, status
         ) VALUES (
-          ${data.restaurantId}, ${netDisbursedPaise}, ${data.idempotencyKey}, 'PROCESSING'
+          ${data.restaurantId}, ${netDisbursedPaise}, ${data.idempotencyKey}, 'SUBMITTED'
         )
       `;
 
       return {
         status: "processing",
-        transferId,
+        transferId: transfer.id,
         grossAmountPaise: amountPaise,
         earlyLiquidityFeePaise,
         feeGstPaise,

@@ -151,16 +151,16 @@ describe("MerchantKYCVerification - OrderKing Restaurant Onboarding Standards", 
       expect(validateIFSC("SBIN1000001")).toBe(false); // 5th char must be 0
     });
 
-    it("executes ₹1.00 automated penny-drop credit test simulation with authentic UTR", async () => {
-      const res = await verifyPennyDrop("123456789012", "HDFC0001234", "Barak Valley Hospitality");
+    it("validates bank account & IFSC inputs and fails closed without fabricating UTRs or penny-drop credits", async () => {
+      const res = verifyPennyDrop("123456789012", "HDFC0001234", "Barak Valley Hospitality");
 
-      expect(res.success).toBe(true);
-      expect(res.amountCreditedPaise).toBe(100); // ₹1.00 = 100 paise
-      expect(res.utrNumber.length).toBe(16);
-      expect(res.utrNumber.startsWith("PDRP")).toBe(true);
+      expect(res.success).toBe(false);
+      expect(res.amountCreditedPaise).toBe(0);
+      expect(res.utrNumber).toBe("");
       expect(res.accountNumberMasked).toBe("XXXXXX9012");
-      expect(res.nameMatchConfidence).toBeGreaterThanOrEqual(85);
+      expect(res.nameMatchConfidence).toBe(0);
       expect(res.beneficiaryName).toBe("BARAK VALLEY HOSPITALITY");
+      expect(() => verifyPennyDrop("123", "HDFC0001234", "Test")).toThrow();
     });
   });
 

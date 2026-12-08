@@ -29,7 +29,7 @@ import {
 
 describe("PRODUCTION NPCI DIRECT UPI, BHARATQR & SECTION 9(5) INTEGRATION", () => {
   /* =========================================================================
-   * DELIVERABLE 1: DYNAMIC BHARATQR GENERATION (BINDING TO orderking@ybl & 9395065587@ybl)
+   * DELIVERABLE 1: DYNAMIC BHARATQR GENERATION (BINDING TO orderking@ybl)
    * ========================================================================= */
   describe("Deliverable 1: Dynamic BharatQR Generation Module Binding", () => {
     const testCases = [
@@ -42,7 +42,7 @@ describe("PRODUCTION NPCI DIRECT UPI, BHARATQR & SECTION 9(5) INTEGRATION", () =
       },
       {
         label: "Secondary / Fallback Founder VPA",
-        vpa: SECONDARY_FOUNDER_VPA, // 9395065587@ybl
+        vpa: SECONDARY_FOUNDER_VPA,
         amountPaise: 125050, // ₹1,250.50
         expectedAmountStr: "1250.50",
         orderId: "ORDK-FOOD-88211",
@@ -236,17 +236,18 @@ describe("PRODUCTION NPCI DIRECT UPI, BHARATQR & SECTION 9(5) INTEGRATION", () =
       expect(paytmUrl).toContain("mode=02");
     });
 
-    it("supports switching to secondary founder VPA (9395065587@ybl) across all 3 apps", () => {
+    it("supports switching to custom treasury VPA across all 3 apps", () => {
+      const customAltVpa = "treasury-alt@ybl";
       const secondaryParams: UPIIntentParams = {
         ...intentParams,
-        vpa: SECONDARY_FOUNDER_VPA,
+        vpa: customAltVpa,
       };
 
       const links = generateAllUPIAppLinks(secondaryParams);
 
-      expect(links.gpay).toContain("pa=9395065587%40ybl");
-      expect(links.phonepe).toContain("pa=9395065587%40ybl");
-      expect(links.paytm).toContain("pa=9395065587%40ybl");
+      expect(links.gpay).toContain("pa=treasury-alt%40ybl");
+      expect(links.phonepe).toContain("pa=treasury-alt%40ybl");
+      expect(links.paytm).toContain("pa=treasury-alt%40ybl");
       expect(links.gpay).toContain("tr=OKUPI-ORD-99104");
       expect(links.phonepe).toContain("tr=OKUPI-ORD-99104");
       expect(links.paytm).toContain("tr=OKUPI-ORD-99104");

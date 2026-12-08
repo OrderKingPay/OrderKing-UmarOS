@@ -15,8 +15,6 @@ export const ZONES = [
 export interface OperationalPocket {
   id: string;
   name: string;
-  capacityStatus: "OPEN" | "HIGH_DEMAND" | "FULL";
-  activeRiderCap: number;
 }
 
 export interface OperationalHub {
@@ -32,10 +30,10 @@ export const OPERATIONAL_HUBS: OperationalHub[] = [
     name: "Guwahati Central Hub",
     city: "Guwahati",
     pockets: [
-      { id: "gwy-gsroad", name: "GS Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 60 },
-      { id: "gwy-dispur", name: "Dispur Capital Pocket", capacityStatus: "OPEN", activeRiderCap: 45 },
-      { id: "gwy-sixmile", name: "Six Mile Pocket", capacityStatus: "OPEN", activeRiderCap: 35 },
-      { id: "gwy-paltan", name: "Paltan Bazar Pocket", capacityStatus: "OPEN", activeRiderCap: 40 },
+      { id: "gwy-gsroad", name: "GS Road Pocket" },
+      { id: "gwy-dispur", name: "Dispur Capital Pocket" },
+      { id: "gwy-sixmile", name: "Six Mile Pocket" },
+      { id: "gwy-paltan", name: "Paltan Bazar Pocket" },
     ],
   },
   {
@@ -43,10 +41,10 @@ export const OPERATIONAL_HUBS: OperationalHub[] = [
     name: "Silchar Central Hub",
     city: "Silchar",
     pockets: [
-      { id: "sil-central", name: "Central Point Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 50 },
-      { id: "sil-hospital", name: "Hospital Road Pocket", capacityStatus: "OPEN", activeRiderCap: 30 },
-      { id: "sil-tarapur", name: "Tarapur Railway Pocket", capacityStatus: "OPEN", activeRiderCap: 25 },
-      { id: "sil-rangirkhari", name: "Rangirkhari Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 40 },
+      { id: "sil-central", name: "Central Point Pocket" },
+      { id: "sil-hospital", name: "Hospital Road Pocket" },
+      { id: "sil-tarapur", name: "Tarapur Railway Pocket" },
+      { id: "sil-rangirkhari", name: "Rangirkhari Pocket" },
     ],
   },
   {
@@ -54,9 +52,9 @@ export const OPERATIONAL_HUBS: OperationalHub[] = [
     name: "Dibrugarh Central Hub",
     city: "Dibrugarh",
     pockets: [
-      { id: "dbg-bazar", name: "New Market Pocket", capacityStatus: "OPEN", activeRiderCap: 30 },
-      { id: "dbg-station", name: "Railway Station Pocket", capacityStatus: "OPEN", activeRiderCap: 25 },
-      { id: "dbg-medical", name: "AMC Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 35 },
+      { id: "dbg-bazar", name: "New Market Pocket" },
+      { id: "dbg-station", name: "Railway Station Pocket" },
+      { id: "dbg-medical", name: "AMC Road Pocket" },
     ],
   },
   {
@@ -64,9 +62,9 @@ export const OPERATIONAL_HUBS: OperationalHub[] = [
     name: "Guwahati East Hub",
     city: "Guwahati",
     pockets: [
-      { id: "gwy-zoo", name: "Zoo Road Pocket", capacityStatus: "HIGH_DEMAND", activeRiderCap: 50 },
-      { id: "gwy-chandmari", name: "Chandmari Pocket", capacityStatus: "OPEN", activeRiderCap: 40 },
-      { id: "gwy-khanapara", name: "Khanapara Border Pocket", capacityStatus: "OPEN", activeRiderCap: 30 },
+      { id: "gwy-zoo", name: "Zoo Road Pocket" },
+      { id: "gwy-chandmari", name: "Chandmari Pocket" },
+      { id: "gwy-khanapara", name: "Khanapara Border Pocket" },
     ],
   },
 ];

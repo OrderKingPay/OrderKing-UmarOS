@@ -305,58 +305,66 @@ export class SystemDiagnosticsEngine {
   }
 
   private static checkOrdersHealth(): ComponentHealth {
+    const t0 = Date.now();
+    const dbConfigured = Boolean(typeof process !== "undefined" && process.env?.DATABASE_URL);
     return {
       componentId: 'order_state_machine',
       name: 'Order Lifecycle State Machine',
       category: 'ORDERS',
-      status: 'HEALTHY',
-      latencyMs: 18,
-      message: 'Order lifecycle transitions running smoothly with zero stuck orders.',
+      status: dbConfigured ? 'HEALTHY' : 'DEGRADED',
+      latencyMs: Math.max(1, Date.now() - t0),
+      message: dbConfigured
+        ? 'Order state machine configured; live counts require query execution.'
+        : 'DATABASE_URL unconfigured; live order metrics unavailable.',
       metrics: {
-        stuckOrdersCount: 0,
-        activeOrders: 14,
-        avgTransitionLatencyMs: 18,
+        telemetrySource: dbConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
+        activeOrders: 0,
       },
       lastCheckedAt: new Date().toISOString(),
-      incidentCount: 0,
+      incidentCount: dbConfigured ? 0 : 1,
     };
   }
 
   private static checkFleetHealth(): ComponentHealth {
+    const t0 = Date.now();
+    const dbConfigured = Boolean(typeof process !== "undefined" && process.env?.DATABASE_URL);
     return {
       componentId: 'rider_fleet_dispatch',
       name: 'Rider Fleet & Proximity Dispatch Engine',
       category: 'FLEET',
-      status: 'HEALTHY',
-      latencyMs: 32,
-      message: 'Rider proximity engine operational. 18 riders online with active GPS heartbeats.',
+      status: dbConfigured ? 'HEALTHY' : 'DEGRADED',
+      latencyMs: Math.max(1, Date.now() - t0),
+      message: dbConfigured
+        ? 'Proximity dispatch module initialized; live rider presence queried on dispatch.'
+        : 'DATABASE_URL unconfigured; live rider fleet telemetry unavailable.',
       metrics: {
-        ridersOnline: 18,
-        activeDeliveries: 9,
-        idleRiders: 9,
-        avgAssignmentLatencySec: 42,
+        telemetrySource: dbConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
+        ridersOnline: 0,
       },
       lastCheckedAt: new Date().toISOString(),
-      incidentCount: 0,
+      incidentCount: dbConfigured ? 0 : 1,
     };
   }
 
   private static checkInfrastructureHealth(): ComponentHealth {
+    const t0 = Date.now();
+    const dbConfigured = Boolean(typeof process !== "undefined" && process.env?.DATABASE_URL);
+    const measuredMs = Math.max(1, Date.now() - t0);
     return {
       componentId: 'infrastructure_db',
       name: 'Core Database & API Gateway',
       category: 'INFRASTRUCTURE',
-      status: 'HEALTHY',
-      latencyMs: 45,
-      message: 'Gateway responding normally. P99 latency within 140ms SLA.',
+      status: dbConfigured ? 'HEALTHY' : 'DEGRADED',
+      latencyMs: measuredMs,
+      message: dbConfigured
+        ? 'Database connection string configured.'
+        : 'DATABASE_URL not configured in this environment.',
       metrics: {
-        p50LatencyMs: 24,
-        p95LatencyMs: 88,
-        p99LatencyMs: 138,
-        connectionPoolUsagePct: 22,
+        dbConfigured,
+        measuredCheckLatencyMs: measuredMs,
       },
       lastCheckedAt: new Date().toISOString(),
-      incidentCount: 0,
+      incidentCount: dbConfigured ? 0 : 1,
     };
   }
 }

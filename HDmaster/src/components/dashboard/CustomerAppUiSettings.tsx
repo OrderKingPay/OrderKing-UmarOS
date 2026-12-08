@@ -68,7 +68,7 @@ const DEFAULT_EXTENDED_SETTINGS: ExtendedCustomerUiConfig = {
   searchPlaceholder: "Search biryani, burgers, or local kitchens...",
   promoBannerTitle: "Flat 25% Off Local Kitchens",
   promoBannerSubtitle: "Freshly cooked meals delivered straight to your door.",
-  promoBannerBadge: "No Surge Fee",
+  promoBannerBadge: "Direct Kitchen Pricing",
   showCartBadge: true,
   compactFoodCards: false,
   bottomTabs: [
@@ -917,7 +917,7 @@ export function CustomerAppUiSettings({ config, onSave, saving: parentSaving, se
                             {settings.appHeaderTitle || "OrderKing"}
                           </span>
                         </div>
-                        <div className="text-[9px] text-slate-400">Sribhumi | 20 mins delivery</div>
+                        <div className="text-[9px] text-slate-400">Preview Zone · Estimated Delivery Time</div>
                       </div>
                       {settings.showCartBadge && (
                         <div

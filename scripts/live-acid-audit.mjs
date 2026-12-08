@@ -1,11 +1,14 @@
 import { createRequire } from "node:module";
+import dotenv from "dotenv";
 
+dotenv.config({ path: "./.env" });
 const require = createRequire(import.meta.url);
 const pg = require("../orderking-customers/node_modules/pg");
 
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
-const connectionString = "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=disable";
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL environment variable is required.");
+}
 const client = new pg.Client({
   connectionString,
   ssl: { rejectUnauthorized: false },

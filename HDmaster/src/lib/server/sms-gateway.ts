@@ -158,11 +158,12 @@ async function sendViaFast2SMS(
   const url = "https://www.fast2sms.com/dev/bulkV2";
 
   let body: Record<string, unknown>;
-  if (route === "dlt") {
+  const dltTeId = (process.env.FAST2SMS_DLT_TE_ID || "").trim();
+  if (route === "dlt" && dltTeId) {
     body = {
       route: "dlt",
       sender_id: (process.env.FAST2SMS_SENDER_ID || "ORDKNG").trim(),
-      message: (process.env.FAST2SMS_DLT_TE_ID || "1207161728392019283").trim(),
+      message: dltTeId,
       variables_values: otp,
       flash: 0,
       numbers: cleanPhone,
@@ -687,7 +688,7 @@ export interface TravelBookingNotificationPayload {
 
 export interface TravelBookingDispatchResult {
   success: boolean;
-  channelUsed: "whatsapp" | "fast2sms_dlt" | "fast2sms_smart" | "fast2sms_q" | "fallback_logged";
+  channelUsed: "whatsapp" | "fast2sms_dlt" | "fast2sms_smart" | "fast2sms_q" | "fallback_logged" | "unconfigured_not_dispatched";
   whatsappDelivered: boolean;
   smsDelivered: boolean;
   messageId: string;
@@ -809,8 +810,9 @@ export async function dispatchBookingConfirmationTelecom(
   if (fast2SmsKey && fast2SmsKey !== "xxx" && !fast2SmsKey.includes("change-me")) {
     const route = (process.env.FAST2SMS_ROUTE || "dlt").trim().toLowerCase();
 
-    // Branch A: TRAI DLT Route
-    if (route === "dlt") {
+    // Branch A: TRAI DLT Route (only when a verified DLT template ID is configured)
+    const bookingDltTeId = (process.env.FAST2SMS_DLT_BOOKING_TE_ID || process.env.FAST2SMS_DLT_TE_ID || "").trim();
+    if (route === "dlt" && bookingDltTeId) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -827,7 +829,7 @@ export async function dispatchBookingConfirmationTelecom(
             body: JSON.stringify({
               route: "dlt",
               sender_id: (process.env.FAST2SMS_SENDER_ID || "ORDKNG").trim(),
-              message: (process.env.FAST2SMS_DLT_BOOKING_TE_ID || process.env.FAST2SMS_DLT_TE_ID || "1207161728392019283").trim(),
+              message: bookingDltTeId,
               variables_values: `${params.pnr}|${params.bookingId}`,
               flash: 0,
               numbers: cleanPhone,
@@ -948,19 +950,19 @@ export async function dispatchBookingConfirmationTelecom(
     }
   }
 
-  // STEP 3: Resilient fail-closed zero-lockout simulation/audit
+  // STEP 3: Fail closed when telecom delivery did not succeed
   const fallbackNotice =
-    "Telecom API credentials unconfigured in environment. Booking confirmation logged to audit trail.";
-  console.log(
+    "Telecom API credentials unconfigured or all delivery channels failed.";
+  console.warn(
     `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone}, Voucher: ${pdfVoucherUrl})`,
   );
 
   return {
-    success: true,
-    channelUsed: "fallback_logged",
+    success: false,
+    channelUsed: "unconfigured_not_dispatched",
     whatsappDelivered: false,
     smsDelivered: false,
-    messageId: `AUDIT-${Date.now()}`,
+    messageId: `UNSENT-${Date.now()}`,
     pnr: params.pnr,
     bookingId: params.bookingId,
     recipientPhone: cleanPhone,

@@ -78,9 +78,7 @@ export function DirectUpiIntentModal({
   const activeQrPayload = qrFormat === "bharatqr" ? bharatQr.emvcoPayload : universalIntentUrl;
 
   // High-res QR code image generated dynamically
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(String(
-    activeQrPayload
-   ?? ""))}&bgcolor=FFFFFF&color=090D16`;
+  const qrImageUrl = ""; // External third-party QR image generation disabled; use direct NPCI intent buttons.
 
   // Countdown timer for dynamic intent
   useEffect(() => {
@@ -141,7 +139,7 @@ export function DirectUpiIntentModal({
   };
 
   const handleConfirmedPaid = () => {
-    toast.success("UPI payment reference recorded. Bank reconciliation updates automatically upon confirmation.");
+    toast.info("Submitted for payment reconciliation. Order confirms once bank callback/UTR is verified.");
     if (onPaymentConfirmed) {
       onPaymentConfirmed(transactionRef);
     }
@@ -303,22 +301,7 @@ export function DirectUpiIntentModal({
               </span>
             </div>
 
-            <div className="relative bg-white p-3 rounded-2xl shadow-xl ring-4 ring-orange-400/20 mb-3">
-              <img
-                src={qrImageUrl}
-                alt="OrderKing Dynamic Live UPI QR"
-                width={190}
-                height={190}
-                loading="lazy"
-                decoding="async"
-                className="rounded-xl w-44 h-44 object-contain"
-              />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <span className="size-9 rounded-full bg-white shadow-md border-2 border-orange-400 flex items-center justify-center text-sm font-bold">
-                  UPI
-                </span>
-              </div>
-            </div>
+            <div className="w-full rounded-xl bg-black/50 border border-orange-400/30 p-3 mb-3 text-left text-[11px] font-mono text-zinc-200 break-all">{activeQrPayload}</div>
 
             {/* Format toggle: EMVCo MPM BharatQR vs Canonical URI */}
             <div className="flex items-center justify-center gap-1.5 mb-2">

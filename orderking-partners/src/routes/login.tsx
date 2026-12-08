@@ -695,7 +695,7 @@ export function LoginPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <OrderKingMark className="size-5 text-[#E23744]" />
-            <span className="font-bold text-gray-900">OrderKing Restaurant Partner Portal</span>
+            <span className="font-bold text-gray-900">Order King Partner</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-6 text-gray-500 text-xs">
             <Link to="/terms" className="hover:text-gray-900 transition-colors">Terms of Service</Link>

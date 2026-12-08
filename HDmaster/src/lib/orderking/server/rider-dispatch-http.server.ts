@@ -1,5 +1,6 @@
 import { ensureWorkspace, nid } from "@/lib/orderking/server/workspace.server";
 import { ForbiddenError, requirePermission } from "@/lib/orderking/rbac";
+import { syncAcceptedDeliveryAndOtp } from "@/lib/orderking/orders/smart-dispatch.server";
 import { getSql } from "@/lib/db";
 import { z } from "zod";
 
@@ -21,14 +22,14 @@ function serviceUserId(request: Request): string {
  * server-added header and resolved to an existing verified HDmaster rider row;
  * a query-string rider id is deliberately not accepted.
  */
-async function resolveRiderId(request: Request, orgId: string) {
-  const riderUserId = request.headers.get("x-order-king-rider-user-id")?.trim();
-  if (!riderUserId) throw new Error("Rider identity is required");
+async function resolveRiderIdentity(request: Request, orgId: string): Promise<{ riderId: string; riderUserId: string }> {
+  const reqRiderUserId = request.headers.get("x-order-king-rider-user-id")?.trim();
+  if (!reqRiderUserId) throw new Error("Rider identity is required");
   const sql = await getSql();
-  const rows = await sql<{ id: string; kyc_status: string | null }>`
-    select id, kyc_status from riders
+  const rows = await sql<{ id: string; user_id: string | null; kyc_status: string | null }>`
+    select id, user_id, kyc_status from riders
     where (org_id=${orgId} or org_id is null)
-      and (user_id=${riderUserId} or id=${riderUserId})
+      and (user_id=${reqRiderUserId} or id=${reqRiderUserId})
       and upper(coalesce(data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
     limit 1
   `;
@@ -39,7 +40,10 @@ async function resolveRiderId(request: Request, orgId: string) {
   if (["REJECTED", "SUSPENDED", "BANNED", "REVOKED"].includes(kycStatus)) {
     throw new ForbiddenError(`Rider KYC status ${kycStatus} is not permitted for dispatch`);
   }
-  return rows[0].id;
+  return {
+    riderId: rows[0].id,
+    riderUserId: rows[0].user_id?.trim() || reqRiderUserId,
+  };
 }
 
 export async function handleRiderOffersHttp(request: Request): Promise<Response> {
@@ -47,7 +51,7 @@ export async function handleRiderOffersHttp(request: Request): Promise<Response>
     const userId = serviceUserId(request);
     const ws = await ensureWorkspace(userId);
     requirePermission(ws.ctx, "modify_orders", { orgId: ws.ctx.orgId, cityId: ws.ctx.cityId });
-    const riderId = await resolveRiderId(request, ws.ctx.orgId);
+    const { riderId, riderUserId } = await resolveRiderIdentity(request, ws.ctx.orgId);
     const sql = await getSql();
 
     if (request.method === "GET") {
@@ -111,69 +115,111 @@ export async function handleRiderOffersHttp(request: Request): Promise<Response>
       return json({ data: result });
     }
 
-    const accepted = await sql<{ order_id: string }>`
-      with candidate as (
-        select da.id as offer_id, da.order_id, da.rider_id
-        from dispatch_assignments da
-        join orders o on o.id=da.order_id
-        join riders r on r.id=da.rider_id
-        where da.id=${body.offerId}
-          and da.org_id=${ws.ctx.orgId}
-          and da.rider_id=${riderId}
-          and da.status='OFFERED'
-          and da.offered_at > now()-interval '90 seconds'
-          and o.org_id=${ws.ctx.orgId}
-          and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
-          and upper(coalesce(o.data_label, 'REAL')) != 'SIMULATED'
-          and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY')
-          and o.rider_id is null
-          and (r.org_id=${ws.ctx.orgId} or r.org_id is null)
-          and upper(coalesce(r.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
-          and upper(coalesce(r.status, '')) in ('ACTIVE','ONLINE','AVAILABLE','BUSY')
-          and (coalesce(r.online, 0) = 1 or r.is_online = true)
-          and r.active_order_id is null
-        for update of da, o, r
-      ),
-      order_claim as (
-        update orders o set rider_id=c.rider_id, status='RIDER_ASSIGNED', state='RIDER_ASSIGNED', updated_at=now()
-        from candidate c
-        where o.id=c.order_id and o.org_id=${ws.ctx.orgId} and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST') and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY') and o.rider_id is null
-        returning o.id, c.rider_id, c.offer_id
-      ),
-      rider_claim as (
-        update riders r set active_order_id=oc.id, status='BUSY', updated_at=now()
-        from order_claim oc
-        where r.id=oc.rider_id and (r.org_id=${ws.ctx.orgId} or r.org_id is null) and upper(coalesce(r.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST') and (coalesce(r.online, 0) = 1 or r.is_online = true) and r.active_order_id is null
-        returning r.id, oc.id as order_id, oc.offer_id
-      ),
-      assignment_claim as (
-        update dispatch_assignments da set status='ACCEPTED', responded_at=now()
-        from rider_claim rc
-        where da.id=rc.offer_id and da.org_id=${ws.ctx.orgId} and da.rider_id=${riderId} and da.status='OFFERED'
-        returning da.order_id
-      )
-      select order_id from assignment_claim`;
-    if (!accepted[0]) return json({ error: "Offer is no longer available or rider/order was already claimed", code: "OFFER_GONE" }, 409);
+    const acceptOut = await sql.transaction(async (tx) => {
+      const accepted = await tx<{ order_id: string; previous_status: string; restaurant_id: string | null }>`
+        with candidate as (
+          select da.id as offer_id, da.order_id, da.rider_id,
+                 coalesce(o.status, o.state, 'READY') as previous_status,
+                 o.restaurant_id
+          from dispatch_assignments da
+          join orders o on o.id=da.order_id
+          join riders r on r.id=da.rider_id
+          where da.id=${body.offerId}
+            and da.org_id=${ws.ctx.orgId}
+            and da.rider_id=${riderId}
+            and da.status='OFFERED'
+            and da.offered_at > now()-interval '90 seconds'
+            and o.org_id=${ws.ctx.orgId}
+            and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+            and upper(coalesce(o.data_label, 'REAL')) != 'SIMULATED'
+            and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY')
+            and o.rider_id is null
+            and (r.org_id=${ws.ctx.orgId} or r.org_id is null)
+            and upper(coalesce(r.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST')
+            and upper(coalesce(r.status, '')) in ('ACTIVE','ONLINE','AVAILABLE','BUSY')
+            and (coalesce(r.online, 0) = 1 or r.is_online = true)
+            and r.active_order_id is null
+          for update of da, o, r
+        ),
+        order_claim as (
+          update orders o set rider_id=c.rider_id, status='RIDER_ASSIGNED', state='RIDER_ASSIGNED', updated_at=now()
+          from candidate c
+          where o.id=c.order_id and o.org_id=${ws.ctx.orgId} and upper(coalesce(o.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST') and upper(coalesce(o.status, o.state, '')) in ('PLACED', 'ACCEPTED', 'CONFIRMED', 'PREPARING', 'READY') and o.rider_id is null
+          returning o.id, c.rider_id, c.offer_id, c.previous_status, c.restaurant_id
+        ),
+        rider_claim as (
+          update riders r set active_order_id=oc.id, status='BUSY', updated_at=now()
+          from order_claim oc
+          where r.id=oc.rider_id and (r.org_id=${ws.ctx.orgId} or r.org_id is null) and upper(coalesce(r.data_mode, 'LIVE')) not in ('SANDBOX', 'SIMULATED', 'TEST') and (coalesce(r.online, 0) = 1 or r.is_online = true) and r.active_order_id is null
+          returning r.id, oc.id as order_id, oc.offer_id, oc.previous_status, oc.restaurant_id
+        ),
+        assignment_claim as (
+          update dispatch_assignments da set status='ACCEPTED', responded_at=now()
+          from rider_claim rc
+          where da.id=rc.offer_id and da.org_id=${ws.ctx.orgId} and da.rider_id=${riderId} and da.status='OFFERED'
+          returning da.order_id, rc.previous_status, rc.restaurant_id
+        )
+        select order_id, previous_status, restaurant_id from assignment_claim`;
 
-    const orderId = accepted[0].order_id;
-    await sql`insert into order_events (id,org_id,order_id,actor_employee_id,from_status,to_status,action,note) values (${nid("ev")},${ws.ctx.orgId},${orderId},${ws.ctx.employeeId},'PREPARING','RIDER_ASSIGNED','rider.offer_accepted',${body.reason ?? null})`;
-    const result = { offerId: body.offerId, orderId, riderId, decision: "ACCEPT" as const, status: "ACCEPTED" };
-    await sql`insert into idempotency_keys (key,org_id,employee_id,action,response_json) values (${idempotencyKey},${ws.ctx.orgId},${ws.ctx.employeeId},'rider.offer_accept',${JSON.stringify(result)}) on conflict (key) do nothing`;
-    return json({ data: result });
+      if (!accepted[0]) return null;
+
+      const orderId = accepted[0].order_id;
+      const previousStatus = accepted[0].previous_status || "READY";
+      const restaurantId = accepted[0].restaurant_id;
+
+      const rdqCheck = await tx<{ tbl: string | null }>`select to_regclass('public.rider_dispatch_queue')::text as tbl`;
+      if (rdqCheck[0]?.tbl) {
+        await tx`update rider_dispatch_queue set status='assigned' where order_id=${orderId}`;
+      }
+
+      const synced = await syncAcceptedDeliveryAndOtp(tx, {
+        orgId: ws.ctx.orgId,
+        orderId,
+        offerId: body.offerId,
+        riderId,
+        riderUserId,
+        baseFarePaise: ws.settings.riderBasePaise,
+        distanceRatePaise: ws.settings.riderDistancePaise,
+      });
+
+      await tx`
+        insert into order_events (
+          id, org_id, order_id, restaurant_id, actor_employee_id, actor_user_id, actor_role, actor,
+          from_status, to_status, previous_state, new_state, action, note, created_at, at
+        ) values (
+          ${nid("ev")}, ${ws.ctx.orgId}, ${orderId}, ${restaurantId}, ${ws.ctx.employeeId}, ${riderUserId}, 'rider', ${riderId},
+          ${previousStatus}, 'RIDER_ASSIGNED', ${previousStatus}, 'RIDER_ASSIGNED', 'rider.offer_accepted', ${body.reason ?? null}, now(), now()
+        )
+      `;
+
+      const result = {
+        offerId: body.offerId,
+        orderId,
+        riderId,
+        deliveryId: synced.deliveryId,
+        expectedPayoutPaise: synced.payoutPaise,
+        decision: "ACCEPT" as const,
+        status: "ACCEPTED",
+      };
+      await tx`insert into idempotency_keys (key,org_id,employee_id,action,response_json) values (${idempotencyKey},${ws.ctx.orgId},${ws.ctx.employeeId},'rider.offer_accept',${JSON.stringify(result)}) on conflict (key) do nothing`;
+      return result;
+    });
+
+    if (!acceptOut) return json({ error: "Offer is no longer available or rider/order was already claimed", code: "OFFER_GONE" }, 409);
+    return json({ data: acceptOut });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unexpected error";
     
     // Enterprise DLQ Integration: Cache failed transaction intents for automatic retry
     if (request.method === "POST") {
       try {
-        const userId = serviceUserId(request);
         const body = (await request.clone().json().catch(() => ({}))) as any;
         const { enqueueToDlq } = await import("@/lib/orderking/server/dlq.server");
         
         // orgId may not be known if error happened early, fallback to system
         let orgId = "system"; 
         try {
-          const ws = await ensureWorkspace(await serviceUserId(request));
+          const ws = await ensureWorkspace(serviceUserId(request));
           orgId = ws.ctx.orgId;
         } catch (_) {}
 

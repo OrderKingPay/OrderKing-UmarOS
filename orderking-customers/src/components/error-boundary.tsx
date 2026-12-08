@@ -85,8 +85,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
                 </h4>
                 <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">
                   {isChunk
-                    ? "A newer version was deployed or network hiccuped while loading this component."
-                    : error.message || "An unexpected issue occurred in this section."}
+                    ? "App updated or connection interrupted."
+                    : error.message || "Unexpected error."}
                 </p>
                 <div className="flex items-center gap-2 mt-3">
                   <button
@@ -119,7 +119,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
           className="min-h-screen w-full bg-[#FAF7F2] text-gray-900 flex flex-col items-center justify-center p-6 select-none"
         >
           <div className="w-full max-w-md rounded-3xl bg-white border border-orange-200/90 p-8 text-center shadow-[0_20px_50px_rgba(245,158,11,0.12)] space-y-5">
-            {/* Ambient luxury icon */}
+            {/* Alert icon */}
             <div className="relative mx-auto flex size-16 items-center justify-center">
               <div className="absolute inset-0 rounded-2xl bg-orange-400/25 blur-md animate-pulse" />
               <div className="relative flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500/20 via-orange-500/15 to-orange-600/20 border border-orange-300 text-orange-700 shadow-sm">
@@ -133,8 +133,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
               </h2>
               <p className="text-xs text-gray-600 leading-relaxed">
                 {isChunk
-                  ? "A newer version of OrderKing is available. Reload to continue."
-                  : (error.message || "An unexpected error occurred. Try reloading this page.")}
+                  ? "A new version is ready. Reload to continue."
+                  : (error.message || "Reload this page to continue.")}
               </p>
             </div>
 

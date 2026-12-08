@@ -56,8 +56,7 @@ export type TransitionActor =
   | "customer"
   | "rider"
   | "admin"
-  | "system"
-  | "simulated_rider";
+  | "system";
 
 const ALLOWED: Record<OrderState, Partial<Record<OrderState, TransitionActor[]>>> = {
   CREATED: {
@@ -90,23 +89,23 @@ const ALLOWED: Record<OrderState, Partial<Record<OrderState, TransitionActor[]>>
     CANCELLED: ["customer", "admin"],
   },
   READY: {
-    RIDER_ASSIGNED: ["rider", "admin", "system", "simulated_rider", "restaurant"],
-    PICKED_UP: ["rider", "admin", "system", "simulated_rider", "restaurant"],
+    RIDER_ASSIGNED: ["rider", "admin", "system", "restaurant"],
+    PICKED_UP: ["rider", "admin", "system", "restaurant"],
     DELIVERED: ["restaurant", "admin"],
     CANCELLED: ["admin"],
     DELIVERY_FAILED: ["rider", "admin", "system"],
   },
   RIDER_ASSIGNED: {
-    PICKED_UP: ["rider", "admin", "system", "simulated_rider", "restaurant"],
+    PICKED_UP: ["rider", "admin", "system", "restaurant"],
     DELIVERY_FAILED: ["rider", "admin", "system"],
     CANCELLED: ["admin"],
   },
   PICKED_UP: {
-    ON_THE_WAY: ["rider", "admin", "system", "simulated_rider"],
+    ON_THE_WAY: ["rider", "admin", "system"],
     DELIVERY_FAILED: ["rider", "admin", "system"],
   },
   ON_THE_WAY: {
-    DELIVERED: ["rider", "admin", "system", "simulated_rider"],
+    DELIVERED: ["rider", "admin", "system"],
     DELIVERY_FAILED: ["rider", "admin", "system"],
   },
   DELIVERED: {
@@ -183,11 +182,4 @@ export const RESTAURANT_NEXT: Partial<Record<OrderState, OrderState>> = {
   AUTO_ACCEPTED: "PREPARING",
   ACCEPTED: "PREPARING",
   PREPARING: "READY",
-};
-
-export const SIMULATED_RIDER_NEXT: Partial<Record<OrderState, OrderState>> = {
-  READY: "RIDER_ASSIGNED",
-  RIDER_ASSIGNED: "PICKED_UP",
-  PICKED_UP: "ON_THE_WAY",
-  ON_THE_WAY: "DELIVERED",
 };

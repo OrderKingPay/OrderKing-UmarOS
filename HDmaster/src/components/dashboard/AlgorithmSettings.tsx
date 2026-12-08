@@ -696,9 +696,9 @@ export function AlgorithmSettings({ onSaveSuccess, compact = false }: AlgorithmS
               }}
               className="w-full px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-900"
             >
-              <option value="TIER_1">Tier 1 Metros (Base ₹35, ₹12/km)</option>
-              <option value="TIER_2">Tier 2 Growth (Base ₹30, ₹11/km)</option>
-              <option value="TIER_3">Tier 3 Towns (Base ₹25, ₹10/km)</option>
+              <option value="TIER_1">Metro Cities (Base ₹35, ₹12/km)</option>
+              <option value="TIER_2">City Centers (Base ₹30, ₹11/km)</option>
+              <option value="TIER_3">District Towns (Base ₹25, ₹10/km)</option>
             </select>
           </div>
 

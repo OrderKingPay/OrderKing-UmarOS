@@ -68,7 +68,7 @@ async function run() {
   console.log('Gold Reward:', delBomRes.data?.tariff?.sovereign?.goldMilligramsEarned, 'mg');
 
   // 3. Specific corridors CCU-GAU and BLR-DEL
-  console.log('\n[3/4] Probing Flagship Corridors CCU-GAU & BLR-DEL...');
+  console.log('\n[3/4] Probing Key Corridors CCU-GAU & BLR-DEL...');
   const ccuGau = await probe('https://orderkingpay.com/api/travel/corridor-tariffs?corridor=CCU-GAU');
   console.log('CCU-GAU -> Status:', ccuGau.status, 'TBO Net:', ccuGau.data?.tariff?.sovereign?.tboNetRatePaise, 'paise');
   const blrDel = await probe('https://orderkingpay.com/api/travel/corridor-tariffs?corridor=BLR-DEL');

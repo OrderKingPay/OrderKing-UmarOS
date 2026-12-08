@@ -69,8 +69,8 @@ async function ensureRazorpayLoaded(): Promise<any> {
 export function CabBookingEngine({
   walletBalance = 0,
   onDeductWallet,
-  initialPickup = "Terminal 3, IGI Airport (DEL)",
-  initialDrop = "Connaught Place, New Delhi",
+  initialPickup = "",
+  initialDrop = "",
 }: Props) {
   const { user } = useCurrentUserState();
   const navigate = useNavigate();
@@ -86,8 +86,8 @@ export function CabBookingEngine({
   const [isBookingRide, setIsBookingRide] = useState(false);
   const [confirmedRide, setConfirmedRide] = useState<CabRideResult | null>(null);
 
-  // Live cab quotes
-  const quotes = searchCabQuotes(pickup.trim() || "Terminal 3, IGI Airport (DEL)", drop.trim() || "Connaught Place, New Delhi", category);
+  // Cab quotes for entered pickup/drop
+  const quotes = searchCabQuotes(pickup.trim() || "Pickup Point", drop.trim() || "Drop Destination", category);
 
   const handleSwapLocations = () => {
     const temp = pickup;
@@ -397,24 +397,6 @@ export function CabBookingEngine({
                       <span>Book Ride</span>
                       <ArrowRight className="size-3.5" />
                     </button>
-                    <a
-                      href={`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${encodeURIComponent(String(drop ?? ""))}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => toast.success(`Opening Uber dispatch for ${pickup} to ${drop}...`)}
-                      className="h-10 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs inline-flex items-center gap-1 no-underline transition"
-                    >
-                      <span>Uber</span>
-                    </a>
-                    <a
-                      href="https://www.olacabs.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => toast.success(`Opening Ola Cabs dispatch...`)}
-                      className="h-10 px-3 rounded-xl bg-orange-400 hover:bg-orange-500 text-slate-950 font-black text-xs inline-flex items-center gap-1 no-underline transition"
-                    >
-                      <span>Ola</span>
-                    </a>
                   </div>
                 </div>
               </div>

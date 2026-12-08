@@ -32,7 +32,10 @@ export type SupportedUPIApp =
  * Direct NPCI VPAs: 0.0% MDR settlement to primary merchant accounts
  */
 export const PRIMARY_FOUNDER_VPA = "orderking@ybl";
-export const SECONDARY_FOUNDER_VPA = "9395065587@ybl";
+const _envFallbackVpa =
+  (typeof process !== "undefined" && process.env?.FOUNDER_UPI_VPA?.trim()) ||
+  PRIMARY_FOUNDER_VPA;
+export const SECONDARY_FOUNDER_VPA = _envFallbackVpa;
 
 export const SUPPORTED_FOUNDER_VPAS = [
   PRIMARY_FOUNDER_VPA,
@@ -46,16 +49,16 @@ export const FOUNDER_UPI_VPAS: Record<string, string> = {
   phonepe: PRIMARY_FOUNDER_VPA,
   gpay: PRIMARY_FOUNDER_VPA,
   paytm: PRIMARY_FOUNDER_VPA,
-  cred: "9395065587@yescred",
-  bhim: "9395065587@upi",
-  amazonpay: "9395065587@apl",
+  cred: PRIMARY_FOUNDER_VPA,
+  bhim: PRIMARY_FOUNDER_VPA,
+  amazonpay: PRIMARY_FOUNDER_VPA,
   universal: PRIMARY_FOUNDER_VPA,
 };
 
 export const DEFAULT_FOUNDER_PAYEE_NAME = "OrderKingPay";
 
 export interface UPIIntentParams {
-  /** Payee Virtual Payment Address (e.g. orderking@ybl or 9395065587@ybl) */
+  /** Payee Virtual Payment Address (e.g. orderking@ybl) */
   vpa: string;
   /** Payee Name / Registered Business Name / Order Public Identifier ('pn') - MANDATORY */
   payeeName: string;
@@ -289,8 +292,8 @@ export function generateAllUPIAppLinks(params: UPIIntentParams): Record<Supporte
 
 /**
  * Generates standards-compliant Dynamic BharatQR EMVCo MPM v1.0 payload.
- * Binds exact order amount in integer paise directly to direct NPCI VPAs
- * (`orderking@ybl` or `9395065587@ybl`).
+ * Binds exact order amount in integer paise directly to configured NPCI VPAs
+ * (`orderking@ybl` or configured fallback VPA).
  */
 export function generateBharatQRPayload(params: BharatQRParams): BharatQRResult {
   const { amountStr, amountPaise } = resolveFormattedAmount(params);

@@ -33,7 +33,8 @@ if (!databaseUrl) {
   }
 }
 if (!databaseUrl || !databaseUrl.startsWith("postgres")) {
-  databaseUrl = "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=no-verify";
+  console.error("[migrate] DATABASE_URL is missing or invalid. Set DATABASE_URL in environment or .env.");
+  process.exit(1);
 }
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");

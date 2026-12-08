@@ -1,6 +1,6 @@
 /**
  * UMAR OS - Universal Supabase Realtime & Polling Fallback Sync Client
- * Authority: Supreme Universal Systems Architect & Founder Command Plane
+ * Architecture: Edge Realtime Command Plane
  *
  * Mandate:
  * High-performance, lightweight Supabase Realtime broadcast subscriber (<200ms)

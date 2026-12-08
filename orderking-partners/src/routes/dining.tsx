@@ -122,16 +122,16 @@ function DiningPage() {
                 </div>
                 <div>
                   <h1 className="font-display text-xl sm:text-2xl font-bold text-gray-900 flex flex-wrap items-center gap-2">
-                    Order King Dining &amp; Table Reservations
+                    Table Reservations
                     <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                      {dineInCommissionDisplay} MERCHANT COMMISSION
+                      {dineInCommissionDisplay} COMMISSION
                     </span>
                     <span className="rounded-full bg-orange-50 border border-orange-200 px-2.5 py-0.5 text-[10px] font-bold text-orange-800">
-                      5% GUEST CONVENIENCE FEE
+                      5% GUEST FEE
                     </span>
                   </h1>
                   <p className="text-xs text-gray-500">
-                    Live guest seating orchestration across AC, Rooftop, Patio &amp; Cabana zones with {dineInCommissionDisplay} merchant commission on all dine-in covers.
+                    Seating across AC, Rooftop, Patio &amp; Cabana zones ({dineInCommissionDisplay} commission).
                   </p>
                 </div>
               </div>
@@ -216,7 +216,7 @@ function DiningPage() {
                 ₹{totalDeposits.toLocaleString("en-IN")}
               </div>
               <div className="text-[11px] text-emerald-700">
-                Advance deposits held for guest arrival
+                Held for arrival
               </div>
             </div>
 
@@ -230,7 +230,7 @@ function DiningPage() {
                 ₹{totalPlatformFee.toLocaleString("en-IN")}
               </div>
               <div className="text-[11px] text-orange-700">
-                Guest booking concierge ({dineInCommissionDisplay} restaurant fee)
+                Guest fee ({dineInCommissionDisplay} restaurant fee)
               </div>
             </div>
 
@@ -244,7 +244,7 @@ function DiningPage() {
                 ₹{totalNetPayable.toLocaleString("en-IN")}
               </div>
               <div className="text-[11px] text-indigo-700">
-                Net booking credit applied to guest table bills
+                Credited to table bills
               </div>
             </div>
           </div>
@@ -254,7 +254,7 @@ function DiningPage() {
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
               <span>
-                <strong className="text-emerald-800">Table Reservations:</strong> {dineInCommissionDisplay} commission on dine-in reservations. Cover charges and table bills settle directly per your outlet agreement.
+                <strong className="text-emerald-800">Dine-In:</strong> {dineInCommissionDisplay} commission; cover charges credit table bills.
               </span>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-medium text-gray-500 shrink-0">
@@ -478,7 +478,7 @@ function DiningPage() {
                   onClick={() => setFloorSettingsModalOpen(false)}
                   className="bg-orange-500 hover:bg-orange-400 text-white font-bold text-xs"
                 >
-                  Close &amp; Save
+                  Done
                 </Button>
               </div>
             </div>

@@ -1,6 +1,6 @@
 /**
  * DAILY BUSINESS SUMMARY & SETTLEMENT LEDGER ENGINE
- * Authentic Tier-1 Legacy Leader Owner Performance & Financial Parity:
+ * Owner Performance & Financial Summary:
  * - Today's Delivered Orders Count
  * - Gross GMV (Paise to INR)
  * - Total Deductions Breakdown:
@@ -96,7 +96,7 @@ export function formatTPlus1Countdown(
 }
 
 /**
- * Computes authentic Tier-1 Leader Daily Business Performance & Settlement Ledger.
+ * Computes Daily Business Performance & Settlement Ledger.
  */
 export function calculateDailyBusinessSummary(
   orders: DeliveredOrderInput[],

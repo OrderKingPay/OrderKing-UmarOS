@@ -4,7 +4,7 @@
 
 export type CulinaryStudioLightingStyle =
   | "warm_tandoor" // 3500K warm culinary lighting, amber highlights, claypot embers
-  | "fine_dining" // Dramatic contrast, luxury dark obsidian slate, micro-herbs
+  | "fine_dining" // Dramatic contrast, dark obsidian slate, micro-herbs
   | "fresh_garden" // High vibrance, bright daylight, crisp natural textures
   | "royal_handi"; // Rich golden glow, slow-simmered gloss, brass/copper shine
 

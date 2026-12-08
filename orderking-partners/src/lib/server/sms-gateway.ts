@@ -151,15 +151,17 @@ async function sendViaFast2SMS(
     }
   }
 
-  const route = (process.env.FAST2SMS_ROUTE || "q").trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const dltTemplateId = (process.env.FAST2SMS_DLT_TE_ID || "").trim();
+  const routeRaw = (process.env.FAST2SMS_ROUTE || "q").trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const route = routeRaw === "dlt" && !dltTemplateId ? "q" : routeRaw;
   const url = "https://www.fast2sms.com/dev/bulkV2";
 
   let body: Record<string, unknown>;
-  if (route === "dlt") {
+  if (route === "dlt" && dltTemplateId) {
     body = {
       route: "dlt",
-      sender_id: process.env.FAST2SMS_SENDER_ID || "ORDKNG",
-      message: process.env.FAST2SMS_DLT_TE_ID || "1207161728392019283",
+      sender_id: (process.env.FAST2SMS_SENDER_ID || "ORDKNG").trim(),
+      message: dltTemplateId,
       variables_values: otp,
       flash: 0,
       numbers: cleanPhone,
@@ -853,8 +855,14 @@ export async function dispatchBookingConfirmationTelecom(
   if (fast2SmsKey && fast2SmsKey !== "xxx" && !fast2SmsKey.includes("change-me")) {
     const route = (process.env.FAST2SMS_ROUTE || "dlt").trim().toLowerCase();
 
-    // Branch A: TRAI DLT Route
-    if (route === "dlt") {
+    const dltBookingTemplateId = (
+      process.env.FAST2SMS_DLT_BOOKING_TE_ID ||
+      process.env.FAST2SMS_DLT_TE_ID ||
+      ""
+    ).trim();
+
+    // Branch A: TRAI DLT Route (only when a real DLT template ID is configured)
+    if (route === "dlt" && dltBookingTemplateId) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -871,7 +879,7 @@ export async function dispatchBookingConfirmationTelecom(
             body: JSON.stringify({
               route: "dlt",
               sender_id: (process.env.FAST2SMS_SENDER_ID || "ORDKNG").trim(),
-              message: (process.env.FAST2SMS_DLT_BOOKING_TE_ID || process.env.FAST2SMS_DLT_TE_ID || "1207161728392019283").trim(),
+              message: dltBookingTemplateId,
               variables_values: `${params.pnr}|${params.bookingId}`,
               flash: 0,
               numbers: cleanPhone,
@@ -992,19 +1000,19 @@ export async function dispatchBookingConfirmationTelecom(
     }
   }
 
-  // STEP 3: All SMS channels failed — log for audit
+  // STEP 3: Fail closed when no live telecom provider delivered
   const fallbackNotice =
-    "Telecom API credentials unconfigured. Booking confirmation logged.";
-  console.log(
-    `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone}, Voucher: ${pdfVoucherUrl})`,
+    "Telecom API credentials unconfigured or delivery failed. No SMS/WhatsApp sent.";
+  console.warn(
+    `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone})`,
   );
 
   return {
-    success: true,
+    success: false,
     channelUsed: "fallback_logged",
     whatsappDelivered: false,
     smsDelivered: false,
-    messageId: `AUDIT-${Date.now()}`,
+    messageId: `UNSENT-${Date.now()}`,
     pnr: params.pnr,
     bookingId: params.bookingId,
     recipientPhone: cleanPhone,
@@ -1015,74 +1023,157 @@ export async function dispatchBookingConfirmationTelecom(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PARTNER PHONE OTP SERVER FUNCTIONS
+// PARTNER PHONE OTP SERVER FUNCTIONS (POSTGRES otp_challenges + WEB CRYPTO)
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface PartnerOtpRecord {
-  phone: string;
-  otp: string;
-  expiresAt: number;
-  attempts: number;
+export const PARTNER_OTP_PURPOSE = "partner_login";
+const PARTNER_OTP_TTL_MS = 10 * 60 * 1000;
+const PARTNER_OTP_RATE_WINDOW_MS = 10 * 60 * 1000;
+const PARTNER_OTP_MAX_REQUESTS_PER_WINDOW = 3;
+const PARTNER_OTP_RESEND_COOLDOWN_MS = 30 * 1000;
+const PARTNER_OTP_MAX_ATTEMPTS = 5;
+
+function createOtpHttpError(message: string, status: number): Error & { status: number } {
+  return Object.assign(new Error(message), { status });
 }
 
-const globalPartnerOtpRef = globalThis as typeof globalThis & {
-  __partnerOtpStore__?: Map<string, PartnerOtpRecord>;
-};
-
-if (!globalPartnerOtpRef.__partnerOtpStore__) {
-  globalPartnerOtpRef.__partnerOtpStore__ = new Map<string, PartnerOtpRecord>();
-}
-
-export const partnerOtpStore = globalPartnerOtpRef.__partnerOtpStore__;
-
-function getPartnerOtpSecret(): string {
-  const envSecret = (
-    process.env.BETTER_AUTH_SECRET ||
-    process.env.ORDERKING_SERVICE_TOKEN ||
-    ""
-  ).trim();
-  if (envSecret) return envSecret;
-  if (!(globalPartnerOtpRef as any).__ephemeralOtpSecret__) {
-    (globalPartnerOtpRef as any).__ephemeralOtpSecret__ = globalThis.crypto.randomUUID();
+function bytesToHex(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, "0");
   }
-  return (globalPartnerOtpRef as any).__ephemeralOtpSecret__;
+  return out;
 }
 
-function computePartnerStatelessOtp(cleanPhone: string, windowOffset = 0): string {
-  const bucket = Math.floor(Date.now() / (5 * 60 * 1000)) + windowOffset;
-  const secret = getPartnerOtpSecret();
-  let h = 2166136261;
-  const str = `ok_partner_otp:${secret}:${cleanPhone}:${bucket}`;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+function generateRandomHex(byteLength = 16): string {
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj?.getRandomValues) {
+    throw new Error("Web Crypto random generator is unavailable.");
   }
-  return String(100000 + (Math.abs(h) % 900000));
+  const bytes = new Uint8Array(byteLength);
+  cryptoObj.getRandomValues(bytes);
+  return bytesToHex(bytes);
 }
 
-// Rate limiter: max 3 OTP per phone per 10 minutes
-const partnerRateLimitStore = new Map<string, number[]>();
+function generateSecureSixDigitOtp(): string {
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj?.getRandomValues) {
+    throw new Error("Web Crypto random generator is unavailable.");
+  }
+  const range = 900_000;
+  const maxValid = Math.floor(0x100000000 / range) * range;
+  const buf = new Uint32Array(1);
+  let value = 0;
+  do {
+    cryptoObj.getRandomValues(buf);
+    value = buf[0];
+  } while (value >= maxValid);
+  return String(100_000 + (value % range));
+}
 
-function checkPartnerRateLimit(cleanPhone: string): { allowed: boolean; retryAfterSeconds?: number } {
+async function sha256Hex(input: string): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new Error("Web Crypto SubtleCrypto SHA-256 is unavailable.");
+  }
+  const encoded = new TextEncoder().encode(input);
+  const digest = await subtle.digest("SHA-256", encoded);
+  return bytesToHex(new Uint8Array(digest));
+}
+
+export async function createSaltedOtpHash(otp: string): Promise<string> {
+  const salt = generateRandomHex(16);
+  const hashHex = await sha256Hex(`${salt}:${otp}`);
+  return `${salt}:${hashHex}`;
+}
+
+export async function verifySaltedOtpHash(otp: string, storedCodeHash: string): Promise<boolean> {
+  const sep = storedCodeHash.indexOf(":");
+  if (sep <= 0) return false;
+  const salt = storedCodeHash.slice(0, sep);
+  const expectedHex = storedCodeHash.slice(sep + 1);
+  if (!expectedHex) return false;
+  const actualHex = await sha256Hex(`${salt}:${otp.trim()}`);
+  if (expectedHex.length !== actualHex.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expectedHex.length; i++) {
+    diff |= expectedHex.charCodeAt(i) ^ actualHex.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function ensureOtpChallengesTable(sql: any): Promise<void> {
+  await sql`
+    CREATE TABLE IF NOT EXISTS otp_challenges (
+      id TEXT PRIMARY KEY,
+      phone TEXT NOT NULL,
+      purpose TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      max_attempts INTEGER NOT NULL DEFAULT 5,
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS otp_phone_idx ON otp_challenges (phone, purpose)
+  `;
+}
+
+async function enforcePartnerOtpRateLimit(sql: any, cleanPhone: string): Promise<void> {
   const now = Date.now();
-  const windowMs = 10 * 60 * 1000;
-  const record = partnerRateLimitStore.get(cleanPhone) || [];
-  const recent = record.filter((ts) => now - ts < windowMs);
-  partnerRateLimitStore.set(cleanPhone, recent);
-  if (recent.length >= 3) {
-    const retryAfterSeconds = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
-    return { allowed: false, retryAfterSeconds };
-  }
-  return { allowed: true };
-}
+  const windowCutoffIso = new Date(now - PARTNER_OTP_RATE_WINDOW_MS).toISOString();
 
-function recordPartnerOtpAttempt(cleanPhone: string): void {
-  const now = Date.now();
-  const windowMs = 10 * 60 * 1000;
-  const record = partnerRateLimitStore.get(cleanPhone) || [];
-  const recent = record.filter((ts) => now - ts < windowMs);
-  recent.push(now);
-  partnerRateLimitStore.set(cleanPhone, recent);
+  let recentRows: Array<{ created_at: string }>;
+  try {
+    recentRows = await sql<{ created_at: string }>`
+      SELECT created_at::text AS created_at
+      FROM otp_challenges
+      WHERE phone = ${cleanPhone}
+        AND purpose = ${PARTNER_OTP_PURPOSE}
+        AND created_at >= ${windowCutoffIso}::timestamptz
+      ORDER BY created_at DESC
+    `;
+  } catch (err: any) {
+    const msg = String(err?.message || err || "");
+    if (!msg.includes("does not exist")) throw err;
+    await ensureOtpChallengesTable(sql);
+    recentRows = await sql<{ created_at: string }>`
+      SELECT created_at::text AS created_at
+      FROM otp_challenges
+      WHERE phone = ${cleanPhone}
+        AND purpose = ${PARTNER_OTP_PURPOSE}
+        AND created_at >= ${windowCutoffIso}::timestamptz
+      ORDER BY created_at DESC
+    `;
+  }
+
+  if (recentRows.length > 0) {
+    const latestMs = new Date(recentRows[0].created_at).getTime();
+    if (Number.isFinite(latestMs) && now - latestMs < PARTNER_OTP_RESEND_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((latestMs + PARTNER_OTP_RESEND_COOLDOWN_MS - now) / 1000),
+      );
+      throw createOtpHttpError(
+        `Too many OTP requests. Please wait ${retryAfterSeconds} seconds before requesting another OTP.`,
+        429,
+      );
+    }
+  }
+
+  if (recentRows.length >= PARTNER_OTP_MAX_REQUESTS_PER_WINDOW) {
+    const oldestMs = new Date(recentRows[recentRows.length - 1].created_at).getTime();
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldestMs + PARTNER_OTP_RATE_WINDOW_MS - now) / 1000),
+    );
+    throw createOtpHttpError(
+      `Too many OTP requests. Please try again in ${retryAfterSeconds} seconds.`,
+      429,
+    );
+  }
 }
 
 export async function handleSendPartnerOtp(data: {
@@ -1096,25 +1187,31 @@ export async function handleSendPartnerOtp(data: {
     );
   }
 
-  // Rate limit check
-  const rateCheck = checkPartnerRateLimit(cleanPhone);
-  if (!rateCheck.allowed) {
-    throw new Error(
-      `Too many OTP requests. Please try again in ${rateCheck.retryAfterSeconds ?? 60} seconds.`,
-    );
-  }
-  recordPartnerOtpAttempt(cleanPhone);
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
 
-  const otp = computePartnerStatelessOtp(cleanPhone, 0);
-  const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes validity
-  const channel = data.channel || "sms";
+  await enforcePartnerOtpRateLimit(sql, cleanPhone);
 
-  partnerOtpStore.set(cleanPhone, {
-    phone: cleanPhone,
-    otp,
-    expiresAt,
-    attempts: 0,
-  });
+  const otp = generateSecureSixDigitOtp();
+  const codeHash = await createSaltedOtpHash(otp);
+  const challengeId = `otpc_${generateRandomHex(12)}`;
+  const expiresAtIso = new Date(Date.now() + PARTNER_OTP_TTL_MS).toISOString();
+
+  await sql`
+    UPDATE otp_challenges
+    SET consumed_at = COALESCE(consumed_at, NOW())
+    WHERE phone = ${cleanPhone}
+      AND purpose = ${PARTNER_OTP_PURPOSE}
+      AND consumed_at IS NULL
+  `;
+  await sql`
+    INSERT INTO otp_challenges (
+      id, phone, purpose, code_hash, attempts, max_attempts, expires_at, created_at
+    )
+    VALUES (
+      ${challengeId}, ${cleanPhone}, ${PARTNER_OTP_PURPOSE}, ${codeHash}, 0, ${PARTNER_OTP_MAX_ATTEMPTS}, ${expiresAtIso}::timestamptz, NOW()
+    )
+  `;
 
   const dispatchResult = await dispatchOtpSms({
     phone: cleanPhone,
@@ -1122,16 +1219,24 @@ export async function handleSendPartnerOtp(data: {
     channel: data.channel || "sms",
     appName: "OrderKing Partner",
   });
-  if (!dispatchResult.success) {
-    throw new Error(dispatchResult.error || dispatchResult.providerNotice || "SMS was not delivered. Try again.");
+  if (!dispatchResult.success || dispatchResult.provider === "local_fallback") {
+    try {
+      await sql`DELETE FROM otp_challenges WHERE id = ${challengeId}`;
+    } catch {
+      // Ignore cleanup failure
+    }
+    throw new Error(
+      dispatchResult.error || dispatchResult.providerNotice || "SMS was not delivered. Try again.",
+    );
   }
 
   return {
     success: true,
     phone: cleanPhone,
     provider: dispatchResult.provider,
+    messageId: dispatchResult.messageId,
     providerNotice: dispatchResult.providerNotice || `Code sent by SMS to +91-${cleanPhone}.`,
-    whatsAppOtpUrl: dispatchResult.whatsAppOtpUrl,
+    whatsAppOtpUrl: "",
   };
 }
 
@@ -1150,20 +1255,56 @@ export async function handleVerifyPartnerOtp(data: {
     throw new Error("Please enter a valid 6-digit verification code.");
   }
 
-  const record = partnerOtpStore.get(cleanPhone);
-  const validStateless = [
-    computePartnerStatelessOtp(cleanPhone, 0),
-    computePartnerStatelessOtp(cleanPhone, -1),
-    computePartnerStatelessOtp(cleanPhone, -2),
-  ];
-  const isMatched =
-    validStateless.includes(cleanOtp) ||
-    Boolean(record && record.otp === cleanOtp && record.expiresAt > Date.now());
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
 
-  let finalMatched = isMatched;
+  const challengeRows = await sql<{
+    id: string;
+    code_hash: string;
+    attempts: number;
+    max_attempts: number;
+    expires_at: string;
+    consumed_at: string | null;
+  }>`
+    SELECT id, code_hash, attempts, max_attempts, expires_at::text AS expires_at, consumed_at::text AS consumed_at
+    FROM otp_challenges
+    WHERE phone = ${cleanPhone}
+      AND purpose = ${PARTNER_OTP_PURPOSE}
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+
+  const challenge = challengeRows[0];
+  if (!challenge) {
+    throw new Error("No active verification code found. Please request a new OTP.");
+  }
+  if (challenge.consumed_at) {
+    throw new Error("Verification code has already been used. Please request a new OTP.");
+  }
+  if (new Date(challenge.expires_at).getTime() <= Date.now()) {
+    throw new Error("Verification code has expired. Please request a new OTP.");
+  }
+  const maxAttempts = Number(challenge.max_attempts || PARTNER_OTP_MAX_ATTEMPTS);
+  if (Number(challenge.attempts) >= maxAttempts) {
+    throw createOtpHttpError("Too many invalid verification attempts. Please request a new OTP.", 429);
+  }
+
+  const attemptUpdate = await sql<{ attempts: number }>`
+    UPDATE otp_challenges
+    SET attempts = attempts + 1
+    WHERE id = ${challenge.id}
+      AND consumed_at IS NULL
+      AND attempts < max_attempts
+    RETURNING attempts
+  `;
+  if (!attemptUpdate || attemptUpdate.length === 0) {
+    throw createOtpHttpError("Too many invalid verification attempts. Please request a new OTP.", 429);
+  }
+
+  let finalMatched = await verifySaltedOtpHash(cleanOtp, challenge.code_hash);
   if (!finalMatched) {
     try {
-      var tfKey = (
+      const tfKey = (
         process.env.OTP_2FACTOR_API_KEY ||
         process.env.TWO_FACTOR_API_KEY ||
         process.env.TWOFACTOR_API_KEY ||
@@ -1171,22 +1312,34 @@ export async function handleVerifyPartnerOtp(data: {
         process.env.VITE_TWO_FACTOR_API_KEY ||
         ""
       ).trim();
-      if (tfKey) {
-        const tfRes = await fetch(`https://2factor.in/API/V1/${encodeURIComponent(String(tfKey ?? ""))}/SMS/VERIFY3/+91${cleanPhone}/${cleanOtp}`);
+      const template = (process.env.TWOFACTOR_OTP_TEMPLATE || "").trim();
+      if (tfKey && (!template || template === "AUTOGEN")) {
+        const tfRes = await fetchWithTimeout(
+          `https://2factor.in/API/V1/${encodeURIComponent(tfKey)}/SMS/VERIFY3/+91${cleanPhone}/${cleanOtp}`,
+          { method: "GET" },
+          8000,
+        );
         const tfJson = (await tfRes.json().catch(() => ({}))) as { Status?: string };
-        if (tfJson.Status === "Success") finalMatched = true;
+        if (tfRes.ok && tfJson.Status === "Success") finalMatched = true;
       }
-    } catch { }
+    } catch {
+      // ignore transient external verification error
+    }
   }
   if (!finalMatched) {
-    if (record && record.expiresAt <= Date.now()) {
-      throw new Error("Verification code has expired. Please request a new OTP.");
-    }
     throw new Error("Invalid verification code. Please check the code or tap Resend.");
   }
 
-  // Clear used OTP
-  partnerOtpStore.delete(cleanPhone);
+  const consumed = await sql<{ id: string }>`
+    UPDATE otp_challenges
+    SET consumed_at = NOW()
+    WHERE id = ${challenge.id}
+      AND consumed_at IS NULL
+    RETURNING id
+  `;
+  if (!consumed || consumed.length === 0) {
+    throw new Error("Verification code has already been used. Please request a new OTP.");
+  }
 
   const defaultEmail = `${cleanPhone}@partner.orderkingpay.com`;
   const legacyEmail = `${cleanPhone}@partner.orderking.in`;

@@ -676,7 +676,7 @@ function AssistantPage() {
             </div>
           </div>
 
-          {/* Right Column: Live Kitchen Command Deck (Col 3) */}
+          {/* Right Column: Kitchen Operations Panel (Col 3) */}
           <div className="space-y-6">
             {/* Rush Buffer Panel */}
             <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-xs space-y-4">

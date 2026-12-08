@@ -80,8 +80,7 @@ export const as: MessageTree = {
     saveAddress: "ঠিকনা সংৰক্ষণ",
     outside: "সেই স্থান বৰ্তমান সেৱা ক্ষেত্ৰৰ বাহিৰত। তালিকাভুক্ত অঞ্চল বাছিব পাৰে।",
     geoDenied: "অৱস্থান অনুমতি নাকচ কৰা হৈছে। এটা অঞ্চল বাছক।",
-    simulatedPin: "লাইভ GPS অৱস্থান পিন।",
-  },
+    },
   restaurant: {
     minOrder: "নূন্যতম {amount}",
     delivery: "ডেলিভাৰী {fee}",
@@ -179,8 +178,6 @@ export const as: MessageTree = {
     deliveryFailed: "ডেলিভাৰী নহ’ল",
     otp: "ডেলিভাৰী পিন {code}",
     otpHint: "এই পিন কেৱল দুৱাৰত ৰাইডাৰক কওক।",
-    simulate: "অৰ্ডাৰ ট্ৰেকিং স্থিতি",
-    simulateHint: "ৰান্ধনিঘৰৰ বাস্তৱ সময়ৰ অৰ্ডাৰ অগ্ৰগতি।",
     noGps: "লাইভ ৰাইডাৰ জিপিএছ টেলিমেট্ৰিৰ সৈতে সংযোগ স্থাপন কৰা হৈছে।",
     cancelOrder: "অৰ্ডাৰ বাতিল",
     cancelPolicy: "ৰান্ধনিঘৰে ৰন্ধা আৰম্ভ কৰাৰ আগলৈকে বাতিল কৰিব পাৰে।",

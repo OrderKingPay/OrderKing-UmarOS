@@ -8,6 +8,7 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
   const testCityId = `city_autoreview_${Date.now()}`;
   const testZoneId = `zne_autoreview_${Date.now()}`;
   const validRestId = `rst_valid_${Date.now()}`;
+  const validNullCityRestId = `rst_valid_nullcity_${Date.now()}`;
   const invalidRestId = `rst_invalid_${Date.now()}`;
   const noCoordRestId = `rst_nocoord_${Date.now()}`;
 
@@ -46,6 +47,21 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
       ON CONFLICT DO NOTHING
     `;
 
+    // 2b. Setup Valid Restaurant with missing city_id/zone_id and initial SIMULATED data_mode (must resolve city & promote to LIVE)
+    await sql`
+      INSERT INTO restaurants (
+        id, org_id, city_id, zone_id, city, name, slug, address, phone_masked,
+        fssai_number, fssai_expiry_date, pan, bank_account, bank_ifsc, bank_name,
+        gstin, data_label, data_mode, lat, lng, status, verification_status, active
+      ) VALUES (
+        ${validNullCityRestId}, ${testOrgId}, NULL, NULL, 'Guwahati', 'Assam River Kitchen', ${validNullCityRestId},
+        'GS Road, Guwahati, Assam', '+919395065590',
+        '10326999000184', '2028-12-31', 'ABCDE1234F', '91939506558703', 'HDFC0001234', 'HDFC Bank',
+        '18ABCDE1234F1Z5', 'REAL', 'SIMULATED', 26.1445, 91.7362, 'PENDING', 'UNDER_REVIEW', false
+      )
+      ON CONFLICT DO NOTHING
+    `;
+
     // 3. Setup Invalid Restaurant (Expired FSSAI, bad PAN, simulated data)
     await sql`
       INSERT INTO restaurants (
@@ -79,8 +95,8 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
 
   afterAll(async () => {
     const sql = await getSql();
-    await sql`DELETE FROM restaurant_outlets WHERE restaurant_id IN (${validRestId}, ${invalidRestId}, ${noCoordRestId})`;
-    await sql`DELETE FROM restaurants WHERE id IN (${validRestId}, ${invalidRestId}, ${noCoordRestId})`;
+    await sql`DELETE FROM restaurant_outlets WHERE restaurant_id IN (${validRestId}, ${validNullCityRestId}, ${invalidRestId}, ${noCoordRestId})`;
+    await sql`DELETE FROM restaurants WHERE id IN (${validRestId}, ${validNullCityRestId}, ${invalidRestId}, ${noCoordRestId})`;
     await sql`DELETE FROM service_zones WHERE id = ${testZoneId}`;
     await sql`DELETE FROM cities WHERE id = ${testCityId}`;
   });
@@ -103,13 +119,15 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
 
     // Verify database state
     const sql = await getSql();
-    const restRows = await sql<{ status: string; verification_status: string; active: boolean; data_label: string }>`
-      SELECT status, verification_status, active, data_label FROM restaurants WHERE id = ${validRestId}
+    const restRows = await sql<{ status: string; verification_status: string; active: boolean; data_label: string; data_mode: string; city_id: string | null }>`
+      SELECT status, verification_status, active, data_label, data_mode, city_id FROM restaurants WHERE id = ${validRestId}
     `;
     expect(restRows[0].status).toBe("ACTIVE");
     expect(restRows[0].verification_status).toBe("VERIFIED");
     expect(restRows[0].active).toBe(true);
     expect(restRows[0].data_label).toBe("REAL");
+    expect(restRows[0].data_mode).toBe("LIVE");
+    expect(restRows[0].city_id).toBe(testCityId);
 
     // Verify outlet was created and is active
     const outletRows = await sql<{ id: string; active: boolean; data_label: string; zone_id: string }>`
@@ -186,6 +204,23 @@ describe("Umar OS Employeeless Autonomous Partner Onboarding & Fail-Closed Gate"
     expect(json.status).toBe("VERIFIED");
     expect(json.verificationStatus).toBe("VERIFIED");
     expect(json.active).toBe(true);
+  });
+
+  it("promotes newly approved partner with SIMULATED data_mode and null city_id to LIVE with resolved city_id & zone_id", async () => {
+    const result = await evaluateAndVerifyPartnerOnboarding(ws, validNullCityRestId);
+    expect(result.ok).toBe(true);
+    expect(result.verificationStatus).toBe("VERIFIED");
+    expect(result.active).toBe(true);
+
+    const sql = await getSql();
+    const rows = await sql<{ status: string; data_mode: string; data_label: string; city_id: string | null; zone_id: string | null }>`
+      SELECT status, data_mode, data_label, city_id, zone_id FROM restaurants WHERE id = ${validNullCityRestId}
+    `;
+    expect(rows[0].status).toBe("ACTIVE");
+    expect(rows[0].data_mode).toBe("LIVE");
+    expect(rows[0].data_label).toBe("REAL");
+    expect(rows[0].city_id).toBeTruthy();
+    expect(rows[0].zone_id).toBeTruthy();
   });
 
   it("rejects static OTP backdoors (950655, 123456, 065587) and enforces fail-closed phone authentication", async () => {

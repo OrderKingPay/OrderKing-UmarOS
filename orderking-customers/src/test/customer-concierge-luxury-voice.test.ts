@@ -67,9 +67,8 @@ describe("Luxury Voice Concierge & Action Pop-Up UI Audit Suite (783ded97)", () 
       expect(drawerSource).toContain("Decrease quantity");
       expect(drawerSource).toContain("Increase quantity");
 
-      // 1-Tap CTA button
-      expect(drawerSource).toContain("Confirm &amp; Pay");
-      expect(drawerSource).toContain("via KingPay UPI");
+      // Browse CTA
+      expect(drawerSource).toContain("Browse Live Kitchens");
     });
 
     it("renders high-margin suggestive selling add-on micro-toggles", () => {
@@ -117,7 +116,7 @@ describe("Luxury Voice Concierge & Action Pop-Up UI Audit Suite (783ded97)", () 
       expect(drawerSource).toContain("upi://pay?pa=orderking@ybl");
       expect(drawerSource).toContain("orderking@ybl");
       expect(drawerSource).toContain("kingpayAmountRupees");
-      expect(drawerSource).toContain("Launch UPI (PhonePe / GPay / Paytm)");
+      expect(drawerSource).toContain("Launch Installed UPI App");
     });
   });
 

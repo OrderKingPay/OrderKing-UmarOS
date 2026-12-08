@@ -151,11 +151,11 @@ async function sendViaFast2SMS(
   const url = "https://www.fast2sms.com/dev/bulkV2";
 
   let body: Record<string, unknown>;
-  if (route === "dlt") {
+  if (route === "dlt" && (process.env.FAST2SMS_DLT_TE_ID || "").trim()) {
     body = {
       route: "dlt",
       sender_id: process.env.FAST2SMS_SENDER_ID || "ORDKNG",
-      message: process.env.FAST2SMS_DLT_TE_ID || "1207161728392019283",
+      message: process.env.FAST2SMS_DLT_TE_ID || "",
       variables_values: otp,
       flash: 0,
       numbers: cleanPhone,
@@ -812,7 +812,7 @@ export async function dispatchBookingConfirmationTelecom(
     const route = (process.env.FAST2SMS_ROUTE || "dlt").trim().toLowerCase();
 
     // Branch A: TRAI DLT Route
-    if (route === "dlt") {
+    if (route === "dlt" && (process.env.FAST2SMS_DLT_TE_ID || "").trim()) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -829,7 +829,7 @@ export async function dispatchBookingConfirmationTelecom(
             body: JSON.stringify({
               route: "dlt",
               sender_id: (process.env.FAST2SMS_SENDER_ID || "ORDKNG").trim(),
-              message: (process.env.FAST2SMS_DLT_BOOKING_TE_ID || process.env.FAST2SMS_DLT_TE_ID || "1207161728392019283").trim(),
+              message: (process.env.FAST2SMS_DLT_BOOKING_TE_ID || process.env.FAST2SMS_DLT_TE_ID || "").trim(),
               variables_values: `${params.pnr}|${params.bookingId}`,
               flash: 0,
               numbers: cleanPhone,
@@ -950,15 +950,15 @@ export async function dispatchBookingConfirmationTelecom(
     }
   }
 
-  // STEP 3: All SMS channels failed — log for audit
+  // STEP 3: Fail closed when no provider succeeded
   const fallbackNotice =
-    "Telecom API credentials unconfigured. Booking confirmation logged.";
-  console.log(
-    `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone}, Voucher: ${pdfVoucherUrl})`,
+    "Telecom API credentials unconfigured or delivery failed. No SMS/WhatsApp sent.";
+  console.warn(
+    `[Telecom Gateway] ${fallbackNotice} (PNR: ${params.pnr}, Recipient: +91-${cleanPhone})`,
   );
 
   return {
-    success: true,
+    success: false,
     channelUsed: "fallback_logged",
     whatsappDelivered: false,
     smsDelivered: false,

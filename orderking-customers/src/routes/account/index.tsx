@@ -82,10 +82,14 @@ function AccountPage() {
       cityId: newCity.toLowerCase().replace(/\s+/g, "-"),
       zoneName: newArea.trim(),
       zoneId: `zone-${newArea.toLowerCase().replace(/\s+/g, "-")}`,
-      lat: 22.55,
-      lng: 88.35,
+      lat: activeLocation?.lat && !isNaN(activeLocation.lat) ? activeLocation.lat : 0,
+      lng: activeLocation?.lng && !isNaN(activeLocation.lng) ? activeLocation.lng : 0,
     });
-    toast.success(`${title} address saved`);
+    if (!activeLocation?.lat || !activeLocation?.lng) {
+      toast.info(`${title} saved on this device. Use the location selector in the top bar to pin exact delivery coordinates.`);
+    } else {
+      toast.success(`${title} address saved on this device`);
+    }
     setNewAddressOpen(false);
     setNewHouseNo("");
     setNewArea("");
@@ -165,10 +169,14 @@ function AccountPage() {
                   className="mt-4 pt-4 border-t border-slate-100 space-y-3"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    void updateProfile({ data: { name, phone, language: lang } }).then(() => {
-                      toast.success("Profile updated");
-                      setIsEditing(false);
-                    });
+                    void updateProfile({ data: { name, phone, language: lang } })
+                      .then(() => {
+                        toast.success("Profile updated");
+                        setIsEditing(false);
+                      })
+                      .catch((err) => {
+                        toast.error(err instanceof Error ? err.message : "Could not update profile.");
+                      });
                   }}
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -479,7 +487,9 @@ function AccountPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  void requestDeletion().then(() => toast.success(t("account.deleteDone")))
+                  void requestDeletion()
+                    .then(() => toast.success(t("account.deleteDone")))
+                    .catch((err) => toast.error(err instanceof Error ? err.message : "Could not submit deletion request."))
                 }
                 className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
               >

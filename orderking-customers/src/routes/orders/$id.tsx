@@ -671,7 +671,7 @@ function OrderDetailPage() {
                       Support
                     </span>
                   </div>
-                  <p className="text-xs text-muted">Tell us what went wrong and our support team will help resolve it.</p>
+                  <p className="text-xs text-muted">Report an order issue for support review.</p>
                 </div>
               </div>
               <Button

@@ -379,7 +379,7 @@ function PromotionsPage() {
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-gray-500">
-                      Configure a strict daily budget ceiling for promoted placement. Unspent daily cap is never charged.
+                      Max daily ad spend cap (unspent cap is not charged).
                     </p>
                   </div>
                 </div>

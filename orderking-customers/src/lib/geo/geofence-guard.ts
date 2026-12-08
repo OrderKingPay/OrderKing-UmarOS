@@ -16,7 +16,7 @@ export interface ActiveDeliveryZone {
 
 /**
  * Verified zones where Order King Food Delivery infrastructure is live.
- * Default flagship launch zone: Sribhumi / Karimganj core 12km radius.
+ * Primary launch zone: Sribhumi / Karimganj core 12km radius.
  */
 export const ACTIVE_DELIVERY_ZONES: ActiveDeliveryZone[] = [
   {
@@ -27,7 +27,7 @@ export const ACTIVE_DELIVERY_ZONES: ActiveDeliveryZone[] = [
     centerLng: 92.3511,
     radiusKm: 15.0,
     status: "ACTIVE",
-    description: "Launch flagship: 15km strict delivery radius across Karimganj and Sribhumi.",
+    description: "Launch zone: 15km delivery radius across Karimganj and Sribhumi.",
   },
   {
     id: "silchar_hub",

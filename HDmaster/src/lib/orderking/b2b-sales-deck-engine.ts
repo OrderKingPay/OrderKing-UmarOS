@@ -220,7 +220,7 @@ export async function getB2BPitchDeckTelemetryCore(): Promise<RealDeckTelemetry>
     // Database unavailable or tables empty
   }
 
-  // Retrieve anti-fraud report from the active military shield kernel
+  // Retrieve anti-fraud report from the active anti-fraud shield
   const fraudReport = fraudShield.getAuditReport();
 
   const hasLive = realOrdersCount > 0;
@@ -236,7 +236,7 @@ export async function getB2BPitchDeckTelemetryCore(): Promise<RealDeckTelemetry>
       targetSla: "Distance-Weighted Rider Assignment",
       p95LatencyMs: 0,
       activeFleetRiders: activeRiders,
-      algorithmMode: "PostGIS Spatial Proximity & Haversine Matrix",
+      algorithmMode: "Pure SQL Haversine Spatial Dispatch",
       isBenchmarked: hasLive,
     },
     profitMargins: {

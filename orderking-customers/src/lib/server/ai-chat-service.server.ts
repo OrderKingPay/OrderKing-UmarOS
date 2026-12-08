@@ -12,23 +12,9 @@ import {
   getProviderApiKey,
   type VerifiedModelRecord,
 } from "../ai/real-model-registry.ts";
-import {
-  getLocalRepoStatus,
-  getLocalRecentCommits,
-  inspectLocalFile,
-  searchLocalCode,
-  applyLocalPatch,
-  executeShellCommand,
-  ORDER_KING_REPOS,
-  type AllowedRepo,
-} from "../ai/workspace-repos.server.ts";
-import {
-  type AgentExecutionStep,
-} from "../ai/supreme-founder-ai-core.ts";
 import { getSql } from "../db";
-// @ts-ignore
-import { FOUNDER_TOOLS, executeFounderTool } from "../ai/founder-tools.server";
 
+export interface AgentExecutionStep { stepNumber: number; totalSteps: number; label: string; status: string; detail?: string; }
 async function getProviderApiKeyAsync(providerKey: string): Promise<string | undefined> {
   // Check process.env first (for local dev convenience)
   const envMap: Record<string, string | undefined> = {
@@ -143,80 +129,6 @@ export function resolveContextualQuery(messages: ChatMessage[]): {
   };
 }
 
-/**
- * Handles engineering and repository orders naturally.
- */
-async function tryExecuteEngineeringCommand(query: string): Promise<string | null> {
-  const q = query.toLowerCase().trim();
-
-  // 1. Git status / repo status
-  if (q.includes("git status") || q.includes("repo status") || q.includes("repository status") || q === "check project") {
-    try {
-      const hdStatus = await getLocalRepoStatus("HDmaster");
-      return [
-        `### Repository Status: HDmaster`,
-        `- **Branch**: \`${hdStatus.branch}\``,
-        `- **Working Directory**: ${hdStatus.isClean ? "Clean (no uncommitted changes)" : "Changes detected"}`,
-        `- **Changed Files**: ${hdStatus.changedFiles.length > 0 ? hdStatus.changedFiles.slice(0, 10).map((f) => `\`${f}\``).join(", ") : "None"}`,
-        `- **Path on Disk**: \`${hdStatus.path}\``,
-        `- **Connected Repositories**: ${ORDER_KING_REPOS.join(", ")}`,
-      ].join("\n");
-    } catch (err) {
-      return `### Repository Inspection\nCould not fetch git status: ${err instanceof Error ? err.message : String(err)}`;
-    }
-  }
-
-  // 2. Recent commits
-  if (q.includes("recent commit") || q.includes("git log") || q.includes("show commits")) {
-    try {
-      const commits = await getLocalRecentCommits("HDmaster", 5);
-      return [
-        `### Recent Commits: HDmaster`,
-        ...commits.map((c) => `- \`${(c as any).sha.slice(0, 8)}\` - **${(c as any).message}** (${(c as any).author}, ${(c as any).date})`),
-      ].join("\n");
-    } catch (err) {
-      return `### Commits\nCould not fetch commits: ${err instanceof Error ? err.message : String(err)}`;
-    }
-  }
-
-  // 3. Inspect a file
-  const inspectMatch = query.match(/(?:inspect|read|view|show|check)\s+(?:file\s+)?([a-zA-Z0-9_\-\.\/\\\:]+\.(?:ts|tsx|js|json|css|sql|md|html))/i);
-  if (inspectMatch && inspectMatch[1]) {
-    const rawPath = inspectMatch[1].trim();
-    try {
-      const fileData = await inspectLocalFile("HDmaster", rawPath);
-      return [
-        `### File: \`${fileData.path}\` (${fileData.totalLines} lines, ${fileData.content.length} characters)`,
-        "```typescript",
-        fileData.content.slice(0, 3500) + (fileData.content.length > 3500 ? "\n... [content truncated for preview]" : ""),
-        "```",
-      ].join("\n");
-    } catch (err) {
-      return null;
-    }
-  }
-
-  // 4. Search code
-  const searchMatch = query.match(/(?:search code|find symbol|grep code|find in code)\s+(?:for\s+)?["']?([^"']+)["']?/i);
-  if (searchMatch && searchMatch[1]) {
-    const term = searchMatch[1].trim();
-    try {
-      const results = await searchLocalCode(term, "HDmaster", 5);
-      if (results.matches.length === 0) {
-        return `### Code Search: \`${term}\`\nNo exact matches found in HDmaster codebase.`;
-      }
-      return [
-        `### Code Search Results for \`${term}\` (${results.totalMatches} matches)`,
-        ...results.matches.map((r: { file: string; line: number; text: string }) => `- **\`${r.file}:${r.line}\`**: \`${r.text.trim()}\``),
-      ].join("\n");
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
-}
-
 export function executeLocalCognitivePass(
   _query: string,
   _messages: ChatMessage[],
@@ -233,7 +145,6 @@ export function executeLocalCognitivePass(
     executionSteps: [],
   };
 }
-export const executeLocalSovereignCognitivePass = executeLocalCognitivePass;
 
 export async function executeAutonomousEmployeeTask(taskType: string, payload: any): Promise<any> {
   const startTime = Date.now();
@@ -285,282 +196,75 @@ export async function executeAutonomousEmployeeTask(taskType: string, payload: a
  * 3. If external provider missing key -> gracefully executes via Local Rule Fallback with disclosure.
  */
 export async function executeFounderAiChat(
-  _request: AiChatRequest,
-  _onStreamEvent?: (event: StreamEvent) => void
-): Promise<AiChatResult> {
-  throw new Error("Unauthorized: Founder workspace AI is disabled on customer endpoints. Use authenticated customer support concierge.");
-}
-
-async function _disabledExecuteFounderAiChat(
   request: AiChatRequest,
   onStreamEvent?: (event: StreamEvent) => void
 ): Promise<AiChatResult> {
   const startTime = Date.now();
-  const { currentQuery } = resolveContextualQuery(request.messages);
-
-  // 1. Check for real repository / engineering tool commands
-  const engineeringResult = await tryExecuteEngineeringCommand(currentQuery);
-  if (engineeringResult) {
-    onStreamEvent?.({ type: "delta", data: engineeringResult });
-    onStreamEvent?.({ type: "done", data: { text: engineeringResult } });
-
-    return {
-      text: engineeringResult,
-      modelUsed: "engineering-runtime",
-      provider: "HDmaster Workspace Tools",
-      executionSteps: [],
-      latencyMs: Date.now() - startTime,
-    };
-  }
-
-  // Business/financial queries now go through the real AI model for natural responses
-
-  // 2. Resolve Model & Provider Selection
   const registry = getVerifiedModelRegistry();
   const requestedModelId = request.modelId || "auto-orchestrator";
-
   let activeRecord = registry.find((m) => m.id === requestedModelId) || registry[0];
 
-  // Auto-Select Logic:
-  if (requestedModelId === "auto-orchestrator") {
-    const geminiKey = await getProviderApiKeyAsync("gemini");
-    const anthropicKey = await getProviderApiKeyAsync("anthropic");
-    const openaiKey = await getProviderApiKeyAsync("openai");
-    const xaiKey = await getProviderApiKeyAsync("xai");
+  const geminiKey = await getProviderApiKeyAsync("gemini");
+  const anthropicKey = await getProviderApiKeyAsync("anthropic");
+  const openaiKey = await getProviderApiKeyAsync("openai");
+  const xaiKey = await getProviderApiKeyAsync("xai");
 
-    const hasAttachment = request.messages.some((m) => m.attachments && m.attachments.length > 0);
-
-    if (hasAttachment && geminiKey) {
-      activeRecord = registry.find((m) => m.id === "gemini-2-5-pro") || activeRecord;
-    } else if (anthropicKey && (currentQuery.includes("code") || currentQuery.includes("architecture"))) {
-      activeRecord = registry.find((m) => m.id === "claude-4-6-opus") || activeRecord;
-    } else if (openaiKey) {
-      activeRecord = registry.find((m) => m.id === "gpt-5-6-sol") || activeRecord;
-    } else if (geminiKey) {
-      activeRecord = registry.find((m) => m.id === "gemini-2-5-pro") || activeRecord;
-    } else if (xaiKey) {
-      activeRecord = registry.find((m) => m.id === "grok-4-6-super") || activeRecord;
-    } else {
-      activeRecord = registry.find((m) => m.id === "local-ultra") || registry[0];
-    }
+  if (requestedModelId === "auto-orchestrator" || activeRecord.provider === "Local Core") {
+    if (geminiKey) activeRecord = registry.find((m) => m.provider === "Google") || activeRecord;
+    else if (openaiKey) activeRecord = registry.find((m) => m.provider === "OpenAI") || activeRecord;
+    else if (anthropicKey) activeRecord = registry.find((m) => m.provider === "Anthropic") || activeRecord;
+    else if (xaiKey) activeRecord = registry.find((m) => m.provider === "xAI") || activeRecord;
   }
 
-  // 3. Double Engine Consensus (Multi-Model Synthesis)
-  if (requestedModelId === "ensemble-consensus") {
-    const activeProvidersList: Array<{ name: string; id: string; provider: any; model: string }> = [];
-    const geminiKey = await getProviderApiKeyAsync("gemini");
-    const anthropicKey = await getProviderApiKeyAsync("anthropic");
-    const openaiKey = await getProviderApiKeyAsync("openai");
-    const xaiKey = await getProviderApiKeyAsync("xai");
+  const keyByProvider: Record<string, string | undefined> = {
+    google: request.apiKeys?.google || geminiKey,
+    openai: request.apiKeys?.openai || openaiKey,
+    anthropic: request.apiKeys?.anthropic || anthropicKey,
+    xai: request.apiKeys?.xai || xaiKey,
+  };
 
-    if (geminiKey) activeProvidersList.push({ name: "Google Gemini 2.0 Flash", id: "gemini", provider: new GoogleGeminiProvider(geminiKey), model: "gemini-2.0-flash" });
-    if (anthropicKey) activeProvidersList.push({ name: "Anthropic Claude 3.7", id: "anthropic", provider: new AnthropicProvider(anthropicKey), model: "claude-3-7-sonnet-20250219" });
-    if (openaiKey) activeProvidersList.push({ name: "OpenAI GPT-4o", id: "openai", provider: new OpenAIProvider(openaiKey), model: "gpt-4o" });
-    if (xaiKey) activeProvidersList.push({ name: "xAI Grok 2", id: "xai", provider: new XAIProvider(xaiKey), model: "grok-2-1212" });
-
-    if (activeProvidersList.length >= 2) {
-      // Double Engine mode
-      const engine1 = activeProvidersList[0];
-      const engine2 = activeProvidersList[1];
-
-      onStreamEvent?.({ type: "step", data: { stepNumber: 1, totalSteps: 2, label: `Engine 1 (${engine1.name}) Processing`, status: "RUNNING", detail: "Generating primary response..." } });
-      
-      let primaryResponse = "";
-      try {
-        const res1 = await engine1.provider.chat({
-          messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
-          model: engine1.model,
-        });
-        primaryResponse = res1.text;
-      } catch (e) {
-        throw e;
-      }
-      onStreamEvent?.({ type: "step", data: { stepNumber: 1, totalSteps: 2, label: `Engine 1 (${engine1.name}) Processing`, status: "COMPLETED", detail: "Primary generation complete." } });
-
-      onStreamEvent?.({ type: "step", data: { stepNumber: 2, totalSteps: 2, label: `Engine 2 (${engine2.name}) Validation`, status: "RUNNING", detail: "Validating and refining output for perfection..." } });
-      
-      let finalResponse = "";
-      try {
-        const validationMessages: any[] = [
-          ...request.messages.map((m) => ({ role: m.role, content: m.content })),
-          { role: "assistant", content: primaryResponse },
-          { role: "user", content: "Critically review your previous response. Ensure it is 100% realistic, accurate, and highly professional. Remove any meta-commentary or introductory filler. Output only the final, perfected, direct response." }
-        ];
-        
-        const res2 = await engine2.provider.chat({
-          messages: validationMessages,
-          model: engine2.model,
-        });
-        finalResponse = res2.text;
-      } catch (e) {
-        finalResponse = primaryResponse;
-      }
-      onStreamEvent?.({ type: "step", data: { stepNumber: 2, totalSteps: 2, label: `Engine 2 (${engine2.name}) Validation`, status: "COMPLETED", detail: "Validation complete." } });
-
-      onStreamEvent?.({ type: "delta", data: finalResponse });
-      onStreamEvent?.({ type: "done", data: { text: finalResponse } });
-
-      return {
-        text: finalResponse,
-        modelUsed: "double-engine-v1",
-        provider: "HDmaster Double Engine",
-        responders: [engine1.name, engine2.name],
-        executionSteps: [],
-        latencyMs: Date.now() - startTime,
-      };
-    } else if (activeProvidersList.length === 1) {
-      // Single engine fallback
-      const engine1 = activeProvidersList[0];
-      try {
-        const res1 = await engine1.provider.chat({
-          messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
-          model: engine1.model,
-        });
-        onStreamEvent?.({ type: "delta", data: res1.text });
-        onStreamEvent?.({ type: "done", data: { text: res1.text } });
-        return { text: res1.text, modelUsed: engine1.model, provider: engine1.name, responders: [engine1.name], executionSteps: [], latencyMs: Date.now() - startTime };
-      } catch (e) {
-        // fallthrough
-      }
-    }
-
-    const blockedText = "No second real AI provider is configured for consensus, or the configured providers failed. No simulated response will be returned.";
-    onStreamEvent?.({ type: "error", data: { message: blockedText } });
-    return {
-      text: blockedText,
-      modelUsed: "none",
-      provider: "None Connected",
-      responders: [],
-      executionSteps: [],
-      latencyMs: Date.now() - startTime,
-    };
+  const providerKey = activeRecord.provider.toLowerCase();
+  const apiKey = keyByProvider[providerKey];
+  if (!apiKey || activeRecord.provider === "Local Core") {
+    throw new Error("No external AI provider is configured for customer support chat.");
   }
 
-  // 4. External Cloud Provider Execution
-  if (activeRecord.provider !== "Local Core") {
-    const providerKey = activeRecord.provider.toLowerCase();
-    const apiKey = request.apiKeys?.[providerKey] || await getProviderApiKeyAsync(providerKey);
+  const providerInstance =
+    activeRecord.provider === "Google"
+      ? new GoogleGeminiProvider(apiKey)
+      : activeRecord.provider === "Anthropic"
+        ? new AnthropicProvider(apiKey)
+        : activeRecord.provider === "OpenAI"
+          ? new OpenAIProvider(apiKey)
+          : new XAIProvider(apiKey);
 
-    if (apiKey) {
-      try {
-        let providerInstance: GoogleGeminiProvider | OpenAIProvider | AnthropicProvider | XAIProvider;
+  const mappedMessages = request.messages.map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
 
-        if (activeRecord.provider === "Google") {
-          providerInstance = new GoogleGeminiProvider(apiKey);
-        } else if (activeRecord.provider === "Anthropic") {
-          providerInstance = new AnthropicProvider(apiKey);
-        } else if (activeRecord.provider === "OpenAI") {
-          providerInstance = new OpenAIProvider(apiKey);
-        } else {
-          providerInstance = new XAIProvider(apiKey);
-        }
+  const systemPrompt =
+    "You are OrderKing Customer Support Concierge. Help customers with verified order status, delivery zones, refunds, and platform information concisely and accurately. Never invent order numbers, discounts, or policies.";
 
-        const mappedMessages: any[] = request.messages.map((m) => {
-          if (m.attachments && m.attachments.length > 0) {
-            const parts: any[] = [{ type: "text", text: m.content }];
-            for (const a of m.attachments) {
-              if (a.type.startsWith("image/")) {
-                parts.push({ type: "image", mimeType: a.type, data: a.content || a.url });
-              } else {
-                parts.push({ type: "file", text: `[File ${a.name}]:\n${a.content?.slice(0,3000) || ""}` });
-              }
-            }
-            return { role: m.role, content: parts };
-          }
-          return { role: m.role, content: m.content };
-        });
+  let finalFullText = "";
+  const stream = providerInstance.stream({
+    messages: mappedMessages,
+    model: activeRecord.realApiId,
+    systemPrompt,
+  });
 
-        const systemPrompt = "You are OrderKing Operations Intelligence, an omnilingual enterprise platform assistant for operations, catalog, dispatch, and financial reconciliation. Operate with precision, authentic production data, and strict deterministic fidelity. When asked to perform an operation, execute the corresponding database operation genuinely via mapped specialized tools. Never hallucinate database records or queries. Respond concisely, professionally, and authoritatively. Do not use markdown headers for greetings.";
-
-        let finalFullText = "";
-        
-        while (true) {
-          const stream = providerInstance.stream({
-            messages: mappedMessages,
-            model: activeRecord.realApiId,
-            systemPrompt,
-            tools: [
-              
-              { name: "inspectLocalFile", description: "Read a file from disk", parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } },
-              { name: "searchLocalCode", description: "Search the codebase", parameters: { type: "object", properties: { term: { type: "string" } }, required: ["term"] } },
-              { name: "writeLocalFile", description: "Write content to a new file", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } },
-              { name: "editLocalFile", description: "Edit an existing file by providing the full new content", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } },
-              { name: "executeShellCommand", description: "Execute a shell command (windows cmd.exe)", parameters: { type: "object", properties: { command: { type: "string" } }, required: ["command"] } },
-              { name: "executeAutonomousEmployeeTask", description: "Execute real-time autonomous operational tasks replacing human employees (dispatch_routing, fraud_analysis, customer_support, financial_audit, fetch_data).", parameters: { type: "object", properties: { taskType: { type: "string" }, payload: { type: "object" } }, required: ["taskType", "payload"] } }
-            ]
-          });
-          
-          let hasToolCall = false;
-          let toolCallsToExecute: any[] = [];
-          
-          for await (const chunk of stream) {
-            if (chunk.deltaText) {
-              finalFullText += chunk.deltaText;
-              onStreamEvent?.({ type: "delta", data: chunk.deltaText });
-            }
-            if (chunk.toolCalls && chunk.toolCalls.length > 0) {
-              hasToolCall = true;
-              toolCallsToExecute = chunk.toolCalls;
-            }
-          }
-          
-          if (!hasToolCall) {
-             onStreamEvent?.({ type: "done", data: { text: finalFullText } });
-             break;
-          } else {
-             mappedMessages.push({ role: "assistant", content: finalFullText });
-             
-             for (const tc of toolCallsToExecute) {
-                onStreamEvent?.({ type: "step", data: { stepNumber: 1, totalSteps: 1, label: `Executing ${tc.name}`, status: "RUNNING", detail: "Running tool..." } });
-                let result = "";
-                if (tc.name === "inspectLocalFile") {
-                   try { const f = await inspectLocalFile("HDmaster", tc.arguments.path as string); result = f.content.slice(0, 4000); } catch(e) { result = String(e); }
-                } else if (tc.name === "searchLocalCode") {
-                   try { const s = await searchLocalCode(tc.arguments.term as string, "HDmaster", 5); result = JSON.stringify(s); } catch(e) { result = String(e); }
-                } else if (tc.name === "writeLocalFile" || tc.name === "editLocalFile") {
-                   try { const f = await applyLocalPatch("HDmaster", tc.arguments.path as string, tc.arguments.content as string); result = JSON.stringify(f); } catch(e) { result = String(e); }
-                } else if (tc.name === "executeShellCommand") {
-                   try { const c = await executeShellCommand("HDmaster", tc.arguments.command as string); result = JSON.stringify(c); } catch(e) { result = String(e); }
-                } else if (tc.name === "executeAutonomousEmployeeTask") {
-                   try { const t = await executeAutonomousEmployeeTask(tc.arguments.taskType as string, tc.arguments.payload as any); result = JSON.stringify(t); } catch(e) { result = String(e); }
-                } else {
-                   result = "Tool not found.";
-                }
-                mappedMessages.push({ role: "tool", toolCallId: tc.callId, content: result });
-             }
-          }
-        }
-
-        return {
-          text: finalFullText,
-          modelUsed: activeRecord.realApiId,
-          provider: activeRecord.provider,
-          executionSteps: [],
-          latencyMs: Date.now() - startTime,
-        };
-      } catch (err) {
-        console.warn(`[ai-chat] Provider ${activeRecord.provider} failed; refusing simulated fallback:`, err);
-        onStreamEvent?.({
-          type: "step",
-          data: {
-            stepNumber: 3,
-            totalSteps: 4,
-            label: "Provider Failure",
-            status: "WAITING",
-            detail: `${activeRecord.provider} returned an error (${err instanceof Error ? err.message : String(err)}). No simulated fallback is permitted.`,
-          },
-        });
-      }
+  for await (const chunk of stream) {
+    if (chunk.deltaText) {
+      finalFullText += chunk.deltaText;
+      onStreamEvent?.({ type: "delta", data: chunk.deltaText });
     }
   }
+  onStreamEvent?.({ type: "done", data: { text: finalFullText } });
 
-  // 5. No external provider available: fail closed.
-  const blockedText = "No real AI provider is configured for this deployment. Add a verified provider key and redeploy; no simulated or third-party fallback response will be shown.";
-  onStreamEvent?.({ type: "error", data: { message: blockedText } });
   return {
-    text: blockedText,
-    modelUsed: "none",
-    provider: "None Connected",
+    text: finalFullText,
+    modelUsed: activeRecord.realApiId,
+    provider: activeRecord.provider,
     executionSteps: [],
     latencyMs: Date.now() - startTime,
   };

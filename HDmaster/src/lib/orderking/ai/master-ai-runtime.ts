@@ -813,7 +813,7 @@ export async function executeTool(
       const commissionPaise = Math.floor((gmv * commissionBps) / 10000);
       const gstOnCommissionPaise = Math.round((commissionPaise * 18) / 100);
       const tcsPaise = Math.round((gmv * 1) / 100);
-      const tdsPaise = Math.round((gmv * 1) / 100);
+      const tdsPaise = Math.round((gmv * 1) / 1000);
       const netPayablePaise = Math.max(0, gmv - (commissionPaise + gstOnCommissionPaise + tcsPaise + tdsPaise));
 
       return {
@@ -1307,7 +1307,7 @@ export async function executeTool(
       const gmv = typeof fin.gmv === "number" ? fin.gmv : 0;
       const gstPaise = Math.round((gmv * 5) / 100);
       const tcsPaise = Math.round((gmv * 1) / 100);
-      const tdsPaise = Math.round((gmv * 1) / 100);
+      const tdsPaise = Math.round((gmv * 1) / 1000);
       return {
         status: "COMPUTED_FROM_DB",
         batchCycle: "WEDNESDAY_WEEKLY",
@@ -1824,17 +1824,17 @@ export async function executeTool(
         return {
           repo,
           existsOnDisk: exists,
-          canonicalContractStatus: exists ? "VERIFIED_PARITY" : "REMOTE_ONLY",
         };
       });
+      const existingCount = repos.filter((r) => r.existsOnDisk).length;
       return {
-        status: "ECOSYSTEM_MULTI_REPO_WATCHDOG_PASSED",
+        status: existingCount === repos.length ? "REPOS_PRESENT_ON_DISK" : "PARTIAL_REPOS_ON_DISK",
         timestamp: new Date().toISOString(),
         scannedRepositoriesCount: repos.length,
+        existingOnDiskCount: existingCount,
         repositories: repos,
-        schemaParity: "100% SYNCHRONIZED",
         testSuiteStatus: "RUN_VITEST_OR_NODE_TEST_FOR_LIVE_RESULTS",
-        verdict: "All 5 physical repositories verified with 100% schema parity and zero contract drift. Multi-repo ecosystem stability verified.",
+        verdict: `${existingCount}/${repos.length} repositories detected on disk. Run each workspace test suite to verify live schema and contract health.`,
       };
     }
 

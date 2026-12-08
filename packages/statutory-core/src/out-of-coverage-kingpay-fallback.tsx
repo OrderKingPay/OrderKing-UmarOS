@@ -35,7 +35,7 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
   const [selectedCorridor, setSelectedCorridor] = useState<DomesticFlightCorridor>(TOP_CACHED_FLIGHT_CORRIDORS[0]);
   const [billerNumber, setBillerNumber] = useState<string>('');
   const [billerCategory, setBillerCategory] = useState<'ELECTRICITY' | 'FASTAG' | 'DTH' | 'BROADBAND'>('ELECTRICITY');
-  const [vehicleRegNo, setVehicleRegNo] = useState<string>('AS-10-E-4821');
+  const [vehicleRegNo, setVehicleRegNo] = useState<string>('');
 
   const formatInrFromPaise = (paise: number): string => {
     return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -75,7 +75,7 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
                 TBO + Travelpayouts WL #23797
               </span>
               <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">
-                KV Cache {selectedCorridor.kvCacheLatencyMs}ms
+                Reference Corridor
               </span>
             </div>
             <h3 className="text-lg font-bold text-white mb-1">Instant Flights & IRCTC Rail Hub</h3>
@@ -138,7 +138,7 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
         <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 block mb-2">
-              NPCI Bharat BillPay (BBPS) Live
+              Utility Bill Pay &amp; FASTag
             </span>
             <h3 className="text-lg font-bold text-white mb-1">Utilities, FASTag & Soundbox</h3>
             <p className="text-xs text-slate-400 mb-4">
@@ -163,17 +163,18 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
               type="text"
               value={billerNumber}
               onChange={(e) => setBillerNumber(e.target.value)}
-              placeholder={billerCategory === 'FASTAG' ? 'Enter Vehicle Reg (e.g., AS10E4821)' : 'Consumer / Account No.'}
+              placeholder={billerCategory === 'FASTAG' ? 'Enter Vehicle Registration' : 'Consumer / Account No.'}
               className="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white mb-4"
             />
           </div>
 
           <button
             type="button"
+            disabled={!billerNumber.trim()}
             onClick={() =>
               onSelectService?.('BBPS_UTILITY', {
                 category: billerCategory,
-                consumerId: billerNumber || 'APDCL-788710',
+                consumerId: billerNumber.trim(),
               })
             }
             className="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition"
@@ -200,7 +201,7 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
                   className="p-3 rounded-lg bg-slate-950/80 border border-slate-800 text-xs"
                 >
                   <div className="font-semibold text-white">{offer.title}</div>
-                  <div className="text-emerald-400 mt-0.5">{offer.placementGuaranteeLabel}</div>
+                  <div className="text-emerald-400 mt-0.5">{offer.careerTrackLabel}</div>
                   <div className="flex justify-between text-slate-400 mt-1">
                     <span>Fee: {formatInrFromPaise(offer.courseFeePaise)}</span>
                     <span>Partner Credit: {formatInrFromPaise(offer.affiliateCommissionPaise)}</span>
@@ -238,11 +239,11 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1 mb-4">
               <div className="flex justify-between">
                 <span className="text-slate-400">Day Shift (06:00–18:00 IST):</span>
-                <span className="text-white font-semibold">₹650 Base Payout + Incentives</span>
+                <span className="text-white font-semibold">Per active zone rate card</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Evening Shift (18:00–23:00 IST):</span>
-                <span className="text-white font-semibold">₹500 Base Payout + Rain Surge</span>
+                <span className="text-white font-semibold">Per active zone rate card</span>
               </div>
             </div>
           </div>
@@ -256,17 +257,17 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
           </button>
         </div>
 
-        {/* 5. 24x7 Roadside Assistance (RSA) & Two-Wheeler Insurance */}
+        {/* 5. Partner Vehicle Insurance & Roadside Assistance */}
         <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between md:col-span-2">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-rose-400 block mb-2">
-              IRDAI-Compliant Partner Cover & 24x7 Highway RSA
+              Licensed Insurer Partner Portal
             </span>
             <h3 className="text-lg font-bold text-white mb-1">
-              24x7 Roadside Assistance & Instant Two-Wheeler / Commercial Insurance
+              Roadside Assistance &amp; Two-Wheeler / Commercial Insurance
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Emergency flat-tyre, battery jumpstart, fuel delivery & zero-depreciation bike/commercial policy issuance in 90 seconds.
+              Request roadside support or renew vehicle insurance directly with licensed partner providers.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -274,12 +275,12 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
                 type="text"
                 value={vehicleRegNo}
                 onChange={(e) => setVehicleRegNo(e.target.value)}
-                placeholder="Vehicle Registration No. (e.g., AS-10-E-4821)"
+                placeholder="Vehicle Registration No."
                 className="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
               />
               <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center justify-between">
-                <span className="text-slate-400">Annual RSA + Personal Accident Cover:</span>
-                <span className="text-emerald-400 font-bold">₹499.00 / yr</span>
+                <span className="text-slate-400">Coverage Quote:</span>
+                <span className="text-emerald-400 font-bold">As per partner insurer</span>
               </div>
             </div>
           </div>
@@ -289,12 +290,11 @@ export const OutOfCoverageKingPayFallback: React.FC<OutOfCoverageProps> = ({
             onClick={() =>
               onSelectService?.('RSA_INSURANCE_DISPATCH', {
                 vehicleRegNo,
-                planPaise: 49900,
               })
             }
             className="w-full py-2.5 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm transition"
           >
-            Dispatch 24x7 RSA Patrol / Issue Instant Policy
+            Open Insurance &amp; Assistance Portal
           </button>
         </div>
       </div>

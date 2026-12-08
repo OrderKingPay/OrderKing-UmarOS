@@ -426,9 +426,9 @@ export function generateTravelpayoutsHotelLink({
     };
   }
 
-  // Default: Agoda partner with CID and tracking tag
-  const cid = (typeof process !== "undefined" ? process.env?.AGODA_CID : undefined) || "1894215";
-  const agodaUrl = `https://www.agoda.com/partners/partnersearch.aspx?city=${encodeURIComponent(String(cleanCity ?? ""))}&checkin=${checkIn}&checkout=${checkOut}&rooms=${rooms}&adults=${guests}&cid=${cid}&tag=${encodeURIComponent(String(subId ?? ""))}`;
+  // Default: Agoda partner with CID and tracking tag (when configured)
+  const cid = (typeof process !== "undefined" ? process.env?.AGODA_CID : undefined)?.trim() || "";
+  const agodaUrl = `https://www.agoda.com/partners/partnersearch.aspx?city=${encodeURIComponent(String(cleanCity ?? ""))}&checkin=${checkIn}&checkout=${checkOut}&rooms=${rooms}&adults=${guests}${cid ? `&cid=${encodeURIComponent(cid)}` : ""}&tag=${encodeURIComponent(String(subId ?? ""))}`;
   return {
     url: agodaUrl,
     cleanCity,

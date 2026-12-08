@@ -57,8 +57,8 @@ export function DeliveryActions({
     try {
       toast.info(
         recipientType === "RESTAURANT"
-          ? "Connecting to restaurant via OrderKing Cloud Telephony..."
-          : "Connecting via OrderKing Cloud Telephony Bridge...",
+          ? "Connecting to restaurant..."
+          : "Connecting call...",
       );
       const res = await triggerMaskedCallFn({
         data: {
@@ -340,13 +340,13 @@ export function DeliveryActions({
       ) : null}
       {d.customer.contactAllowed && d.customer.contactMasked ? (
         <p className="text-xs text-muted-foreground">
-          Masked Customer Contact: <span className="font-mono">{getMaskedContactLabel(d.customer.contactMasked)}</span>
+          Customer: <span className="font-mono">{getMaskedContactLabel(d.customer.contactMasked)}</span>
         </p>
       ) : null}
       {d.cod ? (
         <div className="flex items-center justify-between rounded-lg border border-orange-500/40 bg-orange-500/10 px-3 py-2 text-xs">
           <span className="font-semibold text-orange-950 dark:text-orange-200">
-            Cash on Delivery (COD) Order
+            Cash on Delivery
           </span>
           <Badge tone="cod">
             {t("collectCash")} {formatPaise(d.codAmountPaise)}
@@ -510,22 +510,22 @@ export function DeliveryActions({
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-border bg-card p-3 space-y-1.5">
+          <div className="rounded-xl border border-border bg-card p-3 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-foreground">
-                Merchant Parcel Tag: #{d.orderCode}
+                Order #{d.orderCode}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-primary/10 text-primary font-bold">
-                Check Parcel Bill
+                Check Bill
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Match the physical bill attached to the parcel with Order #{d.orderCode} and enter the 4-digit pickup code from merchant staff.
+            <p className="text-[11px] text-muted-foreground">
+              Match bill &amp; enter 4-digit merchant OTP.
             </p>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Pickup Verification OTP (4 Digits)</Label>
+            <Label className="text-xs">Pickup OTP</Label>
             <Input
               inputMode="numeric"
               maxLength={4}
@@ -534,23 +534,23 @@ export function DeliveryActions({
                 setCode(e.target.value.replace(/\D/g, "").slice(0, 4));
                 setError(null);
               }}
-              placeholder="Enter 4-digit pickup OTP"
+              placeholder="4-digit OTP"
               className="font-mono text-center text-lg tracking-widest font-bold"
             />
           </div>
 
           {/* Optional Restaurant Paper Bill / Receipt Photo Capture */}
-          <div className="rounded-xl border border-border bg-card p-3 space-y-2.5">
+          <div className="rounded-xl border border-border bg-card p-3 space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Camera className="size-4 text-primary" />
                 <span className="text-xs font-bold text-foreground">
-                  Paper Bill Photo (Optional)
+                  Bill Photo (Optional)
                 </span>
               </div>
               {billPhoto ? (
                 <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="size-3.5" /> Receipt Attached
+                  <CheckCircle2 className="size-3.5" /> Attached
                 </span>
               ) : (
                 <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
@@ -558,10 +558,6 @@ export function DeliveryActions({
                 </span>
               )}
             </div>
-
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Optional: Snap a photo of the restaurant bill attached to the parcel.
-            </p>
 
             <input
               ref={billFileInputRef}
@@ -709,7 +705,7 @@ export function DeliveryActions({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                     <QrCode className="size-4 text-primary" />
-                    <span>Dynamic BharatQR UPI (Digital COD)</span>
+                    <span>BharatQR UPI</span>
                   </div>
                   <Button
                     type="button"
@@ -727,15 +723,12 @@ export function DeliveryActions({
                     <p className="text-[11px] font-bold text-black">
                       Scan via GPay / PhonePe / Paytm / BHIM
                     </p>
-                    <div className="size-40 border-2 border-black p-1 bg-white flex items-center justify-center">
-                      <img
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
-                          `upi://pay?pa=orderking@ybl&pn=OrderKingPay&am=${(cash.expectedPaise / 100).toFixed(2)}&cu=INR&tr=${d.orderCode}`,
-                        )}`}
-                        alt="Dynamic BharatQR UPI"
-                        className="size-full object-contain"
-                      />
-                    </div>
+                    <a
+                      href={`upi://pay?pa=orderking@ybl&pn=OrderKingPay&am=${(cash.expectedPaise / 100).toFixed(2)}&cu=INR&tr=${encodeURIComponent(d.orderCode)}`}
+                      className="inline-flex items-center justify-center rounded-md bg-black px-3 py-2 text-xs font-bold text-white hover:bg-neutral-800"
+                    >
+                      Open UPI App to Collect ₹{(cash.expectedPaise / 100).toFixed(2)}
+                    </a>
                     <div className="text-[10px] font-mono text-neutral-600 space-y-0.5">
                       <p>VPA: orderking@ybl · Amount: ₹{(cash.expectedPaise / 100).toFixed(2)}</p>
                       <p>Ref: Order #{d.orderCode}</p>
@@ -769,7 +762,7 @@ export function DeliveryActions({
           <div className="rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs">
             <p className="font-semibold text-foreground">Doorstep Handover</p>
             <p className="text-[11px] text-muted-foreground">
-              Ask customer for 4-digit delivery PIN or scan QR code.
+              Get 4-digit PIN or scan QR.
             </p>
           </div>
 
@@ -802,7 +795,7 @@ export function DeliveryActions({
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold">{t("enterOtp")}</Label>
                 <span className="text-[11px] font-medium text-muted-foreground">
-                  Ask customer for 4-digit delivery PIN
+                  Customer 4-digit PIN
                 </span>
               </div>
               <Input
@@ -812,7 +805,7 @@ export function DeliveryActions({
                 autoComplete="one-time-code"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                placeholder="4-digit customer handover PIN"
+                placeholder="4-digit PIN"
                 className="font-mono text-center text-xl tracking-[0.4em] font-extrabold h-12"
               />
             </div>
@@ -821,7 +814,7 @@ export function DeliveryActions({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-foreground flex items-center gap-1.5">
                   <QrCode className="size-4 text-primary" />
-                  <span>Customer Dynamic Handover QR</span>
+                  <span>Customer QR</span>
                 </span>
                 {qrVerified && (
                   <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
@@ -829,7 +822,7 @@ export function DeliveryActions({
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground">Scan customer QR or enter customer app QR code payload.</p>
+              <p className="text-[11px] text-muted-foreground">Scan or paste customer QR payload.</p>
 
               <div className="flex gap-2">
                 <Input
@@ -931,7 +924,7 @@ export function DeliveryActions({
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            Log at least 3 contact attempts and wait 10 minutes at the drop location to protect your full delivery payout before escalating.
+            Log 3 call attempts and wait 10 mins to protect payout.
           </p>
           <Button
             className="w-full"
@@ -998,7 +991,7 @@ export function DeliveryActions({
               <div className="rounded-xl border border-border bg-muted/20 p-3 text-xs">
                 <p className="font-semibold text-foreground">Trip Reassignment</p>
                 <p className="text-muted-foreground text-[11px] mt-0.5">
-                  Select a reason to reassign this order to the nearest available delivery partner.
+                  Select a reason to reassign.
                 </p>
               </div>
 

@@ -453,7 +453,7 @@ export const PRESTIGE_AWARDS_REGISTRY: FounderAwardProgram[] = [
     impactMetricsRequired: [
       "Number of local restaurant partners digitized",
       "Average monthly earnings lift for local delivery gig-workers",
-      "Consumer savings delivered vs Tier-1 aggregators",
+      "Consumer pricing transparency metrics",
     ],
     nominationWindow: "Annual (April – June cycle)",
     prReachProjected: "Doordarshan, Press Information Bureau (PIB), Economic Times, YourStory national coverage.",
@@ -486,7 +486,7 @@ export const PRESTIGE_AWARDS_REGISTRY: FounderAwardProgram[] = [
     title: "NASSCOM Emerge 50 & TiE North-East Trailblazer",
     organizer: "NASSCOM & TiE (The Indus Entrepreneurs)",
     prestigeLevel: "INDUSTRY_LEADERSHIP",
-    category: "Next-Gen Fintech & Hyperlocal Commerce Platform",
+    category: "Fintech & Hyperlocal Commerce Platform",
     impactMetricsRequired: [
       "Autonomous AI dispatch & settlement automation",
       "2G low-network offline resilience guarantee",

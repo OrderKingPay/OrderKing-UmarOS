@@ -266,10 +266,10 @@ function Login() {
             </div>
             <div>
               <p className="text-sm font-black tracking-tight leading-none text-foreground">
-                ORDERKING <span className="text-primary">DELIVERY</span>
+                ORDERKING <span className="text-primary">RIDER</span>
               </p>
               <p className="text-[11px] text-muted-foreground font-medium">
-                Delivery Partner
+                Partner
               </p>
             </div>
           </div>
@@ -353,10 +353,10 @@ function Login() {
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl font-black tracking-tight text-foreground">
-                  Enter Mobile Number
+                  Sign in
                 </h1>
-                <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                  We'll send a 6-digit OTP to verify your delivery partner account.
+                <p className="mt-1 text-xs text-muted-foreground">
+                  6-digit OTP to your mobile.
                 </p>
               </div>
 
@@ -369,7 +369,7 @@ function Login() {
               >
                 <div className="space-y-1.5">
                   <Label htmlFor="mobile-input" className="text-xs font-semibold text-foreground">
-                    10-Digit Mobile Number
+                    Mobile Number
                   </Label>
                   <div className="relative flex items-center">
                     <div className="absolute left-3 flex items-center gap-1.5 border-r border-border pr-2.5 text-sm font-bold text-foreground select-none">
@@ -423,7 +423,7 @@ function Login() {
                     to="/benefits"
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                   >
-                    <span>View Partner Rate Card &amp; Benefits</span>
+                    <span>Rate Card &amp; Benefits</span>
                     <span aria-hidden="true">&rarr;</span>
                   </Link>
                 </div>
@@ -462,10 +462,10 @@ function Login() {
                   Change Mobile Number
                 </button>
                 <h1 className="text-2xl font-black tracking-tight text-foreground">
-                  Verify Mobile Number
+                  Verify OTP
                 </h1>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Enter the 6-digit code sent to{" "}
+                  Sent to{" "}
                   <span className="font-bold text-foreground">+91-{cleanPhone}</span>
                 </p>
               </div>
@@ -474,9 +474,9 @@ function Login() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="otp-input" className="text-xs font-semibold text-foreground">
-                      6-Digit OTP Code
+                      OTP
                     </Label>
-                    <span className="text-[11px] text-muted-foreground">Auto-detecting SMS</span>
+                    <span className="text-[11px] text-muted-foreground">Auto-fill SMS</span>
                   </div>
 
                   <div className="relative">

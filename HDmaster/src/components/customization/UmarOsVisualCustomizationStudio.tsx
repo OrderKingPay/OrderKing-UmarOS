@@ -887,7 +887,7 @@ export function UmarOsVisualCustomizationStudio({
     const grossCommission = (foodOrderAmount * commissionRatePercent) / 100;
     const gstOnCommission = grossCommission * 0.18; // 18% GST on platform services (SAC 9985)
     const tcsSec52 = foodOrderAmount * 0.01; // 1% TCS
-    const tdsSec194O = foodOrderAmount * 0.01; // 1% TDS
+    const tdsSec194O = foodOrderAmount * 0.001; // 0.1% TDS Sec 194-O
     const promoDiscount = 50; // Reference ₹50 order discount
     const merchantDiscountShare = (promoDiscount * discountCoFundingMerchantPercent) / 100;
     const platformDiscountShare = promoDiscount - merchantDiscountShare;
@@ -1051,17 +1051,17 @@ export function UmarOsVisualCustomizationStudio({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-base font-bold tracking-tight text-white">
-                UmarOS Visual Customization &amp; Control Studio
+                Branding &amp; Layout Studio
               </h1>
               <Badge tone="primary" className="bg-rose-500/20 text-rose-300 border-rose-500/30 text-[10px]">
-                Founder Command
+                Admin
               </Badge>
               <Badge tone="default" className="bg-slate-800 text-slate-300 border-slate-700 text-[10px]">
                 v{engineVersion}
               </Badge>
             </div>
             <p className="text-xs text-slate-400">
-              Universal Color Science · Multilingual Quad-Editor · SDUI Layout · India Marketplace Engine
+              Colors · Translations · App Layout · Pricing
             </p>
           </div>
         </div>
@@ -1141,10 +1141,10 @@ export function UmarOsVisualCustomizationStudio({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  Visual Color Science &amp; WCAG 2.1 Accessibility Token Studio
+                  Theme Colors &amp; Contrast
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Fine-tune brand colors with real-time mathematical contrast checks for WCAG 2.1 AA (4.5:1) and AAA (7.0:1).
+                  Brand colors validated against WCAG 2.1 AA/AAA contrast ratios.
                 </p>
               </div>
 
@@ -2015,14 +2015,14 @@ export function UmarOsVisualCustomizationStudio({
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900">
-                      UmarOS Universal Logistics, Economics &amp; Fleet Command
+                      Logistics &amp; Fleet Controls
                     </h2>
                     <Badge tone={operatingMode === "MANUAL_OVERRIDE" ? "primary" : "success"} className="text-[10px]">
-                      {operatingMode === "MANUAL_OVERRIDE" ? "Manual Override Dictation" : "Self-Tuning Algorithmic Mode"}
+                      {operatingMode === "MANUAL_OVERRIDE" ? "Manual Override" : "Auto Mode"}
                     </Badge>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Real-time parametric control plane with instantaneous SSE edge sync to Customer, Partner, and Rider apps.
+                    Parameters synced across Customer, Partner, and Rider apps.
                   </p>
                 </div>
               </div>
@@ -2575,7 +2575,7 @@ export function UmarOsVisualCustomizationStudio({
                 <div className="grid grid-cols-3 gap-2">
                   <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
                     <div className="flex justify-between text-[10px] font-bold">
-                      <span>Tier 1 (Starter)</span>
+                      <span>Starter Plan</span>
                       <span className="font-mono text-rose-600">{commissionTierStarterPercent}%</span>
                     </div>
                     <input
@@ -2590,7 +2590,7 @@ export function UmarOsVisualCustomizationStudio({
                   </div>
                   <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
                     <div className="flex justify-between text-[10px] font-bold">
-                      <span>Tier 2 (Standard)</span>
+                      <span>Standard Plan</span>
                       <span className="font-mono text-rose-600">{commissionTierStandardPercent}%</span>
                     </div>
                     <input
@@ -2605,7 +2605,7 @@ export function UmarOsVisualCustomizationStudio({
                   </div>
                   <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
                     <div className="flex justify-between text-[10px] font-bold">
-                      <span>Tier 3 (Premium)</span>
+                      <span>Premium Plan</span>
                       <span className="font-mono text-rose-600">{commissionTierPremiumPercent}%</span>
                     </div>
                     <input

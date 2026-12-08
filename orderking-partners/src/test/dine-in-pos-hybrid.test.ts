@@ -45,14 +45,18 @@ describe("DineIn POS Hybrid & Table Management", () => {
     it("authorizes discount only with authenticated manager PIN", () => {
       const bill = 200000; // ₹2,000.00
 
+      // Fail-closed when no configured manager PIN exists
+      const unconfigured = applyManagerComplimentaryDiscount(bill, 20, "1234");
+      expect(unconfigured.authorized).toBe(false);
+
       // Unauthorized PIN
-      const denied = applyManagerComplimentaryDiscount(bill, 15, "0000");
+      const denied = applyManagerComplimentaryDiscount(bill, 15, "0000", ["4829"]);
       expect(denied.authorized).toBe(false);
       expect(denied.discountPaise).toBe(0);
       expect(denied.finalBillPaise).toBe(bill);
 
-      // Authorized PIN (e.g. 1234)
-      const approved = applyManagerComplimentaryDiscount(bill, 20, "1234");
+      // Authorized configured manager PIN
+      const approved = applyManagerComplimentaryDiscount(bill, 20, "4829", ["4829"]);
       expect(approved.authorized).toBe(true);
       expect(approved.discountPaise).toBe(40000); // 20% of 200000 = 40000
       expect(approved.finalBillPaise).toBe(160000); // ₹1,600.00
@@ -60,7 +64,7 @@ describe("DineIn POS Hybrid & Table Management", () => {
 
     it("clamps discount between 0% and 100%", () => {
       const bill = 100000;
-      const overDiscount = applyManagerComplimentaryDiscount(bill, 150, "5566");
+      const overDiscount = applyManagerComplimentaryDiscount(bill, 150, "7391", ["7391"]);
       expect(overDiscount.authorized).toBe(true);
       expect(overDiscount.discountPaise).toBe(100000);
       expect(overDiscount.finalBillPaise).toBe(0);

@@ -173,9 +173,7 @@ export function ScanQrModal({
     transactionRef: merchantDynamicTxnRef,
     transactionNote: `OrderKing Order Settlement ${merchantDynamicTxnRef}`,
   });
-  const merchantQrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(String(
-    merchantUpiIntentUri
-   ?? ""))}&bgcolor=FFFFFF&color=090D16`;
+  
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
@@ -257,18 +255,7 @@ export function ScanQrModal({
                 </div>
               </div>
 
-              {/* QR Image */}
-              <div className="bg-white p-3.5 rounded-2xl shadow-2xl ring-4 ring-orange-400/20 mb-3">
-                <img
-                  src={merchantQrImageUrl}
-                  alt="Scan to Pay OrderKing UPI"
-                  width={200}
-                  height={200}
-                  loading="lazy"
-                  decoding="async"
-                  className="rounded-xl w-44 h-44 object-contain"
-                />
-              </div>
+              <div className="w-full rounded-xl bg-slate-900 border border-orange-400/30 p-3 mb-3 text-[11px] font-mono text-orange-200 break-all">{merchantUpiIntentUri}</div>
 
               <p className="text-2xl font-black font-mono text-white mt-1">
                 ₹{dynamicOrderRupees.toFixed(2)}

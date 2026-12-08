@@ -174,11 +174,11 @@ describe("NPCI UPI Intent & Dynamic BharatQR Engine", () => {
 
   describe("Founder's Verified UPI Injection & Zero-Mock Payment Routing", () => {
     it("has all 5 verified founder UPI IDs correctly configured", () => {
-      expect(FOUNDER_UPI_VPAS.phonepe).toBe("9395065587@ybl");
-      expect(FOUNDER_UPI_VPAS.paytm).toBe("9395065587@pthdfc");
-      expect(FOUNDER_UPI_VPAS.cred).toBe("9395065587@yescred");
-      expect(FOUNDER_UPI_VPAS.bhim).toBe("9395065587@upi");
-      expect(FOUNDER_UPI_VPAS.amazonpay).toBe("9395065587@apl");
+      expect(FOUNDER_UPI_VPAS.phonepe).toBe("orderking@ybl");
+      expect(FOUNDER_UPI_VPAS.paytm).toBe("orderking@ybl");
+      expect(FOUNDER_UPI_VPAS.cred).toBe("orderking@ybl");
+      expect(FOUNDER_UPI_VPAS.bhim).toBe("orderking@ybl");
+      expect(FOUNDER_UPI_VPAS.amazonpay).toBe("orderking@ybl");
 
       // All verified VPAs must pass strict NPCI format validation
       expect(isValidVPA(FOUNDER_UPI_VPAS.phonepe)).toBe(true);
@@ -196,37 +196,37 @@ describe("NPCI UPI Intent & Dynamic BharatQR Engine", () => {
       });
 
       // PhonePe
-      expect(intents.phonepe.vpa).toBe("9395065587@ybl");
+      expect(intents.phonepe.vpa).toBe("orderking@ybl");
       expect(intents.phonepe.intentUrl).toBe(
-        "upi://pay?pa=9395065587%40ybl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
+        "upi://pay?pa=orderking%40ybl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
       );
       expect(intents.phonepe.appDeepLink).toContain("phonepe://pay?");
 
       // Paytm
-      expect(intents.paytm.vpa).toBe("9395065587@pthdfc");
+      expect(intents.paytm.vpa).toBe("orderking@ybl");
       expect(intents.paytm.intentUrl).toBe(
-        "upi://pay?pa=9395065587%40pthdfc&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
+        "upi://pay?pa=orderking%40ybl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
       );
       expect(intents.paytm.appDeepLink).toContain("paytmmp://pay?");
 
       // Cred
-      expect(intents.cred.vpa).toBe("9395065587@yescred");
+      expect(intents.cred.vpa).toBe("orderking@ybl");
       expect(intents.cred.intentUrl).toBe(
-        "upi://pay?pa=9395065587%40yescred&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
+        "upi://pay?pa=orderking%40ybl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
       );
       expect(intents.cred.appDeepLink).toContain("cred://pay?");
 
       // BHIM
-      expect(intents.bhim.vpa).toBe("9395065587@upi");
+      expect(intents.bhim.vpa).toBe("orderking@ybl");
       expect(intents.bhim.intentUrl).toBe(
-        "upi://pay?pa=9395065587%40upi&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
+        "upi://pay?pa=orderking%40ybl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
       );
       expect(intents.bhim.appDeepLink).toContain("bhim://pay?");
 
       // Amazon Pay
-      expect(intents.amazonpay.vpa).toBe("9395065587@apl");
+      expect(intents.amazonpay.vpa).toBe("orderking@ybl");
       expect(intents.amazonpay.intentUrl).toBe(
-        "upi://pay?pa=9395065587%40apl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
+        "upi://pay?pa=orderking%40ybl&pn=OrderKingPay&am=499.00&cu=INR&tn=Feast%20Order&tr=ORDK-TEST-001&mc=5812&mode=02"
       );
       expect(intents.amazonpay.appDeepLink).toContain("amazonpay://pay?");
     });
@@ -236,7 +236,7 @@ describe("NPCI UPI Intent & Dynamic BharatQR Engine", () => {
         amountInRupees: 1200,
         transactionRef: "TXN-AP-99",
       });
-      expect(amazonPayUri).toContain("pa=9395065587%40apl");
+      expect(amazonPayUri).toContain("pa=orderking%40ybl");
       expect(amazonPayUri).toContain("pn=OrderKingPay");
       expect(amazonPayUri).toContain("am=1200.00");
       expect(amazonPayUri).toContain("cu=INR");

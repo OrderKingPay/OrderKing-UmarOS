@@ -62,7 +62,7 @@ export function QuoteLines({ lines, locale }: { lines: QuoteLine[]; locale: stri
         );
       })}
 
-      {/* 24K Gold & Obsidian Luxury Grand Total Card */}
+      {/* Grand Total Card */}
       {total ? (
         <div
           className="relative overflow-hidden mt-3 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex items-center justify-between text-white shadow-[0_8px_25px_rgba(245,158,11,0.22)] border border-orange-400/40 transform-gpu transition-all duration-300"

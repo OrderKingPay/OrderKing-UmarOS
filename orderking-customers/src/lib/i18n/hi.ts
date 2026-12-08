@@ -80,8 +80,7 @@ export const hi: MessageTree = {
     saveAddress: "पता सेव करें",
     outside: "यह बिंदु मौजूदा सेवा क्षेत्र से बाहर है। सूची में से इलाका चुन सकते हैं।",
     geoDenied: "लोकेशन अनुमति नहीं मिली। कोई इलाका चुनें।",
-    simulatedPin: "लाइव GPS लोकेशन पिन।",
-  },
+    },
   restaurant: {
     minOrder: "न्यूनतम {amount}",
     delivery: "डिलीवरी {fee}",
@@ -179,8 +178,6 @@ export const hi: MessageTree = {
     deliveryFailed: "डिलीवरी नहीं हुई",
     otp: "डिलीवरी पिन {code}",
     otpHint: "यह पिन केवल दरवाज़े पर राइडर को बताएँ।",
-    simulate: "ऑर्डर ट्रैकिंग स्थिति",
-    simulateHint: "रसोई के रीयल-टाइम ऑर्डर चरण।",
     noGps: "लाइव राइडर जीपीएस टेलीमेट्री से कनेक्ट हो रहा है।",
     cancelOrder: "ऑर्डर रद्द करें",
     cancelPolicy: "रसोई पकाना शुरू करने से पहले रद्द कर सकते हैं।",

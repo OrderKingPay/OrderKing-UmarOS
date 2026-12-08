@@ -184,7 +184,7 @@ export const disputeCustomerComplaint = createServerFn({ method: "POST" })
           now(),
           now()
         )
-      `.catch(() => {});
+      `;
 
       await sql`
         insert into merchant_penalty_disputes (
@@ -203,7 +203,7 @@ export const disputeCustomerComplaint = createServerFn({ method: "POST" })
           'PENDING',
           now()
         )
-      `.catch(() => {});
+      `;
 
       await writeAudit(sql, {
         restaurantId: ctx.restaurantId,
@@ -422,7 +422,7 @@ function buildVerifiedSqlAdvisorReply(question: string, snap: SqlAdvisorSnapshot
 
   // Disputes & Cancellations
   if (q.includes("dispute") || q.includes("refund") || q.includes("spill") || q.includes("missing") || q.includes("cancel") || q.includes("ক্যান্সেল") || q.includes("ক্ষতিপূরণ") || q.includes("कैंसिल") || q.includes("विवाद")) {
-    return `Order Dispute & Reimbursement Policy for ${snap.restaurantName}:\n• Delivery Spills / Transit Damage: Assigned 100% to logistics fault; your restaurant earnings are fully protected with ₹0 deduction.\n• Customer Cancellations After Kitchen Prep: 100% food value reimbursed to merchant.\n• Missing Items: Deduction is strictly limited to the value of the missing item with zero penalty.\n• All active dispute claims can be reviewed in the Guest Reviews & Disputes section.`;
+    return `Order Dispute & Reimbursement Policy for ${snap.restaurantName}:\n• Delivery Spills / Transit Damage: Reviewed under platform logistics policy; verified transit damage is eligible for restaurant payout protection.\n• Customer Cancellations After Kitchen Prep: Food value reimbursement is evaluated against kitchen preparation status and order policy.\n• Missing Items: Deduction is limited to the value of the missing item.\n• All active dispute claims can be reviewed in the Guest Reviews & Disputes section.`;
   }
 
   // Busy Hours & Demand
@@ -905,6 +905,7 @@ export const sendKingAiTestNotification = createServerFn({ method: "POST" })
         select gstin, pan from restaurants where id = ${ctx.restaurantId} limit 1
       `;
 
+      let dispatchSuccess = false;
       let messageSummary = "";
       if (data.channel === "whatsapp") {
         const payload = {
@@ -919,6 +920,7 @@ export const sendKingAiTestNotification = createServerFn({ method: "POST" })
           commissionPaise: s.commission_paise,
         };
         const res = await dispatchKingAiWhatsappShiftReport(payload);
+        dispatchSuccess = res.success;
         messageSummary = res.summary;
       } else if (data.channel === "sms") {
         const payload = {
@@ -929,6 +931,7 @@ export const sendKingAiTestNotification = createServerFn({ method: "POST" })
           details: "Kitchen surge throttle alert active: SLA adjusted to 35m due to high live order volume.",
         };
         const res = await dispatchKingAiSmsEmergency(payload);
+        dispatchSuccess = res.success;
         messageSummary = res.summary;
       } else if (data.channel === "email") {
         const payload = {
@@ -945,7 +948,18 @@ export const sendKingAiTestNotification = createServerFn({ method: "POST" })
           tcsPaise: Math.round(s.sales_paise * 0.005),
         };
         const res = await dispatchKingAiEmailTaxDocument(payload);
+        dispatchSuccess = res.success;
         messageSummary = res.summary;
+      }
+
+      if (!dispatchSuccess) {
+        return {
+          ok: false as const,
+          channel: data.channel,
+          destination,
+          error: messageSummary || `Failed to dispatch ${data.channel} notification.`,
+          message: messageSummary || `Failed to dispatch ${data.channel} notification.`,
+        };
       }
 
       await sql`

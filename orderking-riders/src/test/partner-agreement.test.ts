@@ -44,7 +44,7 @@ describe("OrderKing Partner Agreement (Code on Social Security, 2020)", () => {
     expect(markdown.toLowerCase()).not.toContain(FORBIDDEN_LEGACY_MARKET_LEADER);
     expect(markdown).toContain("Orderkingpay");
     expect(markdown).toContain("Code on Social Security, 2020");
-    expect(markdown).toContain("INR 10,00,000");
+    expect(markdown).toContain("subject to active policy schedule");
   });
 
   it("verifies statutory welfare and insurance parameters", () => {
@@ -52,8 +52,8 @@ describe("OrderKing Partner Agreement (Code on Social Security, 2020)", () => {
       "Code on Social Security, 2020 (Act 36 of 2020)"
     );
     expect(ORDERKING_PARTNER_AGREEMENT_METADATA.welfareFundRate).toContain("1.5%");
-    expect(ORDERKING_PARTNER_AGREEMENT_METADATA.accidentalDeathCover).toContain("10,00,000");
-    expect(ORDERKING_PARTNER_AGREEMENT_METADATA.hospitalizationCover).toContain("1,00,000");
+    expect(ORDERKING_PARTNER_AGREEMENT_METADATA.accidentalDeathCover).toContain("policy schedule");
+    expect(ORDERKING_PARTNER_AGREEMENT_METADATA.hospitalizationCover).toContain("policy schedule");
     expect(ORDERKING_PARTNER_AGREEMENT_METADATA.minimumFloorPayout).toContain("35");
   });
 });

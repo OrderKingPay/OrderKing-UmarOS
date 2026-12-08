@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { TravelSkeleton } from "@/components/skeletons/travel-skeleton";
 import { AppErrorComponent } from "@/lib/error-component";
 import { AirportAutoSuggest, StationAutoSuggest } from "@/components/fintech/travel-autosuggest";
+import { useLocationStore } from "@/lib/stores/location";
 
 export const Route = createFileRoute("/travel/")({
   validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
@@ -220,7 +221,6 @@ export interface SavedTripReference {
   notes: string;
   createdAt: string;
   carrierETicket?: CarrierETicket;
-  sovereignETicket?: CarrierETicket;
 }
 
 const SAVED_TRIPS_STORAGE_KEY = "orderking_saved_trips_v1";
@@ -335,8 +335,9 @@ export function TravelPage() {
   const [hotelsSearched, setHotelsSearched] = useState(false);
 
   // Cab Search State
-  const [cabPickup] = useState("Terminal 3, IGI Airport (DEL)");
-  const [cabDrop] = useState("Connaught Place, New Delhi");
+  const activeCity = useLocationStore((s) => s.location?.cityName || "Karimganj");
+  const [cabPickup, setCabPickup] = useState(() => `${activeCity} Station / City Center`);
+  const [cabDrop, setCabDrop] = useState("");
 
   // Holiday Tours & Spiritual Tour Desk State
   const [toursSubCategory, setToursSubCategory] = useState<"holidays" | "pilgrimage">("holidays");
@@ -570,7 +571,7 @@ export function TravelPage() {
   const handleOpenTripLiveStatus = (trip: SavedTripReference) => {
     if (!trip) return;
 
-    const activeTicket = trip.carrierETicket || trip.sovereignETicket;
+    const activeTicket = trip.carrierETicket;
     if (activeTicket) {
       setActiveTicketModal(activeTicket);
       return;
@@ -1142,7 +1143,7 @@ export function TravelPage() {
                           : "Search live fares above or open direct carrier portals below."}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Use the official airline portals below for real-time schedules and seat inventory, or request a concierge quote.
+                        Use the official airline portals below for live schedules or request a travel quote.
                       </p>
                     </div>
                     <Button
@@ -1662,11 +1663,11 @@ export function TravelPage() {
                     Hotels &amp; Accommodations
                   </span>
                   <h2 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
-                    Book Hotels &amp; Resorts Worldwide
+                    Hotels &amp; Resorts
                   </h2>
                 </div>
                 <span className="text-[11px] font-bold text-orange-900 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full self-start">
-                  Direct Hotel Portals &amp; Concierge Quotes
+                  Direct Portals &amp; Custom Quotes
                 </span>
               </div>
 
@@ -1859,7 +1860,7 @@ export function TravelPage() {
                           : "Search live stays above or open partner checkout for live room inventory."}
                       </p>
                       <p className="text-[11px] text-slate-600">
-                        Compare verified room tariffs directly on Booking.com or request a concierge hotel booking quote.
+                        Compare room rates on Booking.com or request a hotel quote.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -2133,7 +2134,7 @@ export function TravelPage() {
                     className={cn(
                       "px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer border",
                       toursSubCategory === "holidays"
-                        ? "bg-orange-400 text-slate-950 border-orange-300 shadow-md scale-102"
+                        ? "bg-orange-400 text-slate-950 border-orange-300 shadow-md scale-[1.02]"
                         : "bg-white/10 text-white border-white/20 hover:bg-white/20"
                     )}
                   >
@@ -2147,7 +2148,7 @@ export function TravelPage() {
                     className={cn(
                       "px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer border",
                       toursSubCategory === "pilgrimage"
-                        ? "bg-orange-400 text-slate-950 border-orange-300 shadow-md scale-102"
+                        ? "bg-orange-400 text-slate-950 border-orange-300 shadow-md scale-[1.02]"
                         : "bg-white/10 text-white border-white/20 hover:bg-white/20"
                     )}
                   >
@@ -2167,7 +2168,7 @@ export function TravelPage() {
                         <span>National &amp; International Tours</span>
                       </h3>
                       <p className="text-xs text-slate-500">
-                        Domestic and international holiday itineraries arranged via direct concierge quotation.
+                        Domestic and international holiday itineraries arranged on request.
                       </p>
                     </div>
                     <button
@@ -2376,7 +2377,7 @@ export function TravelPage() {
                           <div className="flex items-baseline justify-between">
                             <div>
                               <span className="text-xs font-black text-slate-700">
-                                Custom Quotation · Concierge Pricing
+                                Custom Quote
                               </span>
                             </div>
                             <span className="text-[10px] font-bold text-slate-500">
@@ -2539,43 +2540,43 @@ export function TravelPage() {
                         // SANATAN HINDU PACKAGES
                         {
                           id: "pkg-kashi-ayodhya-4d",
-                          title: "Sacred Kashi Vishwanath & Ayodhya Ram Mandir Express",
+                          title: "Kashi Vishwanath & Ayodhya Ram Mandir Yatra",
                           destination: "Varanasi, Ayodhya & Prayagraj",
                           duration: "3 Nights / 4 Days",
-                          category: "Sacred Hindu Circuit",
+                          category: "Hindu Pilgrimage Circuit",
                           faith: "SANATAN",
                           badgeColor: "bg-orange-600",
                           image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?w=600&auto=format&fit=crop&q=80",
                           inclusions: [
-                            "Express Vande Bharat / Rajdhani Rail Berths Included",
-                            "Ram Janmabhoomi Darshan Booking Assistance & Prasad",
-                            "Kashi Vishwanath Corridor Aarti Darshan Assistance",
-                            "Private Ganga Aarti Boat Ride at Dashashwamedh Ghat",
-                            "Heritage Haveli Stay with Pure Satvik Meals",
+                            "Vande Bharat / Rajdhani Rail Tickets",
+                            "Ram Janmabhoomi Darshan Assistance & Prasad",
+                            "Kashi Vishwanath Corridor Aarti Assistance",
+                            "Ganga Aarti Boat Ride at Dashashwamedh Ghat",
+                            "Heritage Stay with Satvik Meals",
                           ],
                           departureCity: "Delhi / Patna / Guwahati",
                         },
                         {
                           id: "pkg-kamakhya-sacred",
-                          title: "Maa Kamakhya Devi Temple Darshan & Brahmaputra Yatra",
+                          title: "Maa Kamakhya Devi Temple Darshan & Brahmaputra",
                           destination: "Guwahati & Nilachal Hills (Assam)",
                           duration: "2 Nights / 3 Days",
-                          category: "Sacred Hindu Circuit",
+                          category: "Hindu Pilgrimage Circuit",
                           faith: "SANATAN",
                           badgeColor: "bg-orange-600",
                           image: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=600&auto=format&fit=crop&q=80",
                           inclusions: [
-                            "Temple Entry Coordination for Maa Kamakhya Devi",
-                            "Private Chauffeur Pickup from Sribhumi / Silchar / Guwahati",
-                            "Sunset Brahmaputra River Cruise with Aarti",
-                            "Satvik Dining & Heritage Riverside Resort",
+                            "Maa Kamakhya Devi Darshan Coordination",
+                            "Pickup from Sribhumi / Silchar / Guwahati",
+                            "Brahmaputra River Cruise with Evening Aarti",
+                            "Satvik Dining & Riverside Stay",
                           ],
                           departureCity: "Assam / Northeast / Bengal",
                         },
                         {
                           id: "pkg-chardham-yatra",
-                          title: "Maha Char Dham Yatra (Kedarnath, Badrinath, Gangotri)",
-                          destination: "Uttarakhand Sacred Himalayan Circuit",
+                          title: "Char Dham Yatra (Kedarnath, Badrinath, Gangotri)",
+                          destination: "Uttarakhand Pilgrimage Circuit",
                           duration: "9 Nights / 10 Days",
                           category: "Sacred Hindu Circuit",
                           faith: "SANATAN",
@@ -2693,7 +2694,7 @@ export function TravelPage() {
                                     destination: pkg.destination,
                                   });
                                 }}
-                                className="w-full h-11 rounded-2xl bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-900 text-white font-black text-xs shadow-md transition-all active:scale-98 flex items-center justify-center gap-2"
+                                className="w-full h-11 rounded-2xl bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-900 text-white font-black text-xs shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                               >
                                 <Compass className="size-4 text-orange-200" />
                                 <span>Request Tour Quote</span>

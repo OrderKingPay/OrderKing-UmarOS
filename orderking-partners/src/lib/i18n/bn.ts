@@ -106,8 +106,6 @@ export const bn: MessageTree = {
     received: "অর্ডার এসেছে",
     items: "খাবারের পদ",
     prepTime: "রান্নার সময়",
-    simulateRider: "টেস্ট ফ্লিট ডিসপ্যাচ",
-    simulateRiderHint: "টেস্টিং মোডের জন্য প্রযোজ্য। আসল অর্ডারে ডেলিভারি পার্টনার স্বয়ংক্রিয়ভাবে নিযুক্ত হয়।",
   },
   kitchen: {
     title: "কিচেন ডিসপ্লে সিস্টেম",

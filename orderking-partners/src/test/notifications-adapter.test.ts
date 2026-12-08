@@ -23,7 +23,8 @@ describe("Notifications Adapter & Messaging Engine", () => {
     }
 
     const email = channels.find((c) => c.channel === "email");
-    expect(email?.provider).toBe("KingAI-Tax-Mailer");
+    expect(email?.provider).toBeTruthy();
+    expect(email?.provider).not.toBe("KingAI-Tax-Mailer");
   });
 
   it("builds WhatsApp shift report with King AI branding and accurate Order King commission", () => {

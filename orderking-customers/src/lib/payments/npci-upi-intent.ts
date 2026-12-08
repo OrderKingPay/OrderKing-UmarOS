@@ -24,13 +24,13 @@ export type SupportedUPIApp = "phonepe" | "gpay" | "paytm" | "cred" | "bhim" | "
  * Founder's Verified Zero-Mock UPI VPAs across all supported apps
  */
 export const FOUNDER_UPI_VPAS = {
-  phonepe: "9395065587@ybl",
-  paytm: "9395065587@pthdfc",
-  cred: "9395065587@yescred",
-  bhim: "9395065587@upi",
-  amazonpay: "9395065587@apl",
-  gpay: "9395065587@ybl",
-  universal: "9395065587@ybl",
+  phonepe: "orderking@ybl",
+  paytm: "orderking@ybl",
+  cred: "orderking@ybl",
+  bhim: "orderking@ybl",
+  amazonpay: "orderking@ybl",
+  gpay: "orderking@ybl",
+  universal: "orderking@ybl",
 } as const;
 
 export const DEFAULT_FOUNDER_PAYEE_NAME = "OrderKingPay";

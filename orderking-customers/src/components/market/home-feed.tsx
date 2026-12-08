@@ -122,11 +122,11 @@ export const CATEGORY_MATCH_MAP: Record<string, string[]> = {
 
 export const VERIFIED_AVAILABLE_KITCHENS: RestaurantCard[] = [];
 
-export const ACTIVE_FLAGSHIP_HUBS = [
+export const ACTIVE_SERVICE_HUBS = [
   {
     id: "delhi-cp",
     name: "Connaught Place Central",
-    flagshipLabel: "Delhi NCR Zone",
+    zoneLabel: "Delhi NCR Zone",
     description: "North Indian, Mughlai and Local Kitchens",
     cityId: "del",
     cityName: "New Delhi",
@@ -142,7 +142,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "sribhumi-core",
     name: "Sribhumi Core",
-    flagshipLabel: "Karimganj / Assam Zone",
+    zoneLabel: "Karimganj / Assam Zone",
     description: "Sylheti, Bengali and Assamese Kitchens",
     cityId: "karimganj",
     cityName: "Sribhumi / Karimganj",
@@ -158,7 +158,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "mumbai-metro",
     name: "Mumbai Metropolitan",
-    flagshipLabel: "Bandra / BKC Zone",
+    zoneLabel: "Bandra / BKC Zone",
     description: "Seafood, Cafes and Late Night Kitchens",
     cityId: "mum",
     cityName: "Mumbai",
@@ -174,7 +174,7 @@ export const ACTIVE_FLAGSHIP_HUBS = [
   {
     id: "bengaluru-hub",
     name: "Bengaluru Tech Hub",
-    flagshipLabel: "Indiranagar Zone",
+    zoneLabel: "Indiranagar Zone",
     description: "Burgers, Bakeries and South Indian Kitchens",
     cityId: "blr",
     cityName: "Bengaluru",
@@ -221,7 +221,7 @@ export function HomeFeed({
     customization?.isFeatureEnabled?.("monsoon_mode")
   );
 
-  // Secondary quick filter tags & Zomato-style Sort/Filter sheet
+  // Secondary quick filter tags & Sort/Filter sheet
   const [filterFast, setFilterFast] = useState(false);
   const [filterRating, setFilterRating] = useState(false);
   const [filterOffers, setFilterOffers] = useState(false);
@@ -454,7 +454,7 @@ export function HomeFeed({
           </div>
 
           <div className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-2 scrollbar-none pt-1 items-center">
-            {/* "All" Category Pill (1:1 with Zomato) */}
+            {/* "All" Category Pill */}
             <button
               type="button"
               onClick={() => setSelectedCategory(null)}
@@ -499,7 +499,7 @@ export function HomeFeed({
                   onClick={() => setSelectedCategory(isSelected ? null : c.slug)}
                   className="group flex flex-col items-center shrink-0 w-16 sm:w-20 text-center select-none focus:outline-none transition-transform active:scale-95 cursor-pointer"
                 >
-                  {/* Distinct luxury circular dish plate */}
+                  {/* Circular dish plate */}
                   <div
                     className={cn(
                       "size-16 sm:size-20 rounded-full p-1 bg-white transition-all duration-300 shadow-[0_4px_14px_rgba(0,0,0,0.08)] border relative",
@@ -537,10 +537,10 @@ export function HomeFeed({
         </section>
       )}
 
-      {/* 2. SECONDARY QUICK FILTER PILLS (Zomato 1:1 Parity) & RESULT COUNT */}
+      {/* Quick filter pills and result count */}
       {(list.data?.restaurants?.length ?? 0) > 0 && <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
         <div className="flex items-center gap-2 shrink-0">
-          {/* Filters & Sort Button (Zomato 1:1) */}
+          {/* Filters & Sort Button */}
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
@@ -556,7 +556,7 @@ export function HomeFeed({
             <ChevronDown className={cn("size-3", activeFilterCount > 0 ? "text-white/90" : "text-gray-500")} />
           </button>
 
-          {/* Fast Delivery: Zomato standard pill */}
+          {/* Fast Delivery pill */}
           <button
             type="button"
             onClick={() => setFilterFast(!filterFast)}
@@ -571,7 +571,7 @@ export function HomeFeed({
             <span>Fast Delivery</span>
           </button>
 
-          {/* Pure Veg Filter: Zomato standard green dot & badge */}
+          {/* Pure Veg Filter pill */}
           <button
             type="button"
             onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
@@ -603,7 +603,7 @@ export function HomeFeed({
             <span>Rating 4.0+</span>
           </button>
 
-          {/* Great Offers: Zomato standard pill */}
+          {/* Great Offers pill */}
           <button
             type="button"
             onClick={() => setFilterOffers(!filterOffers)}
@@ -663,7 +663,7 @@ export function HomeFeed({
         </section>
       )}
 
-      {/* RESTAURANTS GRID (Zomato 1:1) */}
+      {/* RESTAURANTS GRID */}
       <section aria-label="Restaurants Grid" className="pt-2">
         {!isZeroDeliveryInRadius && (
           <div className="mb-3 flex items-center justify-between">
@@ -785,7 +785,7 @@ export function HomeFeed({
 
                 {/* Popular Locations */}
                 <div
-                  data-testid="flagship-viewing-mode-card"
+                  data-testid="service-hub-viewing-mode-card"
                   className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 shadow-xs text-center space-y-3"
                 >
                   <div className="flex items-center justify-center gap-2 text-stone-600">
@@ -803,7 +803,7 @@ export function HomeFeed({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    {ACTIVE_FLAGSHIP_HUBS.map((hub) => (
+                    {ACTIVE_SERVICE_HUBS.map((hub) => (
                       <button
                         key={hub.id}
                         type="button"
@@ -845,7 +845,6 @@ export function HomeFeed({
           <div className="flex items-center justify-between mb-2.5">
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Order Again</h2>
-              <p className="text-xs text-gray-500 font-medium">Order again from restaurants you've tried</p>
             </div>
             <Link to="/orders" className="text-xs font-bold text-[#E23744] hover:underline">
               View all orders
@@ -897,7 +896,7 @@ export function HomeFeed({
       {/* Location Selector Dialog */}
       <LocationDialog open={locDialogOpen} onOpenChange={setLocDialogOpen} />
 
-      {/* Zomato-Style Sort & Filters Modal Sheet */}
+      {/* Sort & Filters Modal Sheet */}
       {filtersOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
@@ -936,7 +935,7 @@ export function HomeFeed({
                   {(
                     [
                       { id: "relevance", label: "Relevance" },
-                      { id: "delivery_time", label: "Delivery Time (Fastest First)" },
+                      { id: "delivery_time", label: "Delivery Time" },
                       { id: "rating", label: "Rating (High to Low)" },
                       { id: "cost_low", label: "Minimum Order (Low to High)" },
                       { id: "cost_high", label: "Minimum Order (High to Low)" },

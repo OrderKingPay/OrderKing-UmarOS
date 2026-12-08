@@ -65,7 +65,7 @@ export function AppErrorComponent({ error, reset }: ErrorComponentProps) {
       className="fixed inset-0 z-[9999] flex min-h-screen w-full flex-col items-center justify-center bg-[#FAF7F2] p-6 text-slate-900 select-none overflow-y-auto"
     >
       <div className="w-full max-w-md rounded-3xl bg-white border border-amber-200/90 p-7 sm:p-9 text-center shadow-[0_25px_60px_rgba(245,158,11,0.15)] space-y-6">
-        {/* Luxury Shield Icon with Ambient Gold Ring */}
+        {/* Alert Shield Icon */}
         <div className="relative mx-auto flex size-20 items-center justify-center">
           <div className="absolute inset-0 rounded-3xl bg-amber-400/20 blur-md animate-pulse" />
           <div className="relative flex size-20 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-400 via-amber-500 to-yellow-600 text-white shadow-[0_8px_20px_rgba(245,158,11,0.35),inset_0_1px_2px_rgba(255,255,255,0.7)]">

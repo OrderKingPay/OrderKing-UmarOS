@@ -7,7 +7,7 @@
  * Rules:
  * 1. Zero entry fee: Rewards are unlocked organically via food orders >= ₹299 or friend referrals.
  * 2. Guaranteed value: Every scratch card has real, redeemable food discount value.
- * 3. 100% Authentic: Only real merchant dining vouchers and food discount cashback in integer paise.
+ * 3. Real Rewards: Only real merchant dining vouchers and food discount cashback in integer paise.
  */
 
 export type RewardType = "CASHBACK" | "PARTNER_VOUCHER";

@@ -86,12 +86,12 @@ function getSupabaseClient(): SupabaseClient | null {
   const url =
     (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_SUPABASE_URL) ||
     (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_SUPABASE_URL) ||
-    "https://wziksbrumklcktrlgedb.supabase.co";
+    "";
 
   const key =
     (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
     (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_SUPABASE_ANON_KEY) ||
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtzdWRpaXVramV2d3J5Ymdqa3pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA3MTkyNjYsImV4cCI6MjEwNjI5NTI2Nn0.k4qhjqUWwr0-b_FLVnQ1IiVcQMn2_ix5CmhVF7JGH6I";
+    "";
 
   if (!url || !key) return null;
   return createClient(url, key, {

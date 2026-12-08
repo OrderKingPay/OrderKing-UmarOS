@@ -58,7 +58,10 @@ export class DisasterRecoveryManager {
 
 // Example usage
 if (require.main === module) {
-  const dbUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/orderking';
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) {
+    throw new Error('DATABASE_URL environment variable is required.');
+  }
   const manager = new DisasterRecoveryManager({
     databaseUrl: dbUrl,
     backupDir: join(__dirname, '../backups'),

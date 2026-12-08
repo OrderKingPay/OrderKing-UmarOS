@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { authClient, setBearerToken, setPhoneSession } from "@/lib/auth/client";
 import { Wordmark } from "@/components/brand/wordmark";
 import { useBrand } from "@/components/providers";
@@ -24,12 +24,13 @@ function Login() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const verifyingRef = useRef(false);
   useEffect(() => {
     if (resendTimer <= 0) return;
     const t = setInterval(() => setResendTimer((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(t);
   }, [resendTimer]);
-  // Native WebOTP API for automatic SMS OTP verification on mobile (Tier-1 standard)
+  // Native WebOTP API for automatic SMS OTP verification on mobile
   useEffect(() => {
     if (!otpSent) return;
     if (typeof window === "undefined" || !("OTPCredential" in window)) return;
@@ -90,12 +91,14 @@ function Login() {
     }
   };
   const handleVerifyOtp = async (codeToVerify?: string) => {
+    if (verifyingRef.current) return;
     const cleanNumber = cleanIndianNumber(phone);
     const finalOtp = (codeToVerify ?? otp).trim();
     if (!/^\d{6}$/.test(finalOtp)) {
       setError("Please enter your 6-digit OTP code.");
       return;
     }
+    verifyingRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -107,7 +110,7 @@ function Login() {
         },
       })) as any;
       if (!res?.success && !res?.verified) {
-        throw new Error("OTP verification failed. Please check the code.");
+        throw new Error(res?.error || "OTP verification failed. Please check the code.");
       }
       const uid = res.userId || res.profile?.id;
       const uname =
@@ -128,14 +131,17 @@ function Login() {
         setBearerToken(res.bearerToken);
       }
 
-      // Establish browser session cookie via Better Auth endpoint and verify server session
-      const signRes = await authClient.signIn.email({
-        email: uemail,
-        password: upass,
-        callbackURL: "/",
-      });
-
+      // Check session issued by verifyPhoneOtpFn cookies first, falling back to credential exchange / bearer token if needed
       let serverSession = await authClient.getSession().catch(() => null);
+      let signRes: any = null;
+      if (!serverSession?.data?.user?.id) {
+        signRes = await authClient.signIn.email({
+          email: uemail,
+          password: upass,
+          callbackURL: "/",
+        });
+        serverSession = await authClient.getSession().catch(() => null);
+      }
       if (!serverSession?.data?.user?.id && res.bearerToken) {
         setBearerToken(signRes?.data?.token || res.bearerToken);
         serverSession = await authClient.getSession().catch(() => null);
@@ -163,6 +169,7 @@ function Login() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invalid or expired OTP. Please try again.");
     } finally {
+      verifyingRef.current = false;
       setBusy(false);
     }
   };

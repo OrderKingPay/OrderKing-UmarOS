@@ -71,7 +71,7 @@ export const TIER1_STOCKOUT_PRESETS: StockoutPresetConfig[] = [
 
 /**
  * Calculates the exact Tomorrow 08:00 AM timestamp.
- * Standard Tier-1 Leader end-of-day stockout resets at 08:00 AM the following calendar day.
+ * Standard end-of-day stockout resets at 08:00 AM the following calendar day.
  */
 export function getTomorrow08AM(refDate: Date = new Date()): Date {
   const target = new Date(refDate.getTime());
@@ -81,7 +81,7 @@ export function getTomorrow08AM(refDate: Date = new Date()): Date {
 }
 
 /**
- * Exact Tier-1 Partner Next Meal calculation:
+ * Next Meal calculation:
  * - Morning before 11:30 AM: next meal is Lunch (12:30 PM today)
  * - Afternoon (11:30 AM - 6:30 PM): next meal is Dinner (7:30 PM today)
  * - Evening after 6:30 PM: next meal is Tomorrow Breakfast (8:00 AM tomorrow)
@@ -194,7 +194,7 @@ export function isStockoutExpired(nextAvailableAt?: string | null, now: Date = n
 }
 
 /**
- * Formats remaining stockout time in authentic Tier-1 Leader Partner style.
+ * Formats remaining stockout time for partner UI.
  */
 export function formatStockoutRemaining(nextAvailableAt?: string | null, now: Date = new Date()): string {
   if (!nextAvailableAt) return "Turned off indefinitely";

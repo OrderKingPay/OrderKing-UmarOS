@@ -90,6 +90,7 @@ export function KitchenKdsOperationsPanel({
 
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [saveIsError, setSaveIsError] = useState(false);
   const [isPlayingTestSound, setIsPlayingTestSound] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
   const testOscillatorRef = useRef<OscillatorNode | null>(null);
@@ -155,6 +156,7 @@ export function KitchenKdsOperationsPanel({
   const handleSaveKitchenOps = async () => {
     setSaving(true);
     setSaveMsg(null);
+    setSaveIsError(false);
     try {
       if (typeof window !== "undefined") {
         localStorage.setItem("ok_prep_buffer", String(prepBuffer));
@@ -181,9 +183,12 @@ export function KitchenKdsOperationsPanel({
       }
 
       setSaveMsg(
-        `Kitchen timings saved: Standard prep ${prepBuffer}m, Rush prep ${peakPrepBuffer}m.`,
+        restaurantId
+          ? `Prep timings saved to database (${prepBuffer}m / ${peakPrepBuffer}m); alert sound & queue threshold saved on this device.`
+          : `Saved on this device only (${prepBuffer}m / ${peakPrepBuffer}m).`,
       );
     } catch (err) {
+      setSaveIsError(true);
       setSaveMsg(err instanceof Error ? err.message : "Failed to save kitchen settings");
     } finally {
       setSaving(false);
@@ -202,10 +207,10 @@ export function KitchenKdsOperationsPanel({
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-gray-900 flex items-center gap-2">
-              Kitchen Preparation Timings
+              Kitchen Prep Timings
             </h2>
             <p className="text-xs text-gray-500">
-              Configure standard and rush hour preparation times, alert sounds, and packing charges.
+              Prep time, rush alerts &amp; packing
             </p>
           </div>
         </div>
@@ -233,7 +238,7 @@ export function KitchenKdsOperationsPanel({
           </div>
 
           <p className="text-xs text-gray-500 leading-relaxed">
-            Standard delivery promise shown to customers during normal kitchen operations.
+            Default kitchen prep target.
           </p>
 
           <div className="space-y-2 pt-1">
@@ -289,7 +294,7 @@ export function KitchenKdsOperationsPanel({
           </div>
 
           <p className="text-xs text-gray-500 leading-relaxed">
-            Extended preparation time used during peak lunch and dinner rushes.
+            Prep time during Rush Mode.
           </p>
 
           <div className="space-y-2 pt-1">
@@ -345,7 +350,7 @@ export function KitchenKdsOperationsPanel({
           </div>
 
           <p className="text-xs text-gray-500 leading-relaxed">
-            When active pending orders reach this number, rush prep time is automatically engaged.
+            Pending order count to auto-trigger Rush Mode.
           </p>
 
           <div className="space-y-2 pt-1">
@@ -493,10 +498,14 @@ export function KitchenKdsOperationsPanel({
 
       {/* Footer Save Action */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
-        <div className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 min-h-[20px]">
+        <div className={`text-xs font-semibold flex items-center gap-1.5 min-h-[20px] ${saveIsError ? "text-rose-600" : "text-emerald-700"}`}>
           {saveMsg ? (
             <>
-              <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+              {saveIsError ? (
+                <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+              ) : (
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+              )}
               <span>{saveMsg}</span>
             </>
           ) : null}

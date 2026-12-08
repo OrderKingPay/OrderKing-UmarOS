@@ -43,7 +43,23 @@ function buildSafeAuthHeaders(): Headers {
   } catch {
     reqHeaders = undefined;
   }
-  const headers = new Headers(reqHeaders);
+  const headers = new Headers();
+  const safeForwardKeys = [
+    "host",
+    "x-forwarded-host",
+    "x-forwarded-proto",
+    "origin",
+    "referer",
+    "user-agent",
+    "x-forwarded-for",
+    "cf-connecting-ip",
+  ];
+  if (reqHeaders) {
+    for (const key of safeForwardKeys) {
+      const val = reqHeaders.get(key);
+      if (val) headers.set(key, val);
+    }
+  }
   const host = headers.get("x-forwarded-host") || headers.get("host") || "orderkingpay.com";
   if (!headers.get("host")) headers.set("host", host);
   if (!headers.get("x-forwarded-proto")) {
@@ -178,34 +194,45 @@ export async function issueCustomerOtpChallenge(params: {
   let storedInDb = false;
   try {
     const sql = await getSql();
-    await sql`
-      CREATE TABLE IF NOT EXISTS otp_challenges (
-        id TEXT PRIMARY KEY,
-        phone TEXT NOT NULL,
-        purpose TEXT NOT NULL,
-        code_hash TEXT NOT NULL,
-        attempts INTEGER NOT NULL DEFAULT 0,
-        max_attempts INTEGER NOT NULL DEFAULT 5,
-        expires_at TIMESTAMPTZ NOT NULL,
-        consumed_at TIMESTAMPTZ,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
-    await sql`
-      UPDATE otp_challenges
-      SET consumed_at = COALESCE(consumed_at, NOW())
-      WHERE phone = ${cleanPhone}
-        AND purpose = ${OTP_PURPOSE}
-        AND consumed_at IS NULL
-    `;
-    await sql`
-      INSERT INTO otp_challenges (
-        id, phone, purpose, code_hash, attempts, max_attempts, expires_at, created_at
-      )
-      VALUES (
-        ${challengeId}, ${cleanPhone}, ${OTP_PURPOSE}, ${codeHash}, 0, ${MAX_VERIFY_ATTEMPTS}, ${expiresAtIso}::timestamptz, NOW()
-      )
-    `;
+    const persistChallenge = async () => {
+      await sql`
+        UPDATE otp_challenges
+        SET consumed_at = COALESCE(consumed_at, NOW())
+        WHERE phone = ${cleanPhone}
+          AND purpose = ${OTP_PURPOSE}
+          AND consumed_at IS NULL
+      `;
+      await sql`
+        INSERT INTO otp_challenges (
+          id, phone, purpose, code_hash, attempts, max_attempts, expires_at, created_at
+        )
+        VALUES (
+          ${challengeId}, ${cleanPhone}, ${OTP_PURPOSE}, ${codeHash}, 0, ${MAX_VERIFY_ATTEMPTS}, ${expiresAtIso}::timestamptz, NOW()
+        )
+      `;
+    };
+    try {
+      await persistChallenge();
+    } catch (insertErr: any) {
+      if (insertErr?.code === "42P01" || String(insertErr?.message || "").includes("otp_challenges")) {
+        await sql`
+          CREATE TABLE IF NOT EXISTS otp_challenges (
+            id TEXT PRIMARY KEY,
+            phone TEXT NOT NULL,
+            purpose TEXT NOT NULL,
+            code_hash TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 5,
+            expires_at TIMESTAMPTZ NOT NULL,
+            consumed_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await persistChallenge();
+      } else {
+        throw insertErr;
+      }
+    }
     storedInDb = true;
   } catch (dbErr) {
     console.warn("[Phone Auth] Falling back to in-memory challenge store:", dbErr);
@@ -278,10 +305,10 @@ export async function verifyCustomerOtpChallenge(
       code_hash: string;
       attempts: number;
       max_attempts: number;
-      expires_at: string;
+      is_expired: boolean;
       consumed_at: string | null;
     }>`
-      SELECT id, code_hash, attempts, max_attempts, expires_at::text AS expires_at, consumed_at::text AS consumed_at
+      SELECT id, code_hash, attempts, max_attempts, (expires_at <= NOW()) AS is_expired, consumed_at::text AS consumed_at
       FROM otp_challenges
       WHERE phone = ${cleanPhone}
         AND purpose = ${OTP_PURPOSE}
@@ -295,7 +322,7 @@ export async function verifyCustomerOtpChallenge(
       if (challenge.consumed_at) {
         throw new Error("Verification code has already been used. Please request a new OTP.");
       }
-      if (new Date(challenge.expires_at).getTime() <= now) {
+      if (challenge.is_expired) {
         throw new Error("Verification code has expired. Please request a new OTP.");
       }
       if (Number(challenge.attempts) >= Number(challenge.max_attempts || MAX_VERIFY_ATTEMPTS)) {
@@ -483,20 +510,32 @@ export async function authenticateVerifiedCustomer(params: {
       phone = EXCLUDED.phone,
       updated_at = NOW()
   `;
-  await sql`
-    CREATE TABLE IF NOT EXISTS kingpay_wallets (
-      user_id TEXT PRIMARY KEY,
-      balance_paise BIGINT DEFAULT 0,
-      king_coins BIGINT DEFAULT 0,
-      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-    )
-  `;
-  await sql`
-    INSERT INTO kingpay_wallets (user_id, balance_paise)
-    VALUES (${userId}, 0)
-    ON CONFLICT (user_id) DO NOTHING
-  `;
+  try {
+    await sql`
+      INSERT INTO kingpay_wallets (user_id, balance_paise)
+      VALUES (${userId}, 0)
+      ON CONFLICT (user_id) DO NOTHING
+    `;
+  } catch (walletErr: any) {
+    if (walletErr?.code === "42P01" || String(walletErr?.message || "").includes("kingpay_wallets")) {
+      await sql`
+        CREATE TABLE IF NOT EXISTS kingpay_wallets (
+          user_id TEXT PRIMARY KEY,
+          balance_paise BIGINT DEFAULT 0,
+          king_coins BIGINT DEFAULT 0,
+          created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        )
+      `;
+      await sql`
+        INSERT INTO kingpay_wallets (user_id, balance_paise)
+        VALUES (${userId}, 0)
+        ON CONFLICT (user_id) DO NOTHING
+      `;
+    } else {
+      throw walletErr;
+    }
+  }
 
   // 4. Issue genuine Better Auth session + signed HttpOnly cookie via tanstackStartCookies()
   let bearerToken: string | null = null;

@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle, CardMeta } from "@/components/ui/card";
-import {
-  RIDER_AFFILIATE_PARTNERS,
-  getTrustTier,
-} from "@/lib/rider/affiliate-ecosystem";
+import { RIDER_AFFILIATE_PARTNERS, getTrustTier } from "@/lib/rider/affiliate-ecosystem";
+import { createTicketFn } from "@/lib/server/rider-fns";
+import { newIdempotencyKey } from "@/lib/client/errors";
 import {
   CheckCircle2,
   Coffee,
@@ -24,15 +23,15 @@ import { toast } from "sonner";
 export const PERIOD_LEAVE_STORAGE_KEY = "ok_rider_female_leave_v1";
 
 export function TpaCardQrCode({ value }: { value: string }) {
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(value)}`;
+  const shortTag = value.slice(0, 32);
   return (
-    <img
-      src={qrUrl}
-      alt={`Partner Welfare QR for ${value}`}
-      width={88}
-      height={88}
-      className="size-20 sm:size-24 rounded-lg bg-white p-1.5 shadow-xs shrink-0 object-contain"
-    />
+    <div
+      className="size-20 sm:size-24 rounded-lg bg-white p-2 shadow-xs shrink-0 flex flex-col items-center justify-center border border-emerald-300 text-emerald-950 text-center"
+      aria-label={`Partner Welfare ID ${shortTag}`}
+    >
+      <ShieldCheck className="size-7 text-emerald-600 mb-1" />
+      <span className="text-[8px] font-mono font-bold leading-tight break-all">{shortTag}</span>
+    </div>
   );
 }
 
@@ -61,7 +60,7 @@ export function PeriodLeaveModal({
           ? [todayStr]
           : [tomorrowStr];
     onClaimed(claimedDates);
-    toast.success(`Period leave logged (${claimedDates.join(", ")}). Ratings and tier standing preserved.`);
+    toast.success(`Period leave logged (${claimedDates.join(", ")}).`);
     onClose();
   };
 
@@ -75,10 +74,10 @@ export function PeriodLeaveModal({
             </span>
             <div>
               <h3 className="text-base font-bold text-foreground">
-                Female Partner Period Leave
+                Period Leave
               </h3>
               <p className="text-xs text-muted-foreground">
-                Up to 2 Days/Month · Penalty-Free Rest Policy
+                2 Days/Month · No rating impact
               </p>
             </div>
           </div>
@@ -159,7 +158,7 @@ export function PeriodLeaveModal({
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
               <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
-              <span>24x7 Safety &amp; Welfare: National SOS 112 / In-App Support</span>
+              <span>National Emergency 112 / In-App Fleet Support</span>
             </div>
           </div>
         </div>
@@ -267,10 +266,10 @@ export function TpaHealthCardModal({
               </div>
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-emerald-400/80 block">
-                  Statutory Coverage
+                  Statutory Welfare Schedule
                 </span>
                 <span className="font-mono text-sm font-extrabold text-emerald-400">
-                  ₹10,00,000 Accident · ₹1,00,000 Medical
+                  {RIDER_AFFILIATE_PARTNERS.insurance.accidentalDeathCover}
                 </span>
               </div>
             </div>
@@ -306,8 +305,8 @@ Statutory Entity: Orderkingpay
 Compliance: Section 9(5) CGST Act & Code on Social Security 2020
 Partner ID: ${partnerCode}
 Partner Name: ${riderName || "Delivery Partner"}
-Statutory Framework: Code on Social Security, 2020 (Chapter IX)
-Coverage: ₹10,00,000 Accidental Death & Disability | ₹1,00,000 Emergency Hospitalization
+Statutory Authority: Code on Social Security, 2020 (Chapter IX)
+Coverage Status: ${RIDER_AFFILIATE_PARTNERS.insurance.accidentalDeathCover} (${RIDER_AFFILIATE_PARTNERS.insurance.hospitalizationCover})
 Fleet Safety & Welfare: riders@orderkingpay.com
 National Emergency: 112 (Police/SOS) | 108 (Ambulance)`;
               const blob = new Blob([cardData], { type: "text/plain;charset=utf-8" });
@@ -378,6 +377,18 @@ export function RiderBenefitsHub({
     } catch {
       // Ignore storage failures
     }
+    try {
+      void createTicketFn({
+        data: {
+          topic: "OTHER",
+          message: `[PERIOD_LEAVE] Claimed period leave dates: ${dates.join(", ")}`,
+          deliveryId: null,
+          idempotencyKey: newIdempotencyKey(),
+        },
+      }).catch(() => undefined);
+    } catch {
+      // Ignore outside router/fetch test environments
+    }
   };
 
   return (
@@ -390,15 +401,15 @@ export function RiderBenefitsHub({
                 <Gift className="size-4" />
               </span>
               <h2 className="font-display text-lg font-bold text-foreground">
-                Partner Welfare &amp; Statutory Cover
+                Benefits &amp; Cover
               </h2>
               <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/15 px-2 py-0.5 text-xs font-bold text-orange-600 dark:text-orange-400">
                 <ShieldCheck className="size-3" />
                 {trustTier.title}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Statutory Code on Social Security 2020 cover and payout schedule.
+            <p className="text-xs text-muted-foreground">
+              Social Security 2020 cover &amp; payouts.
             </p>
           </div>
 
@@ -448,10 +459,10 @@ export function RiderBenefitsHub({
               </span>
               <div>
                 <CardTitle className="text-base">
-                  On-Duty Accidental Insurance &amp; Social Security
+                  Accidental Insurance
                 </CardTitle>
                 <CardMeta>
-                  {RIDER_AFFILIATE_PARTNERS.insurance.statute} · Chapter IX Gig Worker Welfare
+                  {RIDER_AFFILIATE_PARTNERS.insurance.statute}
                 </CardMeta>
               </div>
             </div>
@@ -522,15 +533,15 @@ export function RiderBenefitsHub({
                     Beneficiary Partner
                   </span>
                   <span className="font-bold text-sm text-white">
-                    {riderName || "OrderKing Delivery Partner"}
+                    {riderName || "Partner"}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-emerald-200">
                   <span>Partner ID: <strong>{partnerCode}</strong></span>
-                  <span>Accident Cover: <strong>₹10,00,000</strong></span>
+                  <span>Policy Status: <strong>{RIDER_AFFILIATE_PARTNERS.insurance.statute}</strong></span>
                 </div>
                 <p className="text-[11px] text-emerald-100/80">
-                  Show this Partner ID and QR code when coordinating emergency medical claims with OrderKing Fleet Desk via In-App Support or National SOS (112).
+                  Show this ID &amp; QR for medical claims via Support or 112.
                 </p>
               </div>
 
@@ -556,10 +567,10 @@ export function RiderBenefitsHub({
                 </span>
                 <div>
                   <h4 className="text-xs font-bold text-foreground">
-                    Female Delivery Partner Period Leave (2 Days/Month)
+                    Period Leave (2 Days/Month)
                   </h4>
                   <p className="text-[11px] text-muted-foreground">
-                    Penalty-free rest leave with preserved acceptance rate and tier standing
+                    Rest leave with no streak or rating penalty
                   </p>
                 </div>
               </div>
@@ -596,7 +607,7 @@ export function RiderBenefitsHub({
             <div className="flex items-center gap-2">
               <CreditCard className="size-4 text-primary" />
               <CardTitle className="text-sm font-bold">
-                Payout Schedule &amp; On-Demand Withdrawal
+                Payout Schedule
               </CardTitle>
             </div>
             <Badge tone="online">NPCI IMPS / NEFT</Badge>
@@ -605,19 +616,19 @@ export function RiderBenefitsHub({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 space-y-1">
               <span className="font-bold text-emerald-800 dark:text-emerald-300">
-                1. Scheduled Weekly Payout
+                Weekly Payout
               </span>
               <p className="text-muted-foreground">
-                {RIDER_AFFILIATE_PARTNERS.instantCashout.scheduledSettlement}. Zero processing fee.
+                {RIDER_AFFILIATE_PARTNERS.instantCashout.scheduledSettlement}. ₹0 fee.
               </p>
             </div>
 
             <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-1">
               <span className="font-bold text-foreground">
-                2. On-Demand Early Withdrawal
+                Early Withdrawal
               </span>
               <p className="text-muted-foreground">
-                Withdraw settled earnings before Wednesday for a flat ₹10 IMPS transfer fee (₹5 for Gold, ₹0 for Diamond).
+                IMPS fee ₹10 (₹5 Gold, ₹0 Diamond).
               </p>
             </div>
           </div>

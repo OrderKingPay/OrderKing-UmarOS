@@ -57,7 +57,6 @@ import {
   updateCustomerFn,
   updateEmployeeFn,
   loadBranding,
-  getEcosystemStatusFn,
   listSpecialistsFn,
   loadGoLiveConfig,
   saveGoLiveConfig,
@@ -98,7 +97,6 @@ import { useEmployee } from "./shell";
 import { FounderEconomics } from "../dashboard/FounderEconomics";
 import { LiveFounderProfitDashboard } from "../dashboard/LiveFounderProfitDashboard";
 import { CommercialCommandDials, CustomerSupportDisputeQueueSection } from "./commercial-command-dials";
-import { MANDATE_1_SPECIALIST_DEPARTMENTS } from "@/lib/orderking/ai/specialists";
 import { UmarOsVisualCustomizationStudio } from "@/components/customization/UmarOsVisualCustomizationStudio";
 
 
@@ -199,9 +197,8 @@ export function DashboardPage() {
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">Today</p>
-          <h1 className="font-display text-3xl">Today&apos;s Live Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">Live Result · Operational Queue · Platform Configuration</p>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted">Operations</p>
+          <h1 className="font-display text-3xl">Overview</h1>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => { void q.refetch(); void zq.refetch(); inv(); }}>
@@ -220,25 +217,24 @@ export function DashboardPage() {
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-[20px] border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-1.5">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-500">
-                1. Live Result
+                Today
               </p>
               <h2 className="text-base font-bold text-fg">
-                {formatNumber(t!.orders.value)} Orders · {money(t!.gmv.value)} GMV
+                {formatNumber(t!.orders.value)} Orders · {money(t!.gmv.value)}
               </h2>
               <p className="text-xs text-muted">
-                {formatNumber(t!.activeRestaurants.value)} active kitchens and{" "}
-                {formatNumber(t!.onlineRiders.value)} riders online right now.
+                {formatNumber(t!.activeRestaurants.value)} kitchens · {formatNumber(t!.onlineRiders.value)} riders online
               </p>
             </div>
 
             <div className="rounded-[20px] border border-orange-500/30 bg-orange-500/5 p-4 space-y-2">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-orange-500">
-                2. What Action To Take
+                Queue
               </p>
               <h2 className="text-base font-bold text-fg">
                 {data.live.delayedOrders > 0 || data.live.unassignedOrders > 0
                   ? `${formatNumber(data.live.delayedOrders)} Delayed · ${formatNumber(data.live.unassignedOrders)} Unassigned`
-                  : "All Orders On Time"}
+                  : "On Time"}
               </h2>
               <div className="flex flex-wrap gap-1.5 pt-0.5 text-xs">
                 <Link
@@ -246,14 +242,14 @@ export function DashboardPage() {
                   params={{ module: "dispatch" }}
                   className="rounded-lg border border-border bg-surface px-2.5 py-1 font-semibold hover:bg-elevated"
                 >
-                  Open Dispatch
+                  Dispatch
                 </Link>
                 <Link
                   to="/app/$module"
                   params={{ module: "orders" }}
                   className="rounded-lg border border-border bg-surface px-2.5 py-1 font-semibold hover:bg-elevated"
                 >
-                  Check Orders
+                  Orders
                 </Link>
                 <Link
                   to="/app/$module"
@@ -267,10 +263,10 @@ export function DashboardPage() {
 
             <div className="rounded-[20px] border border-border bg-surface p-4 space-y-2">
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-                3. Settings &amp; Customizations
+                Controls
               </p>
               <h2 className="text-base font-bold text-fg">
-                Customize Fees, Zones &amp; Switches
+                Fees &amp; Rules
               </h2>
               <div className="flex flex-wrap gap-1.5 pt-0.5 text-xs">
                 <Link
@@ -285,14 +281,14 @@ export function DashboardPage() {
                   params={{ module: "zones" }}
                   className="rounded-lg border border-border bg-elevated px-2.5 py-1 font-semibold hover:bg-surface"
                 >
-                  Map Zones
+                  Zones
                 </Link>
                 <Link
                   to="/app/$module"
                   params={{ module: "flags" }}
                   className="rounded-lg border border-border bg-elevated px-2.5 py-1 font-semibold hover:bg-surface"
                 >
-                  Feature Switches
+                  Flags
                 </Link>
               </div>
             </div>
@@ -325,11 +321,11 @@ export function DashboardPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Panel title="Live City Zones & Surge Pulse">
+            <Panel title="Active Zones">
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs text-muted">
-                  <span>ZONE / REGION</span>
-                  <span>BASE FEE · ETA · SURGE</span>
+                  <span>ZONE</span>
+                  <span>BASE FEE · ETA</span>
                 </div>
                 {(zq.data && zq.data.ok ? zq.data.data.zones : []).slice(0, 6).map((z) => (
                   <div
@@ -339,7 +335,7 @@ export function DashboardPage() {
                     <div>
                       <p className="text-sm font-semibold">{z.name}</p>
                       <p className="text-xs text-muted">
-                        Max {z.maxRadiusKm} km radius · Karimganj Hub
+                        Radius {z.maxRadiusKm} km
                       </p>
                     </div>
                     <div className="text-right">
@@ -347,7 +343,7 @@ export function DashboardPage() {
                         {money(z.deliveryFeePaise)} · {z.etaMinutes}m
                       </p>
                       <span className="inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-600">
-                        1.0x Normal
+                        Normal
                       </span>
                     </div>
                   </div>
@@ -355,7 +351,7 @@ export function DashboardPage() {
               </div>
             </Panel>
 
-            <Panel title="Critical Operations & Alerts">
+            <Panel title="Alerts">
               <ul className="space-y-2">
                 {data.alerts.map((a) => (
                   <li key={a.id} className="flex items-start justify-between gap-3 rounded-[16px] border border-border bg-elevated p-3">
@@ -384,10 +380,7 @@ function CeoPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Executive Command Center</h1>
-          <p className="text-xs text-muted">
-            Commercial pricing dials, P&amp;L margin calculations, and unit economics.
-          </p>
+          <h1 className="font-display text-2xl font-bold text-white">Commercial &amp; Finance</h1>
         </div>
         <div className="flex gap-1.5 bg-black/40 p-1 rounded-xl border border-border/60 text-xs">
           <Button
@@ -978,7 +971,6 @@ function ZonesPage() {
   return (
     <div className="space-y-4">
       <h1 className="font-display text-3xl">Delivery zones</h1>
-      <p className="text-sm text-muted">Boundaries are configurable. Karimganj is not hard-coded into business logic.</p>
       <DataTable
         columns={[
           { key: "name", label: "Zone" },
@@ -1808,8 +1800,7 @@ function MarketingPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl">Strategic Marketing & Growth Command</h1>
-          <p className="mt-1 text-sm text-muted">Marketing campaigns, acquisition budgets, and referral tracking.</p>
+          <h1 className="font-display text-3xl">Campaigns</h1>
         </div>
       </header>
 
@@ -1870,10 +1861,7 @@ function CmsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="font-display text-3xl">Ecosystem CMS & Plugin Switchboard</h1>
-          <p className="text-sm text-muted mt-1">
-            Centralized control for customer application copy, external gateway switchboard, and cross-surface promotional slots.
-          </p>
+          <h1 className="font-display text-3xl">CMS &amp; Connectors</h1>
         </div>
         <div className="flex items-center gap-2 bg-elevated p-1 rounded-xl border border-border">
           <button
@@ -1885,7 +1873,7 @@ function CmsPage() {
                 : "text-muted hover:text-foreground"
             }`}
           >
-            Ecosystem App Copy
+            App Copy
           </button>
           <button
             type="button"
@@ -1896,7 +1884,7 @@ function CmsPage() {
                 : "text-muted hover:text-foreground"
             }`}
           >
-            Plugin Switchboard
+            Connectors
           </button>
           <button
             type="button"
@@ -2170,45 +2158,21 @@ type AiLogEntry = {
   timestamp: string;
 };
 
-const TIER1_PARITY_ITEMS = [
-  { tier: "P0", title: "Canonical LIVE order state transitions (Pending to Delivered)", status: "VERIFIED" },
-  { tier: "P0", title: "Customer cancellation through HDmaster authority", status: "VERIFIED" },
-  { tier: "P0", title: "Secure rider identity binding (never trust client riderId)", status: "VERIFIED" },
-  { tier: "P0", title: "Rider dispatch offer, accept, decline, and timeout engine", status: "IMPLEMENTED" },
-  { tier: "P0", title: "Production delivery OTP verification and failure retries", status: "IMPLEMENTED" },
-  { tier: "P0", title: "LIVE rider GPS ingestion and customer order tracking", status: "IMPLEMENTED" },
-  { tier: "P0", title: "Restaurant acceptance timeout, rejection and KDS prep SLA", status: "IMPLEMENTED" },
-  { tier: "P0", title: "Razorpay webhook capture, verification, and retry lifecycle", status: "VERIFIED" },
-  { tier: "P0", title: "Double-entry financial ledger and guarded refund workflow", status: "VERIFIED" },
-  { tier: "P1", title: "Restaurant discovery, food search and availability ranking", status: "IN_PROGRESS" },
-  { tier: "P1", title: "Dynamic delivery pricing, commission and packaging fees", status: "IMPLEMENTED" },
-  { tier: "P1", title: "Partner menu, variants, add-on modifiers and OOS controls", status: "IMPLEMENTED" },
-  { tier: "P1", title: "Unified notification outbox for Push, SMS, and WhatsApp", status: "VERIFIED" },
-];
-
 export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
-  const [activeTab, setActiveTab] = useState<"console" | "ecosystem" | "backlog" | "governance">("console");
-  const [specialistId, setSpecialistId] = useState<string>("architect");
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>(
-    MANDATE_1_SPECIALIST_DEPARTMENTS[5]?.id ?? "dept_06_b2b_saas_revenue"
-  );
+  const [activeTab, setActiveTab] = useState<"console" | "governance">("console");
+  const [specialistId, setSpecialistId] = useState<string>("dispatch");
   const [provider, setProvider] = useState<any>("local_deterministic");
   const [q, setQ] = useState(
     mode === "ceo"
-      ? "Provide an executive health brief on today's GMV, active orders, and system risks."
-      : "Diagnose today's delayed orders and check dispatch capacity."
+      ? "Summarize today's GMV, orders, and delays."
+      : "Check delayed orders and rider availability."
   );
   const [log, setLog] = useState<AiLogEntry[]>([]);
 
-  const ecoQuery = useQuery({ queryKey: ["ecosystemStatus"], queryFn: () => getEcosystemStatusFn() });
   const specQuery = useQuery({ queryKey: ["specialistsList"], queryFn: () => listSpecialistsFn() });
 
   const specialists = specQuery.data && specQuery.data.ok ? specQuery.data.specialists : [];
   const currentSpecialist = specialists.find((s) => s.id === specialistId) || specialists[0];
-  const currentDepartment =
-    MANDATE_1_SPECIALIST_DEPARTMENTS.find((d) => d.id === selectedDepartmentId) ??
-    MANDATE_1_SPECIALIST_DEPARTMENTS[0];
-  const ecosystem = ecoQuery.data && ecoQuery.data.ok ? ecoQuery.data : null;
 
   const ask = useMutation({
     mutationFn: (overrideInput?: { approvedCallId?: string; approvedCallName?: string; approvedCallArgs?: Record<string, unknown> }) =>
@@ -2253,7 +2217,7 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
   };
 
   const executeApproval = (approval: { callId: string; toolName: string; arguments: Record<string, unknown> }) => {
-    toast.loading(`Executing authorized action: ${approval.toolName}...`, { id: "approval-exec" });
+    toast.loading(`Executing ${approval.toolName}...`, { id: "approval-exec" });
     ask.mutate(
       {
         approvedCallId: approval.callId,
@@ -2268,43 +2232,26 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
 
   return (
     <div className="space-y-6">
-      {/* Executive Command Header */}
       <header className="rounded-[24px] border border-border bg-surface p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <p className="text-xs uppercase tracking-[0.16em] text-muted">
-                Order King Central Intelligence
-              </p>
-            </div>
-            <h1 className="mt-1 font-display text-2xl sm:text-3xl">
-              6. UMAR AI — Assistant &amp; 16 Teams
+            <h1 className="font-display text-2xl sm:text-3xl">
+              AI Operations
             </h1>
-            <p className="mt-1 text-xs text-muted sm:text-sm">
-              Live Result · What Action To Take · Settings &amp; Customizations
+            <p className="mt-1 text-xs text-muted">
+              Query orders, dispatch, kitchens, and settlements.
             </p>
           </div>
 
-          {/* Quick Ecosystem & Engine Status Pill */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="rounded-[14px] border border-border bg-elevated px-3 py-1.5 text-xs">
-              <span className="text-muted">Data Mode: </span>
-              <span className="font-semibold text-primary">{ecosystem?.dataMode ?? "PRODUCTION"}</span>
-            </div>
-            <div className="rounded-[14px] border border-border bg-elevated px-3 py-1.5 text-xs">
-              <span className="text-muted">Active Engine: </span>
-              <span className="font-mono text-emerald-400">{provider === "auto" ? "Auto Router" : provider}</span>
-            </div>
-            <div className="rounded-[14px] border border-border bg-elevated px-3 py-1.5 text-xs">
-              <span className="text-muted">Connected Repos: </span>
-              <span className="font-semibold">{ecosystem?.repos?.filter((r) => r.existsOnDisk).length ?? 5} / 5</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="rounded-[12px] border border-border bg-elevated px-3 py-1.5">
+              <span className="text-muted">Engine: </span>
+              <span className="font-mono text-emerald-500">{provider === "auto" ? "Auto" : provider}</span>
             </div>
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4 text-xs font-medium">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3 text-xs font-medium">
           <button
             type="button"
             onClick={() => setActiveTab("console")}
@@ -2313,27 +2260,7 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
               activeTab === "console" ? "bg-primary text-primary-foreground font-semibold" : "bg-elevated text-muted hover:text-foreground"
             )}
           >
-            Engineering & Ops Console
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("ecosystem")}
-            className={cn(
-              "rounded-xl px-3 py-1.5 transition-colors",
-              activeTab === "ecosystem" ? "bg-primary text-primary-foreground font-semibold" : "bg-elevated text-muted hover:text-foreground"
-            )}
-          >
-            5-Repository Workspace
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("backlog")}
-            className={cn(
-              "rounded-xl px-3 py-1.5 transition-colors",
-              activeTab === "backlog" ? "bg-primary text-primary-foreground font-semibold" : "bg-elevated text-muted hover:text-foreground"
-            )}
-          >
-            Operations Roadmap
+            Console
           </button>
           <button
             type="button"
@@ -2343,297 +2270,68 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
               activeTab === "governance" ? "bg-primary text-primary-foreground font-semibold" : "bg-elevated text-muted hover:text-foreground"
             )}
           >
-            Governance & Audit
+            Governance
           </button>
         </div>
       </header>
 
-      {/* 3-Card Summary: Live Result, What Action To Take, Settings & Customizations */}
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-[20px] border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-1">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-500">
-            1. Live Result
-          </p>
-          <h2 className="text-base font-bold text-fg">
-            {MANDATE_1_SPECIALIST_DEPARTMENTS.length} AI Teams · {ecosystem?.repos?.filter((r) => r.existsOnDisk).length ?? 5} / 5 Apps Ready
-          </h2>
-          <p className="text-xs text-muted">
-            Active team: <strong className="text-fg">{currentDepartment?.name}</strong> ({currentSpecialist?.name ?? specialistId}).
-          </p>
-        </div>
+      {/* Quick Actions */}
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <button
+          type="button"
+          className="text-left rounded-[14px] border border-border bg-surface hover:bg-elevated p-3 transition-all"
+          onClick={() => {
+            setQ("Check live kitchen/rider SLA status, active restaurants online, available fleet riders, delayed orders, and dispatch telemetry.");
+            setSpecialistId("dispatch");
+            setActiveTab("console");
+          }}
+        >
+          <span className="text-xs font-bold text-foreground">Kitchen &amp; Rider SLA</span>
+        </button>
 
-        <div className="rounded-[20px] border border-orange-500/30 bg-orange-500/5 p-4 space-y-1">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-orange-500">
-            2. What Action To Take
-          </p>
-          <h2 className="text-base font-bold text-fg">
-            Pick a Quick Check or Ask a Question
-          </h2>
-          <p className="text-xs text-muted">
-            Click any quick check below or type a question in plain English, then click <strong>Dispatch Command</strong>.
-          </p>
-        </div>
+        <button
+          type="button"
+          className="text-left rounded-[14px] border border-border bg-surface hover:bg-elevated p-3 transition-all"
+          onClick={() => {
+            setQ("Audit financial ledger integrity, payouts, and double-entry balance.");
+            setSpecialistId("payments");
+            setActiveTab("console");
+          }}
+        >
+          <span className="text-xs font-bold text-foreground">Ledger Check</span>
+        </button>
 
-        <div className="rounded-[20px] border border-border bg-surface p-4 space-y-2">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-            3. Settings &amp; Customizations
-          </p>
-          <h2 className="text-base font-bold text-fg">
-            AI Model, Safety Rules &amp; Approvals
-          </h2>
-          <div className="flex flex-wrap gap-1.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab("governance")}
-              className="rounded-lg border border-border bg-elevated px-2.5 py-1 font-semibold hover:bg-surface"
-            >
-              AI Safety Rules
-            </button>
-            <Link
-              to="/app/$module"
-              params={{ module: "approvals" }}
-              className="rounded-lg border border-border bg-elevated px-2.5 py-1 font-semibold hover:bg-surface"
-            >
-              Approvals
-            </Link>
-            <Link
-              to="/app/$module"
-              params={{ module: "settings" }}
-              className="rounded-lg border border-border bg-elevated px-2.5 py-1 font-semibold hover:bg-surface"
-            >
-              Master Settings
-            </Link>
-          </div>
-        </div>
+        <button
+          type="button"
+          className="text-left rounded-[14px] border border-border bg-surface hover:bg-elevated p-3 transition-all"
+          onClick={() => {
+            setQ("Calculate unit economics comparing commission rates, GST 9(5), TCS/TDS, and net merchant settlement.");
+            setSpecialistId("strategist");
+            setActiveTab("console");
+          }}
+        >
+          <span className="text-xs font-bold text-foreground">Settlement Economics</span>
+        </button>
+
+        <button
+          type="button"
+          className="text-left rounded-[14px] border border-border bg-surface hover:bg-elevated p-3 transition-all"
+          onClick={() => {
+            setQ("Run security and webhook check: RBAC isolation, HMAC signatures, and fraud flags.");
+            setSpecialistId("security");
+            setActiveTab("console");
+          }}
+        >
+          <span className="text-xs font-bold text-foreground">Webhook &amp; Risk Audit</span>
+        </button>
       </div>
-
-      {/* 1-Click Quick Actions */}
-      <div className="rounded-[20px] border border-border bg-surface p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold">
-              Quick Actions — What Action To Take
-            </p>
-            <p className="text-xs text-muted">
-              1-click checks for B2B CRM sales, franchise ROI math, security &amp; webhooks, and live kitchen/rider SLAs.
-            </p>
-          </div>
-          <Badge tone="info">16 AI TEAMS LINKED</Badge>
-        </div>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <button
-            type="button"
-            className="text-left rounded-[14px] border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15 p-3 transition-all"
-            onClick={() => {
-              const prompt =
-                "Audit B2B SaaS CRM pipeline leads, proposals, 10 sellable services, and verifiedMoneyCollectedInr strictly separating VERIFIED_CRM_RECORD from SCENARIO_TEMPLATE.";
-              setQ(prompt);
-              setSpecialistId("alliances");
-              setSelectedDepartmentId("dept_06_b2b_saas_revenue");
-              setActiveTab("console");
-            }}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                1. B2B &amp; CRM Sales Check
-              </span>
-              <span className="text-[10px] font-mono text-emerald-600">TEAM #06</span>
-            </div>
-            <p className="mt-1 text-[11px] text-muted">
-              Check verified CRM deals, scenario templates, and 10 B2B services.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className="text-left rounded-[14px] border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/15 p-3 transition-all"
-            onClick={() => {
-              const prompt =
-                "Calculate multi-outlet Indian restaurant unit economics comparing standard commission schedules, GST 9(5), TCS/TDS, and net merchant settlement.";
-              setQ(prompt);
-              setSpecialistId("strategist");
-              setSelectedDepartmentId("dept_06_b2b_saas_revenue");
-              setActiveTab("console");
-            }}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-bold text-blue-700 dark:text-blue-300">
-                2. 15-Store Franchise ROI
-              </span>
-              <span className="text-[10px] font-mono text-blue-600">TEAM #06</span>
-            </div>
-            <p className="mt-1 text-[11px] text-muted">
-              Compare 28%-30% aggregator commissions vs direct platform savings.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className="text-left rounded-[14px] border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/15 p-3 transition-all"
-            onClick={() => {
-              const prompt =
-                "Run a 6-tier security & webhook scan verifying HMAC-SHA256 signatures, optical proof photo deduplication, RBAC tenant isolation, and anti-fraud shields.";
-              setQ(prompt);
-              setSpecialistId("security");
-              setSelectedDepartmentId("dept_12_red_team_security");
-              setActiveTab("console");
-            }}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
-                3. Security &amp; Webhook Check
-              </span>
-              <span className="text-[10px] font-mono text-purple-600">TEAM #12</span>
-            </div>
-            <p className="mt-1 text-[11px] text-muted">
-              Verify HMAC-SHA256 payment webhooks, role permissions, and fraud checks.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className="text-left rounded-[14px] border border-orange-500/30 bg-orange-500/10 hover:bg-orange-500/15 p-3 transition-all"
-            onClick={() => {
-              const prompt =
-                "Check live kitchen/rider SLA status, active restaurants online, available fleet riders, delayed orders, and dispatch telemetry.";
-              setQ(prompt);
-              setSpecialistId("dispatch");
-              setSelectedDepartmentId("dept_10_rider_logistics");
-              setActiveTab("console");
-            }}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-bold text-orange-700 dark:text-orange-300">
-                4. Live Kitchen &amp; Rider Status
-              </span>
-              <span className="text-[10px] font-mono text-orange-600">TEAM #09/#10</span>
-            </div>
-            <p className="mt-1 text-[11px] text-muted">
-              Check active kitchens, online riders, and delayed orders right now.
-            </p>
-          </button>
-        </div>
-      </div>
-
-      {/* 16 Specialist Teams Switchboard */}
-      <Panel
-        title={`16 AI Teams — Select a Specialist Team (${MANDATE_1_SPECIALIST_DEPARTMENTS.length} Teams)`}
-        action={
-          currentDepartment ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setQ(currentDepartment.defaultDirective);
-                setSpecialistId(currentDepartment.leadSpecialistId);
-                setActiveTab("console");
-              }}
-            >
-              Load Dept #{String(currentDepartment.departmentNumber).padStart(2, "0")} Directive
-            </Button>
-          ) : null
-        }
-      >
-        <div className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
-            {MANDATE_1_SPECIALIST_DEPARTMENTS.map((dept) => {
-              const isSelected = dept.id === selectedDepartmentId;
-              return (
-                <button
-                  key={dept.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedDepartmentId(dept.id);
-                    setSpecialistId(dept.leadSpecialistId);
-                    setQ(dept.defaultDirective);
-                  }}
-                  className={cn(
-                    "text-left rounded-[12px] border p-2.5 transition-all text-xs",
-                    isSelected
-                      ? "border-primary bg-primary/10 shadow-xs"
-                      : "border-border bg-elevated/60 hover:bg-elevated"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-mono text-[10px] font-bold text-primary">
-                      DEPT #{String(dept.departmentNumber).padStart(2, "0")}
-                    </span>
-                    <span className="font-mono text-[10px] text-muted">
-                      {dept.leadSpecialistId}
-                    </span>
-                  </div>
-                  <p className="mt-1 font-semibold text-foreground line-clamp-1">
-                    {dept.name}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted line-clamp-1">
-                    {dept.ownedModules.join(" · ")}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {currentDepartment && (
-            <div className="rounded-[16px] border border-border bg-elevated/50 p-4 text-xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                <div>
-                  <span className="font-mono text-[11px] font-bold text-primary">
-                    MANDATE 1 · DEPARTMENT #{String(currentDepartment.departmentNumber).padStart(2, "0")}
-                  </span>
-                  <h3 className="text-sm font-bold text-foreground">
-                    {currentDepartment.name}
-                  </h3>
-                  <p className="text-muted mt-0.5">{currentDepartment.mandateScope}</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {currentDepartment.ownedModules.map((mod) => (
-                    <Badge key={mod} tone="default">
-                      module:{mod}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-muted font-semibold">
-                    Department Responsibilities
-                  </p>
-                  <ul className="mt-1.5 list-disc pl-4 space-y-1 text-muted">
-                    {currentDepartment.responsibilities.map((resp, idx) => (
-                      <li key={idx} className="text-foreground/90">
-                        {resp}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-muted font-semibold">
-                    Authorized Primary Tools ({currentDepartment.primaryTools.length})
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {currentDepartment.primaryTools.map((toolName) => (
-                      <span
-                        key={toolName}
-                        className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-foreground"
-                      >
-                        {toolName}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </Panel>
 
       {activeTab === "console" && (
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* Left Column: Specialist Selector & Presets */}
+          {/* Left Column: Config & Quick Presets */}
           <div className="space-y-4 lg:col-span-1">
-            <Panel title="AI Team &amp; Model Settings">
-              <label className="block text-xs font-medium text-muted">Active Specialist Persona</label>
+            <Panel title="Assistant Config">
+              <label className="block text-xs font-medium text-muted">Role Focus</label>
               <select
                 className="mt-1.5 w-full rounded-[12px] border border-border bg-elevated px-3 py-2 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-primary"
                 value={specialistId}
@@ -2641,194 +2339,119 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
               >
                 {specialists.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.team})
+                    {s.name}
                   </option>
                 ))}
               </select>
 
               {currentSpecialist && (
-                <div className="mt-3 rounded-[16px] border border-border bg-surface p-3 text-xs space-y-2">
-                  <p className="font-semibold text-primary">{currentSpecialist.title}</p>
-                  <p className="text-muted leading-relaxed">{currentSpecialist.description}</p>
-                  <div>
-                    <span className="text-[10px] uppercase font-mono tracking-wider text-muted">Primary Capabilities:</span>
-                    <ul className="mt-1 list-disc pl-4 space-y-0.5 text-muted">
-                      {currentSpecialist.capabilities.slice(0, 3).map((cap, idx) => (
-                        <li key={idx}>{cap}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                <p className="mt-2 text-xs text-muted leading-relaxed">{currentSpecialist.title}</p>
               )}
 
               <div className="mt-4 pt-3 border-t border-border">
-                <label className="block text-xs font-medium text-muted">Model Engine & AI Provider</label>
+                <label className="block text-xs font-medium text-muted">Provider</label>
                 <select
                   className="mt-1.5 w-full rounded-[12px] border border-border bg-elevated px-3 py-2 text-xs font-medium"
                   value={provider}
                   onChange={(e) => setProvider(e.target.value)}
                 >
-                  <option value="antigravity">Antigravity Multi-Agent Core</option>
-                  <option value="anthropic">Claude 3.7 Sonnet (Anthropic Deep Engineering)</option>
-                  <option value="openai">GPT-4o (OpenAI Reasoning)</option>
-                  <option value="xai">Grok 3 (xAI Real-time Search)</option>
-                  <option value="gemini">Gemini 2.5 Pro (Google Multimodal)</option>
-                  <option value="local_deterministic">Local Deterministic Engine (Always Ready)</option>
+                  <option value="local_deterministic">Local Deterministic</option>
+                  <option value="gemini">Gemini</option>
+                  <option value="anthropic">Claude</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="xai">xAI</option>
+                  <option value="auto">Auto</option>
                 </select>
               </div>
             </Panel>
 
-            <Panel title="Daily Checks">
+            <Panel title="Quick Queries">
               <div className="space-y-1.5 text-xs">
                 <button
                   type="button"
                   className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
                   onClick={() => runPreset("Diagnose delayed orders and analyze dispatch capacity.", "dispatch")}
                 >
-                  <span className="font-medium">1. Delayed Orders & Dispatch</span>
-                  <p className="text-[11px] text-muted">Inspect active bottleneck orders and rider matching.</p>
-                </button>
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
-                  onClick={() => runPreset("Audit financial ledger integrity, payouts and double-entry balance.", "payments")}
-                >
-                  <span className="font-medium">2. Financial Ledger Audit</span>
-                  <p className="text-[11px] text-muted">Verify double-entry balance and refund limits.</p>
-                </button>
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
-                  onClick={() => runPreset("Inspect cross-repository git status across all 5 Order King apps.", "architect")}
-                >
-                  <span className="font-medium">3. Cross-Repo Sync Inspection</span>
-                  <p className="text-[11px] text-muted">Check working tree, branch health, and recent commits.</p>
+                  <span className="font-medium">Delayed Orders</span>
                 </button>
                 <button
                   type="button"
                   className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
                   onClick={() => runPreset("Analyze restaurant rejection rates, offline outlets and KDS prep SLA.", "restaurant_ops")}
                 >
-                  <span className="font-medium">4. Restaurant Rejection & KDS</span>
-                  <p className="text-[11px] text-muted">Examine kitchen display wait times and partner health.</p>
+                  <span className="font-medium">Kitchen Rejections</span>
                 </button>
                 <button
                   type="button"
                   className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
-                  onClick={() => runPreset("Audit client identity binding: ensure riderId and customerId cannot be forged.", "security")}
+                  onClick={() => runPreset("generate_scheduled_report: Generate weekly settlement statement with statutory GST, TCS, TDS.", "payments")}
                 >
-                  <span className="font-medium">5. Security & Invariant Audit</span>
-                  <p className="text-[11px] text-muted">Verify RBAC boundary and untrusted input defense.</p>
-                </button>
-              </div>
-            </Panel>
-
-            <Panel title="Administrative Actions">
-              <div className="space-y-1.5 text-xs">
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 transition-all"
-                  onClick={() => runPreset("onboard_restaurant: Onboard restaurant partner (provide name, city zone, cuisine, commission %, opening hours, verified phone, and street address)", "restaurant_ops")}
-                >
-                  <span className="font-semibold">Onboard Restaurant Partner</span>
-                  <p className="text-[11px] text-muted">Activate new kitchen partner with commission & hours.</p>
+                  <span className="font-medium">Weekly Settlement</span>
                 </button>
                 <button
                   type="button"
-                  className="w-full text-left rounded-lg p-2 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-800 dark:text-blue-300 transition-all"
+                  className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
+                  onClick={() => runPreset("onboard_restaurant: Onboard restaurant partner (provide name, city zone, cuisine, commission %, verified phone, and street address)", "restaurant_ops")}
+                >
+                  <span className="font-medium">Onboard Restaurant</span>
+                </button>
+                <button
+                  type="button"
+                  className="w-full text-left rounded-lg p-2 bg-elevated hover:bg-surface border border-transparent hover:border-border transition-all"
                   onClick={() => runPreset("onboard_rider: Onboard delivery partner (provide full name, vehicle type, city zone, verified phone, and UPI handle)", "rider_ops")}
                 >
-                  <span className="font-semibold">Onboard & Verify Delivery Partner</span>
-                  <p className="text-[11px] text-muted">Verify rider KYC, vehicle details, and bank account.</p>
-                </button>
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-800 dark:text-purple-300 transition-all"
-                  onClick={() => runPreset("generate_menu: Sync menu catalog with dish pricing and FSSAI diet tags for an onboarded restaurant ID", "product")}
-                >
-                  <span className="font-semibold">Generate Menu from Catalog</span>
-                  <p className="text-[11px] text-muted">Categorized dishes, prices, and FSSAI diet tags.</p>
-                </button>
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-800 dark:text-rose-300 transition-all"
-                  onClick={() => runPreset("auto_diagnose_and_prepare_fix: Scan delayed orders and dispatch bottlenecks, and prepare remedial fixes with owner turn-on/off approval controls", "debugger")}
-                >
-                  <span className="font-semibold">Diagnose Delayed Orders</span>
-                  <p className="text-[11px] text-muted">Inspect active bottlenecks and rider delivery SLA.</p>
-                </button>
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/20 text-orange-900 dark:text-orange-300 transition-all"
-                  onClick={() => runPreset("generate_scheduled_report: Generate Wednesday weekly settlement statement with statutory GST, TCS, TDS, and strict tenant data isolation", "payments")}
-                >
-                  <span className="font-semibold">Weekly Settlement Statement</span>
-                  <p className="text-[11px] text-muted">Statutory GST/TCS/TDS reconciliation & payout report.</p>
-                </button>
-                <button
-                  type="button"
-                  className="w-full text-left rounded-lg p-2 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-800 dark:text-indigo-300 transition-all"
-                  onClick={() => runPreset("Audit client identity binding: ensure riderId and customerId cannot be forged, and check HMAC-SHA256 signatures.", "security")}
-                >
-                  <span className="font-semibold">Security & Webhook Audit</span>
-                  <p className="text-[11px] text-muted">Verify HMAC webhook signatures, API tokens, and role permissions.</p>
+                  <span className="font-medium">Onboard Rider</span>
                 </button>
               </div>
             </Panel>
           </div>
 
-          {/* Right Column: Interactive Console & Execution Stream */}
+          {/* Right Column: Interactive Console */}
           <div className="space-y-4 lg:col-span-2">
-            <Panel title="Ask UMAR AI — Live Result &amp; Action Plan">
+            <Panel title="Query &amp; Execute">
               <div className="space-y-4">
-                {/* Input Area */}
                 <div className="relative">
                   <Textarea
                     rows={3}
-                    placeholder="Enter command, investigation request, or engineering task..."
+                    placeholder="Ask about live orders, kitchens, riders, or settlements..."
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     className="w-full text-sm font-sans"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] text-muted">
-                      Operating under governed least-privilege. High-risk writes require confirmation.
+                      State-changing actions require approval below.
                     </p>
                     <Button
                       onClick={() => ask.mutate({})}
                       disabled={ask.isPending || !q.trim()}
                       size="sm"
                     >
-                      {ask.isPending ? "Executing Specialist Loop…" : "Dispatch Command"}
+                      {ask.isPending ? "Running…" : "Run"}
                     </Button>
                   </div>
                 </div>
 
-                {/* Conversation & Execution Log */}
                 {log.length === 0 ? (
-                  <div className="rounded-[16px] border border-dashed border-border py-12 text-center text-muted">
-                    <p className="text-sm font-medium">Ready for Command</p>
-                    <p className="text-xs mt-1">Select a specialist and dispatch an investigation or engineering task.</p>
+                  <div className="rounded-[16px] border border-dashed border-border py-10 text-center text-muted">
+                    <p className="text-xs">Select a quick query or type a request above.</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {log.map((entry) => (
                       <div key={entry.id} className="rounded-[20px] border border-border bg-surface p-4 space-y-3">
-                        {/* Entry Header */}
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
                           <div className="flex items-center gap-2">
-                            <Badge tone="default">{entry.specialist?.name ?? "Specialist"}</Badge>
+                            <Badge tone="default">{entry.specialist?.name ?? "Assistant"}</Badge>
                             <span className="font-mono text-[11px] text-muted">{entry.provider} / {entry.model}</span>
                           </div>
                           <span className="text-[11px] text-muted">{entry.timestamp}</span>
                         </div>
 
-                        {/* Prompt */}
                         <div className="rounded-lg bg-elevated p-2.5 text-xs text-muted font-medium">
-                          <span className="text-foreground">Command:</span> {entry.q}
+                          {entry.q}
                         </div>
 
-                        {/* Tool Executions Badge Strip */}
                         {entry.toolCalls && entry.toolCalls.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 items-center">
                             <span className="text-[10px] uppercase font-mono text-muted mr-1">Tools:</span>
@@ -2848,14 +2471,13 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
                           </div>
                         )}
 
-                        {/* Pending Approvals Bar */}
                         {entry.pendingApprovals && entry.pendingApprovals.length > 0 && (
                           <div className="rounded-[16px] border border-orange-500/40 bg-orange-500/10 p-3 space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-semibold text-orange-400 flex items-center gap-1.5">
-                                Approval Required for High-Risk Mutation
+                              <span className="text-xs font-semibold text-orange-400">
+                                Approval Required
                               </span>
-                              <Badge tone="warning">GOVERNANCE GATE</Badge>
+                              <Badge tone="warning">CONFIRM</Badge>
                             </div>
                             {entry.pendingApprovals.map((app, idx) => (
                               <div key={idx} className="text-xs flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-orange-500/20">
@@ -2871,19 +2493,17 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
                                   onClick={() => executeApproval(app)}
                                   disabled={ask.isPending}
                                 >
-                                  Approve & Execute
+                                  Approve &amp; Execute
                                 </Button>
                               </div>
                             ))}
                           </div>
                         )}
 
-                        {/* Structured Output Body */}
                         <div className="text-sm leading-relaxed whitespace-pre-wrap font-sans text-foreground">
                           {entry.a}
                         </div>
 
-                        {/* Evidence Tags */}
                         {entry.evidence && entry.evidence.length > 0 && (
                           <div className="flex flex-wrap gap-1 pt-2 border-t border-border">
                             {entry.evidence.map((ev, idx) => (
@@ -2903,102 +2523,26 @@ export function AiPage({ mode = "ops" }: { mode?: "ops" | "ceo" }) {
         </div>
       )}
 
-      {/* 5-Repository Ecosystem Tab */}
-      {activeTab === "ecosystem" && (
-        <div className="space-y-4">
-          <Panel title="Connected Order King Repositories">
-            <p className="text-xs text-muted mb-4">
-              Master AI coordinates across all 5 physical repositories in the ecosystem, maintaining canonical contract integrity.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {(ecosystem?.repos ?? []).map((repo) => (
-                <div key={repo.repo} className="rounded-[16px] border border-border bg-surface p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-semibold">{repo.repo}</span>
-                    <Badge tone={repo.existsOnDisk ? "success" : "danger"}>
-                      {repo.existsOnDisk ? "on-disk" : "missing"}
-                    </Badge>
-                  </div>
-                  <div className="text-xs text-muted space-y-1">
-                    <p>Branch: <span className="font-mono text-foreground">{repo.branch}</span></p>
-                    <p>Working Tree: <span className="font-mono">{repo.isClean ? "clean" : "modified"}</span></p>
-                    {repo.changedFiles && repo.changedFiles.length > 0 && (
-                      <p className="text-[11px] text-orange-400">
-                        {repo.changedFiles.length} unstaged changes
-                      </p>
-                    )}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="w-full text-xs"
-                    onClick={() => {
-                      runPreset(`Inspect file structure and git diff for repository: ${repo.repo}`, "architect");
-                      setActiveTab("console");
-                    }}
-                  >
-                    Inspect Repository
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </div>
-      )}
-
-      {/* Operations Roadmap Tab */}
-      {activeTab === "backlog" && (
-        <div className="space-y-4">
-          <Panel title="OrderKing Core Operations Roadmap">
-            <p className="text-xs text-muted mb-4">
-              Canonical engineering milestones tracked by the Master AI. Every item requires verified implementation, automated test passes, and runtime evidence.
-            </p>
-            <div className="divide-y divide-border rounded-[16px] border border-border bg-surface overflow-hidden">
-              {TIER1_PARITY_ITEMS.map((item, idx) => (
-                <div key={idx} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono font-bold text-primary">{item.tier}</span>
-                    <span className="font-medium text-foreground">{item.title}</span>
-                  </div>
-                  <Badge
-                    tone={
-                      item.status === "VERIFIED"
-                        ? "success"
-                        : item.status === "IMPLEMENTED"
-                        ? "info"
-                        : "warning"
-                    }
-                  >
-                    {item.status}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </div>
-      )}
-
-      {/* Governance & Audit Tab */}
       {activeTab === "governance" && (
         <div className="space-y-4">
-          <Panel title="Master AI Operating Governance">
+          <Panel title="Operating Governance">
             <div className="grid gap-4 sm:grid-cols-3 text-xs">
-              <div className="rounded-[16px] border border-border bg-surface p-4 space-y-2">
-                <h4 className="font-semibold text-foreground">1. Least Privilege Boundary</h4>
+              <div className="rounded-[16px] border border-border bg-surface p-4 space-y-1.5">
+                <h4 className="font-semibold text-foreground">Role Permissions</h4>
                 <p className="text-muted leading-relaxed">
-                  Master AI respects the caller&apos;s workspace role. Read actions run freely; write/modify operations require elevated permissions and high-risk confirmation.
+                  Reads follow workspace role. Writes require explicit permission and manual confirmation.
                 </p>
               </div>
-              <div className="rounded-[16px] border border-border bg-surface p-4 space-y-2">
-                <h4 className="font-semibold text-foreground">2. Financial Immutability</h4>
+              <div className="rounded-[16px] border border-border bg-surface p-4 space-y-1.5">
+                <h4 className="font-semibold text-foreground">Financial Locks</h4>
                 <p className="text-muted leading-relaxed">
-                  Commission bps, payment fee bps, and rider base pay can never be altered by CEO or AI personas without <code>modify_financial_settings</code> grant.
+                  Commission rates, gateway fees, and rider base pay require <code>modify_financial_settings</code>.
                 </p>
               </div>
-              <div className="rounded-[16px] border border-border bg-surface p-4 space-y-2">
-                <h4 className="font-semibold text-foreground">3. Append-Only Audit Trail</h4>
+              <div className="rounded-[16px] border border-border bg-surface p-4 space-y-1.5">
+                <h4 className="font-semibold text-foreground">Audit Trail</h4>
                 <p className="text-muted leading-relaxed">
-                  All AI queries, tool executions, approval decisions, and errors are permanently recorded to <code>audit_log</code>. There is no edit or delete API.
+                  Queries, tool executions, and approvals write append-only rows to <code>audit_logs</code>.
                 </p>
               </div>
             </div>
@@ -3679,109 +3223,48 @@ function GoLivePage() {
           </div>
         </div>
 
-        {/* App Endpoints & Domains */}
+        {/* App Endpoints */}
         <div className="mt-4 pt-4 border-t border-border space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-semibold text-sm">App Endpoints, Live Domains & Hosting Deployment</h3>
-              <p className="text-xs text-muted">
-                Connect your custom domain (<code>orderking.in</code>) or use Google Cloud Run free tier with your $300 active credits.
-              </p>
+              <h3 className="font-semibold text-sm">App Endpoints</h3>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant={cur.endpoints.customDomainVerified ? "success" : "warning"}>
-                {cur.endpoints.customDomainVerified ? "DOMAIN VERIFIED" : "DNS PENDING: orderking.in"}
+                {cur.endpoints.customDomainVerified ? "VERIFIED" : "PENDING"}
               </Badge>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Customer App Domain (Public Marketplace)">
+            <Field label="Customer App URL">
               <Input
                 value={cur.endpoints.customerAppUrl}
                 onChange={(e) => updateEndpoints({ customerAppUrl: e.target.value })}
                 placeholder="https://orderkingpay.com"
               />
             </Field>
-            <Field label="Partner Kitchen Domain">
+            <Field label="Partner App URL">
               <Input
                 value={cur.endpoints.partnerAppUrl}
                 onChange={(e) => updateEndpoints({ partnerAppUrl: e.target.value })}
-                placeholder="https://partner.orderking.in"
+                placeholder="https://partner.orderkingpay.com"
               />
             </Field>
-            <Field label="Rider App Domain">
+            <Field label="Rider App URL">
               <Input
                 value={cur.endpoints.riderAppUrl}
                 onChange={(e) => updateEndpoints({ riderAppUrl: e.target.value })}
-                placeholder="https://rider.orderking.in"
+                placeholder="https://rider.orderkingpay.com"
               />
             </Field>
-            <Field label="Command Center (HDmaster) Domain">
+            <Field label="Admin URL">
               <Input
                 value={cur.endpoints.adminAppUrl}
                 onChange={(e) => updateEndpoints({ adminAppUrl: e.target.value })}
-                placeholder="https://admin.orderking.in"
+                placeholder="https://admin.orderkingpay.com"
               />
             </Field>
-          </div>
-
-          {/* Instant Live URL & Domain Connection Card */}
-          <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-primary">
-                How to Make https://orderkingpay.com Live Right Now
-              </h4>
-              <span className="text-[11px] text-muted">Estimated time: 3–5 minutes</span>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 text-xs">
-              <div className="rounded-lg border border-border bg-surface p-3 space-y-1.5">
-                <p className="font-semibold text-foreground">Step 1: Get Domain "orderking.in" (~₹399/yr)</p>
-                <p className="text-muted leading-relaxed">
-                  Purchase <code>orderking.in</code> from any registrar in 1 minute:
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <a
-                    href="https://www.hostinger.in/domain-name-search?domain=orderking.in"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center rounded-md bg-surface-raised px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-surface-elevated border border-border"
-                  >
-                    Hostinger (₹399/yr)
-                  </a>
-                  <a
-                    href="https://www.godaddy.com/en-in/domainsearch/find?checkAvail=1&domainToCheck=orderking.in"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center rounded-md bg-surface-raised px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-surface-elevated border border-border"
-                  >
-                    GoDaddy (₹499/yr)
-                  </a>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-border bg-surface p-3 space-y-1.5">
-                <p className="font-semibold text-foreground">Step 2: DNS Records for orderking.in</p>
-                <p className="text-muted leading-relaxed">
-                  In your domain DNS manager, add these 2 standard records:
-                </p>
-                <div className="rounded bg-surface-raised p-2 font-mono text-[10px] space-y-0.5 border border-border">
-                  <div><strong>Type:</strong> A | <strong>Host:</strong> @ | <strong>Value:</strong> 76.76.21.21</div>
-                  <div><strong>Type:</strong> CNAME | <strong>Host:</strong> www | <strong>Value:</strong> cname.vercel-dns.com</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-surface p-3 space-y-2 text-xs">
-              <p className="font-semibold text-foreground">Instant Free Live Hosting via Google Cloud Run (Using your $300 credit)</p>
-              <p className="text-muted leading-relaxed">
-                If you haven't bought the domain yet, deploy to Google Cloud Run in 1 command to get an instant live HTTPS link (<code>https://orderking-web-xxxx.a.run.app</code>) that you can use immediately in applications:
-              </p>
-              <div className="rounded bg-surface-raised p-2 font-mono text-[11px] text-foreground border border-border overflow-x-auto">
-                <code>gcloud run deploy orderking-web --source . --region asia-south1 --allow-unauthenticated</code>
-              </div>
-            </div>
           </div>
         </div>
       </Panel>
@@ -3872,7 +3355,7 @@ function GoLivePage() {
               variant={cur.paymentGateway.instantSplitPayouts ? "primary" : "secondary"}
               onClick={() => updatePg({ instantSplitPayouts: !cur.paymentGateway.instantSplitPayouts })}
             >
-              Instant Split Payouts: {cur.paymentGateway.instantSplitPayouts ? "ON" : "OFF"}
+              Split Payouts: {cur.paymentGateway.instantSplitPayouts ? "ON" : "OFF"}
             </Button>
           </div>
         </div>

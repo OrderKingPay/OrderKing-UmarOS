@@ -4,12 +4,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 
+import dotenv from "dotenv";
+
+dotenv.config({ path: "./.env" });
 const require = createRequire(import.meta.url);
 const pg = require("../orderking-customers/node_modules/pg");
 
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
-const DATABASE_URL = "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=disable";
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  throw new Error("DATABASE_URL environment variable is required.");
+}
 
 const LIVE_ENDPOINTS = [
   { name: "Root App / Consumer Storefront", url: "https://orderkingpay.com/" },
@@ -102,9 +106,10 @@ async function runWay1LiveEndpointAudit() {
 
     const isKingPayRoute = ep.url.endsWith("/kingpay") || ep.url.endsWith("/king-pay");
     if (isKingPayRoute) {
-      const hasFounderUpi = res.body.includes("9395065587@ybl");
-      console.log(`  -> Verified Founder VPA (9395065587@ybl) Rendered: ${hasFounderUpi ? "✅ YES" : "❌ NO"}`);
-      if (!hasFounderUpi) passed = false;
+      const hasExposedFounderPhone = res.body.includes("9395065587");
+      const hasOfficialVpa = res.body.includes("orderking@ybl");
+      console.log(`  -> Verified Official VPA (orderking@ybl): ${hasOfficialVpa ? "YES" : "NO"} | Privacy Shield (no personal phone): ${hasExposedFounderPhone ? "EXPOSED" : "CLEAN"}`);
+      if (hasExposedFounderPhone) passed = false;
     }
 
     if (!statusOk || !cleanNoCrash) {
@@ -226,10 +231,10 @@ function runWay3FintechInvariantAudit() {
   if (!isExactSum) passed = false;
 
   // 3. NPCI UPI URI Invariant
-  const founderVpa = "9395065587@ybl";
-  const upiUri = `upi://pay?pa=${encodeURIComponent(founderVpa)}&pn=OrderKingPay&am=485.00&cu=INR&tn=Direct%20UPI`;
-  const hasCorrectVpa = upiUri.includes("pa=9395065587%40ybl");
-  console.log(`  -> NPCI UPI Deep Link Construction: ${hasCorrectVpa ? "✅ VERIFIED (9395065587@ybl)" : "❌ FAILED"}`);
+  const businessVpa = process.env.ORDERKING_UPI_VPA || "orderking@ybl";
+  const upiUri = `upi://pay?pa=${encodeURIComponent(businessVpa)}&pn=OrderKingPay&am=485.00&cu=INR&tn=Direct%20UPI`;
+  const hasCorrectVpa = upiUri.includes(`pa=${encodeURIComponent(businessVpa)}`);
+  console.log(`  -> NPCI UPI Deep Link Construction: ${hasCorrectVpa ? "VERIFIED" : "FAILED"}`);
   if (!hasCorrectVpa) passed = false;
 
   console.log(`\n🏁 [WAY 3 RESULT]: ${passed ? "✅ 100% PASS" : "❌ FAIL"}`);

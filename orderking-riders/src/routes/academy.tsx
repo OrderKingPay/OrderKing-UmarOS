@@ -80,7 +80,7 @@ const ACADEMY_MODULES: ReadonlyArray<AcademyModule> = [
       "Use waterproof phone pouch during heavy monsoon rainfall.",
     ],
     keyRules: [
-      "Emergency SOS button is active 24/7 on every active trip screen.",
+      "Emergency SOS button is available on active trip screens (connects to National SOS 112).",
       "If weather conditions become hazardous, report via Support desk immediately.",
     ],
   },
@@ -128,15 +128,17 @@ function RiderAcademyPage() {
   function toggleComplete(id: string) {
     setCompleted((prev) => {
       const next = { ...prev, [id]: !prev[id] };
+      let savedLocally = true;
       try {
         if (typeof window !== "undefined") {
           window.localStorage.setItem(ACADEMY_STORAGE_KEY, JSON.stringify(next));
         }
       } catch {
-        // Fallback
+        savedLocally = false;
+        toast.error("Could not save progress on this device.");
       }
-      if (!prev[id]) {
-        toast.success(`Completed "${ACADEMY_MODULES.find((m) => m.id === id)?.title}"!`);
+      if (!prev[id] && savedLocally) {
+        toast.success(`Saved on this device: "${ACADEMY_MODULES.find((m) => m.id === id)?.title}"!`);
       }
       return next;
     });
@@ -150,10 +152,10 @@ function RiderAcademyPage() {
           <div>
             <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
               <BookOpen className="size-6 text-primary" />
-              <span>Rider Academy</span>
+              <span>Training</span>
             </h1>
             <p className="text-xs text-muted-foreground mt-1">
-              Short 1-minute training modules for high service quality and safety.
+              Safety &amp; delivery guides.
             </p>
           </div>
           <Badge className="bg-[#E23744]/15 text-primary border-primary/40 text-xs px-3 py-1">

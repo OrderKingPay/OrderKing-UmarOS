@@ -43,6 +43,7 @@ export default defineConfig({
       "src/lib/orderking/auth/security-audit.test.ts",
       "src/lib/orderking/server/commercial-bypass-dials.test.ts",
       "src/lib/orderking/server/onboarding-auto-review.test.ts",
+      "src/lib/orderking/server/ecosystem-p0-sync.test.ts",
     ],
     environment: "node",
   },

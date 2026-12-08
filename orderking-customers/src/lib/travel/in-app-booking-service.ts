@@ -750,7 +750,7 @@ export function searchBusQuotes(
       carrierCode: "NUE",
       carrierName: "NueGo (GreenCell)",
       serviceNumber: "DL-01-EV-2026",
-      title: "NueGo 100% Electric Luxury AC Coach",
+      title: "NueGo Electric AC Coach",
       fromCity: from,
       toCity: to,
       departureTime: "18:00",
@@ -781,7 +781,7 @@ export function searchBusQuotes(
       departureTime: "22:00",
       arrivalTime: "08:00 (+1)",
       duration: "10h 00m",
-      busType: "BharatBenz Luxury AC Sleeper (2+1)",
+      busType: "BharatBenz AC Sleeper (2+1)",
       operatorName: "Zingbus",
       boardingPoint: "Madiwala Silk Board Junction",
       droppingPoint: "Panaji Kadamba Bus Stand",
@@ -1175,7 +1175,7 @@ export function issueCarrierETicket(params: {
       refundableUntil: "Up to 4 hours before scheduled departure",
       refundablePaise: fareCalc.totalCheckoutPaise,
       orderKingPenaltyPaise: 0,
-      terms: "100% full refund directly credited back to KingPay Loyalty Wallet with ₹0 OrderKing cancellation penalty.",
+      terms: "Full refund credited to KingPay Loyalty Wallet with ₹0 OrderKing cancellation fee.",
     },
     departureTimestamp,
     status: "CONFIRMED",
@@ -1351,7 +1351,7 @@ function syncTicketToSavedTrips(ticket: CarrierETicket): void {
       routeOrLocation: `${ticket.origin.city} - ${ticket.destination.city}`,
       notes: `${ticket.passengers.length} Pax · Total ₹${(ticket.fareBreakdown.totalCheckoutPaise / 100).toFixed(2)} · In-App Confirmed`,
       createdAt: ticket.bookedAt,
-      sovereignETicket: ticket,
+      carrierETicket: ticket,
     };
 
     const nextTrips = [tripEntry, ...cleansedExisting];
@@ -1408,9 +1408,9 @@ export async function logTravelPartnerBooking(
       carrier_code: booking.carrierCode ?? null,
       route_summary: booking.routeSummary,
       fare_amount_inr: booking.fareAmountInr,
-      platform_convenience_fee_inr: booking.platformConvenienceFeeInr ?? 29.0,
+      platform_convenience_fee_inr: booking.platformConvenienceFeeInr ?? 0.0,
       commission_expected_inr: booking.commissionExpectedInr ?? 0.0,
-      cashback_accrued_paise: booking.cashbackAccruedPaise ?? 500,
+      cashback_accrued_paise: booking.cashbackAccruedPaise ?? 0,
       booking_status: booking.bookingStatus ?? "INITIATED",
       affiliate_deep_link: booking.affiliateDeepLink ?? null,
     };

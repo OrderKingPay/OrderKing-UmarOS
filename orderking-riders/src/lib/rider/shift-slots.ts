@@ -63,7 +63,7 @@ export const OPERATIONAL_SHIFT_SLOTS: ReadonlyArray<ShiftSlot> = [
     tag: "Night Operations",
     baseFarePaise: STATUTORY_BASE_FARE_PAISE,
     distanceRatePaise: STATUTORY_DISTANCE_RATE_PER_KM_PAISE,
-    peakIncentiveNote: "Base ₹35 + ₹12/km · 24x7 SOS rider safety support active",
+    peakIncentiveNote: "Base ₹35 + ₹12/km · SOS rider safety support active",
   },
 ];
 

@@ -88,8 +88,8 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
     const sql = await getSql();
     const duplicate = await sql<{ response_json: string }>`select response_json from idempotency_keys where key=${idempotencyKey} and org_id=${ws.ctx.orgId} limit 1`;
     if (duplicate[0]) return json({ data: JSON.parse(duplicate[0].response_json) });
-    const restaurant = await sql<{ id: string; city_id: string | null; zone_id: string | null; status: string; data_label?: string | null; data_mode?: string | null }>`
-      select id, city_id, zone_id, status, data_label, data_mode
+    const restaurant = await sql<{ id: string; city_id: string | null; zone_id: string | null; status: string; commission_bps: number | null; data_label?: string | null; data_mode?: string | null }>`
+      select id, city_id, zone_id, status, commission_bps, data_label, data_mode
       from restaurants
       where id=${input.restaurantId} and org_id=${ws.ctx.orgId}
       limit 1
@@ -172,65 +172,152 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
             : input.paymentMethod === "RAZORPAY_ONLINE"
               ? "PAID"
               : "AUTHORIZED_SANDBOX";
+    const resolvedCommissionBps =
+      restaurant[0].commission_bps != null && Number.isFinite(Number(restaurant[0].commission_bps))
+        ? Math.round(Number(restaurant[0].commission_bps))
+        : input.foodPaise > 0 && input.commissionPaise > 0
+          ? Math.round((input.commissionPaise * 10000) / input.foodPaise)
+          : Math.round(Number(ws.settings.commissionBps ?? 1000));
     const restaurantPayablePaise = Math.max(0, input.foodPaise - input.restaurantDiscountPaise - input.commissionPaise);
     const dataLabel = ws.dataMode === "SANDBOX" ? "SIMULATED" : "REAL";
     const addressJsonStr = JSON.stringify(input.address);
-    await sql`
-      insert into orders (
-        id, public_id, order_number, org_id, city_id, zone_id, restaurant_id, outlet_id,
-        customer_id, user_id, customer_ref, customer_area,
-        status, state, payment_status, payment_method, is_cod,
-        food_paise, food_subtotal_paise, food_value_paise,
-        restaurant_discount_paise, platform_discount_paise, platform_funded_discount_paise,
-        delivery_fee_paise, service_fee_paise, platform_fee_paise,
-        tax_paise, total_paise, customer_total_paise,
-        commission_paise, restaurant_payable_paise,
-        idempotency_key, promised_at, placed_at, updated_at,
-        data_mode, data_label, address_snapshot, delivery_address_json,
-        delivery_lat, delivery_lng, delivery_otp, notes, special_instructions
-      ) values (
-        ${orderId}, ${publicCode}, ${publicCode}, ${ws.ctx.orgId}, ${input.cityId}, ${input.zoneId}, ${input.restaurantId}, ${resolvedOutletId},
-        ${customerId}, ${input.customerRef}, ${input.customerRef}, ${input.address.area},
-        'PENDING', 'PLACED', ${paymentStatus}, ${input.paymentMethod}, ${input.paymentMethod === "COD"},
-        ${input.foodPaise}, ${input.foodPaise}, ${input.foodPaise},
-        ${input.restaurantDiscountPaise}, ${input.platformDiscountPaise}, ${input.platformDiscountPaise},
-        ${input.deliveryFeePaise}, ${input.serviceFeePaise}, ${input.serviceFeePaise},
-        ${input.taxPaise}, ${input.totalPaise}, ${input.totalPaise},
-        ${input.commissionPaise}, ${restaurantPayablePaise},
-        ${idempotencyKey}, now()+interval '45 minutes', now(), now(),
-        ${ws.dataMode}, ${dataLabel}, ${addressJsonStr}, ${addressJsonStr},
-        ${input.address.lat ?? null}, ${input.address.lng ?? null}, ${deliveryOtp}, ${input.notes ?? null}, ${input.notes ?? null}
-      )
-    `;
-    for (const line of input.lines) {
-      const lineTotal = line.qty * line.unitPaise;
-      await sql`
-        insert into order_items (
-          id, org_id, order_id, restaurant_id, menu_item_id, item_id,
-          name, name_snapshot, item_name, qty, quantity, unit_paise, unit_price_paise, line_total_paise, addons_snapshot
+    const result = { orderId, publicId: publicCode, deliveryOtp, status: "PENDING", paymentStatus, totalPaise: input.totalPaise, dataMode: ws.dataMode };
+
+    const priceLines: Array<{ code: string; name: string; amountPaise: number; source: string; fundedBy: string; reason: string }> = [
+      {
+        code: "FOOD",
+        name: "Food Total",
+        amountPaise: input.foodPaise,
+        source: "item",
+        fundedBy: "CUSTOMER",
+        reason: "Sum of ordered menu item prices.",
+      },
+    ];
+    if (input.restaurantDiscountPaise > 0) {
+      priceLines.push({
+        code: "RESTAURANT_DISCOUNT",
+        name: "Kitchen discount",
+        amountPaise: -input.restaurantDiscountPaise,
+        source: "promotion",
+        fundedBy: "RESTAURANT",
+        reason: "Discount funded by the kitchen, not by the platform.",
+      });
+    }
+    if (input.platformDiscountPaise > 0) {
+      priceLines.push({
+        code: "PLATFORM_DISCOUNT",
+        name: "Platform discount",
+        amountPaise: -input.platformDiscountPaise,
+        source: "promotion",
+        fundedBy: "PLATFORM",
+        reason: "Discount funded by the platform. The kitchen is not charged for this amount.",
+      });
+    }
+    priceLines.push({
+      code: "DELIVERY",
+      name: "Delivery Fee",
+      amountPaise: input.deliveryFeePaise,
+      source: "delivery",
+      fundedBy: "CUSTOMER",
+      reason: input.deliveryFeePaise === 0 ? "Delivery fee waived." : "Base distance slab fee for this zone.",
+    });
+    if (input.serviceFeePaise > 0) {
+      priceLines.push({
+        code: "PLATFORM_FEE",
+        name: "Platform Fee",
+        amountPaise: input.serviceFeePaise,
+        source: "platform",
+        fundedBy: "CUSTOMER",
+        reason: "Flat platform operations and service fee.",
+      });
+    }
+    if (input.taxPaise > 0) {
+      priceLines.push({
+        code: "TAX",
+        name: "Govt Taxes (GST)",
+        amountPaise: input.taxPaise,
+        source: "tax",
+        fundedBy: "CUSTOMER",
+        reason: "Statutory GST charges under Section 9(5) CGST Act.",
+      });
+    }
+    priceLines.push({
+      code: "TOTAL",
+      name: "To pay",
+      amountPaise: input.totalPaise,
+      source: "item",
+      fundedBy: "CUSTOMER",
+      reason: "Customer payable. Every other line is included in this total.",
+    });
+
+    const { processLoyaltyForOrder } = await import("@/lib/orderking/loyalty-engine");
+    await sql.transaction(async (tx) => {
+      await tx`
+        insert into orders (
+          id, public_id, order_number, org_id, city_id, zone_id, restaurant_id, outlet_id,
+          customer_id, user_id, customer_ref, customer_area,
+          status, state, payment_status, payment_method, is_cod,
+          food_paise, food_subtotal_paise, food_value_paise,
+          restaurant_discount_paise, platform_discount_paise, platform_funded_discount_paise,
+          delivery_fee_paise, service_fee_paise, platform_fee_paise,
+          tax_paise, total_paise, customer_total_paise,
+          commission_bps, commission_paise, restaurant_payable_paise,
+          idempotency_key, promised_at, placed_at, updated_at,
+          data_mode, data_label, address_snapshot, delivery_address_json,
+          delivery_lat, delivery_lng, delivery_otp, notes, special_instructions
         ) values (
-          ${nid("oit")}, ${ws.ctx.orgId}, ${orderId}, ${input.restaurantId}, ${line.itemId}, ${line.itemId},
-          ${line.name}, ${line.name}, ${line.name}, ${line.qty}, ${line.qty}, ${line.unitPaise}, ${line.unitPaise}, ${lineTotal}, '[]'
+          ${orderId}, ${publicCode}, ${publicCode}, ${ws.ctx.orgId}, ${input.cityId}, ${input.zoneId}, ${input.restaurantId}, ${resolvedOutletId},
+          ${customerId}, ${input.customerRef}, ${input.customerRef}, ${input.address.area},
+          'PENDING', 'PLACED', ${paymentStatus}, ${input.paymentMethod}, ${input.paymentMethod === "COD"},
+          ${input.foodPaise}, ${input.foodPaise}, ${input.foodPaise},
+          ${input.restaurantDiscountPaise}, ${input.platformDiscountPaise}, ${input.platformDiscountPaise},
+          ${input.deliveryFeePaise}, ${input.serviceFeePaise}, ${input.serviceFeePaise},
+          ${input.taxPaise}, ${input.totalPaise}, ${input.totalPaise},
+          ${resolvedCommissionBps}, ${input.commissionPaise}, ${restaurantPayablePaise},
+          ${idempotencyKey}, now()+interval '45 minutes', now(), now(),
+          ${ws.dataMode}, ${dataLabel}, ${addressJsonStr}, ${addressJsonStr},
+          ${input.address.lat ?? null}, ${input.address.lng ?? null}, ${deliveryOtp}, ${input.notes ?? null}, ${input.notes ?? null}
         )
       `;
-    }
-    await sql`
-      insert into order_events (
-        id, org_id, order_id, restaurant_id, actor_employee_id, actor_user_id, actor_role, actor,
-        from_status, to_status, previous_state, new_state, action, note, created_at, at
-      ) values (
-        ${nid("ev")}, ${ws.ctx.orgId}, ${orderId}, ${input.restaurantId}, ${ws.ctx.employeeId}, ${input.customerRef}, 'customer', 'customer',
-        null, 'PENDING', null, 'PLACED', 'customer.order_created', ${JSON.stringify({ customerRef: input.customerRef, address: input.address, notes: input.notes ?? null })}, now(), now()
-      )
-    `;
-    
-    // Gamified Loyalty: Hook into checkout flow autonomously
-    const { processLoyaltyForOrder } = await import("@/lib/orderking/loyalty-engine");
-    await processLoyaltyForOrder(sql, ws.ctx.orgId, customerId, orderId, input.totalPaise);
+      for (const line of input.lines) {
+        const lineTotal = line.qty * line.unitPaise;
+        await tx`
+          insert into order_items (
+            id, org_id, order_id, restaurant_id, menu_item_id, item_id,
+            name, name_snapshot, item_name, qty, quantity, unit_paise, unit_price_paise, line_total_paise, addons_snapshot
+          ) values (
+            ${nid("oit")}, ${ws.ctx.orgId}, ${orderId}, ${input.restaurantId}, ${line.itemId}, ${line.itemId},
+            ${line.name}, ${line.name}, ${line.name}, ${line.qty}, ${line.qty}, ${line.unitPaise}, ${line.unitPaise}, ${lineTotal}, '[]'
+          )
+        `;
+      }
+      for (let i = 0; i < priceLines.length; i++) {
+        const pLine = priceLines[i]!;
+        await tx`
+          insert into order_price_lines (
+            id, order_id, code, name, amount_paise, source, funded_by, reason, sort_order
+          ) values (
+            ${nid("opl")}, ${orderId}, ${pLine.code}, ${pLine.name}, ${pLine.amountPaise}, ${pLine.source}, ${pLine.fundedBy}, ${pLine.reason}, ${i}
+          )
+        `;
+      }
+      await tx`
+        insert into order_events (
+          id, org_id, order_id, restaurant_id, actor_employee_id, actor_user_id, actor_role, actor,
+          from_status, to_status, previous_state, new_state, action, note, created_at, at
+        ) values (
+          ${nid("ev")}, ${ws.ctx.orgId}, ${orderId}, ${input.restaurantId}, ${ws.ctx.employeeId}, ${input.customerRef}, 'customer', 'customer',
+          null, 'PENDING', null, 'PLACED', 'customer.order_created', ${JSON.stringify({ customerRef: input.customerRef, address: input.address, notes: input.notes ?? null })}, now(), now()
+        )
+      `;
 
-    await appendAudit({ orgId: ws.ctx.orgId, employeeId: ws.ctx.employeeId, userId: ws.ctx.userId, roleKey: ws.ctx.actingRoleKey, action: "order.customer_created", targetType: "order", targetId: orderId, next: { status: "PENDING", publicId: publicCode, customerId, restaurantId: input.restaurantId, dataMode: ws.dataMode }, reason: "Customer application order" });
-    const result = { orderId, publicId: publicCode, deliveryOtp, status: "PENDING", paymentStatus, totalPaise: input.totalPaise, dataMode: ws.dataMode };
-    await sql`insert into idempotency_keys (key,org_id,employee_id,action,response_json) values (${idempotencyKey},${ws.ctx.orgId},${ws.ctx.employeeId},'order.customer_create',${JSON.stringify(result)}) on conflict (key) do nothing`;
+      // Gamified Loyalty: Hook into checkout flow autonomously
+      await processLoyaltyForOrder(tx, ws.ctx.orgId, customerId, orderId, input.totalPaise);
+
+      await tx`insert into idempotency_keys (key,org_id,employee_id,action,response_json) values (${idempotencyKey},${ws.ctx.orgId},${ws.ctx.employeeId},'order.customer_create',${JSON.stringify(result)}) on conflict (key) do nothing`;
+    });
+
+    await appendAudit({ orgId: ws.ctx.orgId, employeeId: ws.ctx.employeeId, userId: ws.ctx.userId, roleKey: ws.ctx.actingRoleKey, action: "order.customer_created", targetType: "order", targetId: orderId, next: { status: "PENDING", publicId: publicCode, customerId, restaurantId: input.restaurantId, commissionBps: resolvedCommissionBps, dataMode: ws.dataMode }, reason: "Customer application order" });
     return json({ data: result });
   } catch (err) { 
     const message = err instanceof Error ? err.message : "Unexpected error"; 

@@ -90,22 +90,18 @@ export function InStoreMarketingKit({
           </div>
         </div>
 
-        {/* Growth ROI Stat Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-emerald-500/20 text-xs">
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
-            <span className="text-[10px] font-mono text-gray-500 uppercase">Fulfillment Mode</span>
-            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Self-Serve Table Ordering</div>
-            <p className="text-[10px] text-gray-500">Self-fulfilled guest orders via physical table QR</p>
+            <span className="text-[10px] font-mono text-gray-500 uppercase">Fulfillment</span>
+            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Table QR Order</div>
           </div>
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
-            <span className="text-[10px] font-mono text-gray-500 uppercase">Guest Engagement</span>
-            <div className="font-bold text-amber-700 mt-0.5 text-sm">Direct Digital Dining</div>
-            <p className="text-[10px] text-gray-500">Diners view live outlet menu and order directly from phone</p>
+            <span className="text-[10px] font-mono text-gray-500 uppercase">Menu</span>
+            <div className="font-bold text-amber-700 mt-0.5 text-sm">Direct QR Scan</div>
           </div>
           <div className="rounded-lg bg-gray-50 p-2.5 border border-gray-200">
-            <span className="text-[10px] font-mono text-gray-500 uppercase">Table Service Velocity</span>
-            <div className="font-bold text-emerald-700 mt-0.5 text-sm">Direct KDS &amp; KOT Print</div>
-            <p className="text-[10px] text-gray-500">Orders route straight to kitchen stations</p>
+            <span className="text-[10px] font-mono text-gray-500 uppercase">Kitchen</span>
+            <div className="font-bold text-emerald-700 mt-0.5 text-sm">KDS &amp; KOT Print</div>
           </div>
         </div>
       </Card>
@@ -114,15 +110,14 @@ export function InStoreMarketingKit({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Card className="border-gray-200 bg-white p-5 space-y-4">
           <div>
-            <h4 className="font-semibold text-sm text-gray-900">1. Select Print Format</h4>
-            <p className="text-xs text-gray-500 mt-0.5">Choose the print material format for your outlet:</p>
+            <h4 className="font-semibold text-sm text-gray-900">1. Print Format</h4>
           </div>
 
           <div className="space-y-2">
             {[
-              { id: "table_tent", label: "Branded Table Tent Card (A5 Folding)", desc: "Dual-sided folding card for dining tables with fold guidelines" },
-              { id: "counter_standee", label: "Counter Standee (A4 Acrylic Stand)", desc: "Display at billing counter and pickup windows with UPI support" },
-              { id: "bill_insert", label: "Bill Folder Slip (3x4 Inch)", desc: "Compact slip for leather bill folders and takeaway bags" },
+              { id: "table_tent", label: "Table Tent (A5 Fold)", desc: "Double-sided table card" },
+              { id: "counter_standee", label: "Counter Standee (A4)", desc: "Billing counter / pickup" },
+              { id: "bill_insert", label: "Bill Slip (3x4 in)", desc: "Bill folder / takeaway" },
             ].map((fmt) => (
               <button
                 key={fmt.id}
@@ -274,12 +269,10 @@ export function InStoreMarketingKit({
           <Card className="border-gray-200 bg-gray-50 p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-gray-200 pb-3 justify-between">
               <div>
-                <h4 className="font-semibold text-sm text-gray-900">2. Live Print Preview</h4>
-                <p className="text-xs text-gray-500">
-                  {isBatchMode
-                    ? `Showing ${tableList.length} Table Cards for Batch Print`
-                    : "Actual look of your printable in-store table card"}
-                </p>
+                <h4 className="font-semibold text-sm text-gray-900">2. Print Preview</h4>
+                {isBatchMode ? (
+                  <p className="text-xs text-gray-500">{tableList.length} Table Cards</p>
+                ) : null}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono text-emerald-800 uppercase bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
@@ -360,24 +353,21 @@ export function InStoreMarketingKit({
                       <span>{cashbackOffer}</span>
                     </div>
                     <p className="text-[11px] text-emerald-800">
-                      Order directly from your phone. Table delivery and digital payments enabled.
+                      Scan · Order · Pay
                     </p>
                   </div>
 
                   {/* Footer Brand Watermark */}
                   <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500 font-mono">
-                    <span>
-                      Powered by <strong>Order King</strong>
-                    </span>
-                    <span>Self-Serve Table Ordering</span>
+                    <strong>Order King</strong>
+                    <span>Table QR</span>
                   </div>
                 </div>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-gray-500">
-              <span>Tip: Print on 250+ GSM cardstock or place inside transparent acrylic T-stands for durable table presentation.</span>
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2 text-xs text-gray-500">
               <Button
                 size="sm"
                 onClick={handlePrint}

@@ -62,7 +62,7 @@ export const TOP_CACHED_FLIGHT_CORRIDORS: DomesticFlightCorridor[] = [
     destinationIata: 'DXB',
     destinationCity: 'Dubai',
     baseFarePaise: 1485000,
-    convenienceFeePaise: 129900,
+    convenienceFeePaise: 0,
     isInternational: true,
     kvCacheLatencyMs: 18,
   },
@@ -72,7 +72,7 @@ export interface EdTechCourseOffer {
   courseId: string;
   title: string;
   partnerInstitute: string;
-  placementGuaranteeLabel: string;
+  careerTrackLabel: string;
   courseFeePaise: number;
   affiliateCommissionPaise: number; // ₹2,500 to ₹7,500 (250000 to 750000 paise)
   affiliateTrackingId: string;
@@ -86,7 +86,7 @@ export const PLACEMENT_EDTECH_OFFERS: EdTechCourseOffer[] = [
     courseId: 'ED-FS-101',
     title: 'Full-Stack Cloud & FinTech Engineering Bootcamp',
     partnerInstitute: 'KingPay Career Academy',
-    placementGuaranteeLabel: 'Placement Assistance Track (Target ₹6.5 LPA CTC)',
+    careerTrackLabel: 'Placement Assistance Track (Target ₹6.5 LPA CTC)',
     courseFeePaise: 3499900,
     affiliateCommissionPaise: 550000, // ₹5,500.00
     affiliateTrackingId: 'OK-AFF-FS101-PLCMT',
@@ -98,7 +98,7 @@ export const PLACEMENT_EDTECH_OFFERS: EdTechCourseOffer[] = [
     courseId: 'ED-DA-202',
     title: 'Applied Data Analytics & GST FinOps Certification',
     partnerInstitute: 'Assam Digital Skills Mission Partner',
-    placementGuaranteeLabel: 'Placement Assistance Track (Target ₹4.8 LPA CTC)',
+    careerTrackLabel: 'Placement Assistance Track (Target ₹4.8 LPA CTC)',
     courseFeePaise: 1999900,
     affiliateCommissionPaise: 325000, // ₹3,250.00
     affiliateTrackingId: 'OK-AFF-DA202-FINOPS',
@@ -110,7 +110,7 @@ export const PLACEMENT_EDTECH_OFFERS: EdTechCourseOffer[] = [
     courseId: 'ED-AI-303',
     title: 'Cloud Native AI & Systems Architecture Accelerator',
     partnerInstitute: 'National Tech Career Alliance',
-    placementGuaranteeLabel: 'Executive Placement Track (Target ₹10 LPA CTC)',
+    careerTrackLabel: 'Executive Placement Track (Target ₹10 LPA CTC)',
     courseFeePaise: 4999900,
     affiliateCommissionPaise: 750000, // ₹7,500.00 (Upper Bound)
     affiliateTrackingId: 'OK-AFF-AI303-EXEC',
@@ -122,7 +122,7 @@ export const PLACEMENT_EDTECH_OFFERS: EdTechCourseOffer[] = [
     courseId: 'ED-FOP-104',
     title: 'FinTech Core Banking Operations & T+1 Settlement Associate',
     partnerInstitute: 'Barak Valley BFSI Skill Council',
-    placementGuaranteeLabel: 'Direct Placement in Regional FinTech & Banking Hubs',
+    careerTrackLabel: 'Regional FinTech & Banking Preparation Track',
     courseFeePaise: 1499900,
     affiliateCommissionPaise: 250000, // ₹2,500.00 (Lower Bound)
     affiliateTrackingId: 'OK-AFF-FOP104-BANKING',
@@ -145,7 +145,7 @@ export function generateAffiliateTrackingUrl(params: {
   const trackingId = offer?.affiliateTrackingId || `OK-AFF-${params.courseId}`;
   const student = params.studentId || 'anon';
   const channel = params.channel || 'portal';
-  return `https://orderking.in/careers/edtech/enroll?course=${params.courseId}&affid=${trackingId}&sid=${student}&ch=${channel}`;
+  return `https://orderkingpay.com/careers/edtech/enroll?course=${params.courseId}&affid=${trackingId}&sid=${student}&ch=${channel}`;
 }
 
 /**

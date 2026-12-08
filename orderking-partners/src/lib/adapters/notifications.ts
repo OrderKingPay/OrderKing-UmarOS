@@ -26,23 +26,27 @@ export function notificationChannelStatus(): ChannelStatus[] {
       channel: "whatsapp",
       connected: hasWhatsapp,
       provider:
-        platformConfig.notifications.whatsappProvider || "KingAI-Meta-Business-API",
+        platformConfig.notifications.whatsappProvider || (hasWhatsapp ? "whatsapp_cloud" : "unconfigured"),
     },
     {
       channel: "sms",
       connected: hasSms,
       provider:
-        platformConfig.notifications.smsProvider || "KingAI-DLT-Emergency-SMS",
+        platformConfig.notifications.smsProvider || (hasSms ? "sms_gateway" : "unconfigured"),
     },
     {
       channel: "email",
       connected: hasEmail,
-      provider: "KingAI-Tax-Mailer",
+      provider: hasEmail
+        ? process.env.RESEND_API_KEY?.trim()
+          ? "resend"
+          : "smtp"
+        : "unconfigured",
     },
     {
       channel: "push",
       connected: false,
-      provider: platformConfig.notifications.pushProvider,
+      provider: platformConfig.notifications.pushProvider || "unconfigured",
     },
   ];
 }
@@ -312,15 +316,14 @@ export async function deliverNotification(
     if (ch === "in_app") {
       await insertInApp(payload);
       delivered.push(ch);
-    } else if (ch === "whatsapp") {
-      // Delivered through King AI Meta API
-      delivered.push(ch);
-    } else if (ch === "sms") {
-      // Delivered through King AI DLT SMS Gateway
-      delivered.push(ch);
-    } else if (ch === "email") {
-      // Delivered through King AI Tax Mailer
-      delivered.push(ch);
+    } else {
+      // External channels require a destination contact and explicit provider dispatch call;
+      // never mark them delivered without executing an actual API request.
+      skipped.push({
+        channel: ch,
+        connected: false,
+        provider: `${st.provider}:not_dispatched`,
+      });
     }
   }
   return { delivered, skipped };

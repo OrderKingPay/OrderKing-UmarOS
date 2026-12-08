@@ -72,7 +72,13 @@ export function KitchenCard({ restaurant }: { restaurant: RestaurantCard }) {
       try {
         await toggleFavourite({ data: { restaurantId: restaurant.id } });
       } catch {
-        /* local preference remains active */
+        setIsFav(!next);
+        const rollback = readLocalFavs();
+        if (!next) rollback.add(restaurant.id);
+        else rollback.delete(restaurant.id);
+        writeLocalFavs(rollback);
+        toast.error(`Could not update favourites for ${restaurant.name}.`);
+        return;
       }
     }
     toast.success(next ? `Saved ${restaurant.name} to favourites` : `Removed ${restaurant.name} from favourites`);
@@ -149,7 +155,7 @@ export function KitchenCard({ restaurant }: { restaurant: RestaurantCard }) {
             </span>
           )}
 
-          {/* Pure Veg - FSSAI Compliant Badge (only shown for Pure Veg kitchens, matching Zomato) */}
+          {/* Pure Veg - FSSAI Compliant Badge */}
           {restaurant.vegOnly && (
             <span
               className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-extrabold tracking-tight shadow-md border border-emerald-400/60"
@@ -169,7 +175,7 @@ export function KitchenCard({ restaurant }: { restaurant: RestaurantCard }) {
           )}
         </div>
 
-        {/* ─── Top-Right Favourite Heart Toggle (Zomato 1:1) ─── */}
+        {/* Top-Right Favourite Heart Toggle */}
         <button
           type="button"
           onClick={(e) => void handleToggleFav(e)}

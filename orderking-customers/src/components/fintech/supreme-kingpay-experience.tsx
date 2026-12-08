@@ -150,19 +150,19 @@ export interface CatalogSearchHit {
 
 export const ALL_OMNIPRESENT_CATALOG: CatalogSearchHit[] = [
   // Flights
-  { id: "s-fl-1", category: "Flights", title: "Live Flight Booking & Fare Comparison", sub: "Domestic & international carriers · Real-time live fares", icon: "flight", url: "/travel?tab=flights", keywords: "flight airline ticket live fares travelpayouts search delhi mumbai kolkata guwahati" },
+  { id: "s-fl-1", category: "Flights", title: "Live Flight Booking & Fare Comparison", sub: "Domestic & international airlines · Live fares", icon: "flight", url: "/travel?tab=flights", keywords: "flight airline ticket live fares travelpayouts search delhi mumbai kolkata guwahati" },
 
   // Trains
-  { id: "s-tr-1", category: "Trains", title: "IRCTC Train Search & PNR Status", sub: "Official Indian Railways timetable & PNR tracking", icon: "train", url: "/travel?tab=trains", keywords: "train irctc pnr status timetable berth seat availability rajdhani vande bharat" },
+  { id: "s-tr-1", category: "Trains", title: "IRCTC Train Search & PNR Status", sub: "Indian Railways schedule & PNR status", icon: "train", url: "/travel?tab=trains", keywords: "train irctc pnr status timetable berth seat availability rajdhani vande bharat" },
 
   // Tours & Custom Itineraries
-  { id: "s-to-1", category: "Tours", title: "Custom Holiday Tours & Itineraries", sub: "Domestic & international travel inquiries · Itemized carrier pricing", icon: "tour", url: "/travel?tab=pilgrimage", keywords: "tour kashmir dubai shillong goa holiday package travel" },
+  { id: "s-to-1", category: "Tours", title: "Custom Holiday Tours & Itineraries", sub: "Domestic & international tour quotes", icon: "tour", url: "/travel?tab=pilgrimage", keywords: "tour kashmir dubai shillong goa holiday package travel" },
 
   // Sacred Pilgrimages
-  { id: "s-sc-1", category: "Sacred", title: "Pilgrimage & Sacred Yatra Concierge", sub: "Umrah, Kashi, Kamakhya & Char Dham travel inquiries", icon: "sacred", url: "/travel?tab=pilgrimage", keywords: "umrah pilgrimage yatra darshan kashi kamakhya chardham sacred" },
+  { id: "s-sc-1", category: "Sacred", title: "Pilgrimage & Sacred Yatra", sub: "Umrah, Kashi, Kamakhya & Char Dham", icon: "sacred", url: "/travel?tab=pilgrimage", keywords: "umrah pilgrimage yatra darshan kashi kamakhya chardham sacred" },
 
   // Utility Bills & BBPS
-  { id: "s-bb-1", category: "Bills", title: "APDCL Assam Electricity Bill", sub: "Assam Electricity Distribution · Fees ₹0 (Waived)", icon: "bill-electric", action: "bills", keywords: "bill electricity apdcl assam power current light bijli" },
+  { id: "s-bb-1", category: "Bills", title: "APDCL Assam Electricity Bill", sub: "Assam Electricity Distribution", icon: "bill-electric", action: "bills", keywords: "bill electricity apdcl assam power current light bijli" },
   { id: "s-bb-2", category: "Bills", title: "Mobile Prepaid Recharge (Jio/Airtel/Vi)", sub: "Prepaid Mobile Recharge", icon: "bill-mobile", action: "bills", keywords: "bill recharge mobile jio airtel vi phone talktime" },
   { id: "s-bb-3", category: "Bills", title: "FASTag Toll Balance Top-Up", sub: "NHAI National Highway Toll Wallet", icon: "garage", action: "bills", keywords: "bill fastag toll car highway netc rfid" },
   { id: "s-bb-4", category: "Bills", title: "DTH & Cable TV Subscription", sub: "Tata Play, Airtel DTH, DishTV", icon: "bill-tv", action: "bills", keywords: "bill dth tata play airtel dishtv television" },
@@ -375,8 +375,8 @@ export function KingPayExperience() {
             type="button"
             onClick={() => setConciergeOpen(true)}
             className="flex size-11 sm:size-12 shrink-0 items-center justify-center rounded-2xl border border-orange-400/80 bg-stone-950 text-orange-300 shadow-md hover:bg-stone-900 hover:border-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 transition-all cursor-pointer"
-            aria-label="Open KingPay AI Concierge"
-            title="KingPay AI Concierge"
+            aria-label="Open KingPay Assistant"
+            title="KingPay Assistant"
           >
             <Sparkles className="size-5" />
           </button>
@@ -745,7 +745,7 @@ export function KingPayExperience() {
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    Track saved vehicle details and access direct PolicyBazaar &amp; Acko renewal links
+                    Saved vehicles with PolicyBazaar &amp; Acko renewal links
                   </p>
                 </div>
               </div>
@@ -779,7 +779,7 @@ export function KingPayExperience() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 mt-1">
-                    One or more vehicles require immediate PUC or insurance renewal within 15 days to avoid statutory traffic fines up to ₹10,000 under the Motor Vehicles Act.
+                    One or more vehicles need PUC or insurance renewal within 15 days under the Motor Vehicles Act.
                   </p>
                 </div>
               </div>
@@ -810,24 +810,28 @@ export function KingPayExperience() {
                         {
                           id: `veh-${Date.now()}`,
                           regNo: cleanReg,
-                          model: "Saved Vehicle",
+                          model: "Motor Vehicle",
                           type: "Motor Vehicle",
-                          insuranceExpiryDays: 365,
-                          pucExpiryDays: 180,
-                          pucValidUntil: "Update expiry",
+                          insuranceExpiryDays: 0,
+                          pucExpiryDays: 0,
+                          pucValidUntil: "Not provided",
                           fastagBalancePaise: 0,
                           insurer: "Not linked",
                         },
                       ];
-                      setGarageVehicles(nextVehicles);
+                      let savedLocally = true;
                       try {
                         localStorage.setItem(GARAGE_STORAGE_KEY, JSON.stringify(nextVehicles));
                       } catch {
-                        // ignore storage quota errors
+                        savedLocally = false;
+                        toast.error("Could not save vehicle on this device.");
                       }
-                      setNewRegInput("");
-                      setIsAddingVehicle(false);
-                      toast.success(`Vehicle ${cleanReg} saved to your Garage.`);
+                      if (savedLocally) {
+                        setGarageVehicles(nextVehicles);
+                        setNewRegInput("");
+                        setIsAddingVehicle(false);
+                        toast.success(`Vehicle ${cleanReg} saved to your Garage.`);
+                      }
                     }}
                     className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs transition active:scale-95"
                   >
@@ -840,9 +844,9 @@ export function KingPayExperience() {
             {/* Empty state or Vehicle list */}
             {garageVehicles.length === 0 ? (
               <div className="p-6 rounded-2xl border border-dashed border-rose-500/30 bg-[#070b12]/70 text-center space-y-2">
-                <p className="text-xs font-bold text-slate-200">No saved vehicles in your Garage yet.</p>
+                <p className="text-xs font-bold text-slate-200">No saved vehicles</p>
                 <p className="text-[11px] text-slate-400">
-                  Add your vehicle registration number above to access direct PolicyBazaar and Acko renewal links.
+                  Add a registration number above for PolicyBazaar and Acko renewal links.
                 </p>
               </div>
             ) : (
@@ -905,7 +909,7 @@ export function KingPayExperience() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => {
-                              toast.success(`Opening PolicyBazaar 1-Click Renewal for ${veh.regNo} with partner affiliate tracking.`);
+                              toast.info(`Opening PolicyBazaar for ${veh.regNo} in a new tab.`);
                             }}
                             className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:brightness-110 text-white font-black text-[11px] transition active:scale-95 shadow-sm inline-flex items-center gap-1 no-underline"
                           >
@@ -917,7 +921,7 @@ export function KingPayExperience() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => {
-                              toast.success(`Opening Acko 1-Click Renewal for ${veh.regNo} with partner affiliate tracking.`);
+                              toast.info(`Opening Acko for ${veh.regNo} in a new tab.`);
                             }}
                             className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 hover:text-white border border-purple-500/30 font-black text-[11px] transition active:scale-95 inline-flex items-center gap-1 no-underline"
                           >
@@ -970,7 +974,7 @@ export function KingPayExperience() {
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    APDCL Assam, Mobile (Jio/Airtel/Vi), FASTag, DTH &amp; Gas · Convenience Fee ₹0 (Waived) · BBPS Clearance in Progress
+                    APDCL, Mobile (Jio/Airtel/Vi), FASTag, DTH &amp; Gas · BBPS Pending Certification
                   </p>
                 </div>
               </div>
@@ -1280,8 +1284,15 @@ export function KingPayExperience() {
         onClose={() => setIsScannerOpen(false)}
         walletBalancePaise={walletBalancePaise}
         onDeductWallet={(amountPaise, desc) => {
-          if (walletBalancePaise < amountPaise) return false;
-          deductMoney.mutate({ amount: amountPaise / 100, description: desc });
+          if (walletBalancePaise < amountPaise || deductMoney.isPending) return false;
+          deductMoney.mutate(
+            { amount: amountPaise / 100, description: desc },
+            {
+              onError: (err: any) => {
+                toast.error(err?.message || "Wallet debit failed. Balance unchanged.");
+              },
+            }
+          );
           return true;
         }}
       />
@@ -1325,7 +1336,7 @@ export function KingPayExperience() {
                   <ShieldCheck className="size-3.5" /> Official DigiLocker Portal
                 </span>
                 <p className="text-[11px] text-slate-300 leading-relaxed">
-                  In-app Aadhaar e-KYC requires an active UIDAI/DigiLocker OAuth integration. Manage your verified identity documents directly on the official DigiLocker portal.
+                  In-app Aadhaar e-KYC requires UIDAI/DigiLocker OAuth. Manage verified documents directly on DigiLocker below.
                 </p>
               </div>
               <a
@@ -1364,7 +1375,7 @@ export function KingPayExperience() {
           OrderKing Pay · Direct NPCI UPI (<span className="font-mono text-orange-400">orderking@ybl</span>)
         </p>
         <p className="text-[11px] text-slate-400">
-          OrderKingPay Platform · Direct Bank Settlements · Convenience Fees ₹0 (Waived)
+          OrderKingPay Platform · Direct Bank Settlements
         </p>
       </footer>
     </div>

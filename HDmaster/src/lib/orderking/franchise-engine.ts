@@ -260,11 +260,11 @@ export const createFranchiseContract = createServerFn({ method: "POST" })
       const gstAmount = Math.round(fee * 0.18);
       const totalPayable = fee + gstAmount;
 
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      const randomSuffix = globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 9000 + 1000;
       const year = new Date().getFullYear();
       const contractNumber = `OK-MMSA-${year}-${randomSuffix}`;
       const invoiceNumber = `INV-B2B-${year}-${randomSuffix}`;
-      const id = `b2b_cnt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const id = `b2b_cnt_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 6)}`;
 
       // Tier deliverables
       const tierConfig = TIER_CONFIGS[data.tier] || TIER_CONFIGS.PRIORITY_PARTNER;

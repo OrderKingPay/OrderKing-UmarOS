@@ -40,7 +40,7 @@ const MILESTONES = STANDARD_DAILY_MILESTONES;
 
 function Page() {
   const { t } = useI18n();
-  const { payout, surge } = useRiderCustomization();
+  const { payout } = useRiderCustomization();
   const [preset, setPreset] = useState<Preset>("today");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
@@ -239,14 +239,14 @@ function Page() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-semibold text-foreground">
-                {payout.labels.rateCardTitle}
+                Rate Card
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Transparent per-order earnings based on distance, wait time, and customer tips
+              {""}
               </p>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-              Direct Customer Tips Pass-Through (₹0 Platform Fee)
+              100% Tips (₹0 Fee)
             </span>
           </div>
 
@@ -263,13 +263,13 @@ function Page() {
             </div>
             <div className="rounded-lg bg-muted/40 p-2.5 space-y-0.5">
               <span className="font-semibold text-foreground block">Wait-Time Pay</span>
-              <span className="text-muted-foreground">₹1.00/min (&gt;6 mins wait at kitchen, cap ₹30)</span>
+              <span className="text-muted-foreground">₹1.00/min (&gt;6 min wait, max ₹30)</span>
             </div>
             <div className="rounded-lg bg-muted/40 p-2.5 space-y-0.5">
               <span className="font-semibold text-foreground block">Surge &amp; Weather</span>
               <span className="text-muted-foreground">
-                {surge.badges.monsoonText} · {surge.badges.peakDinnerText}
-                {surge.isWeatherAllowanceActive ? ` · ${surge.badges.weatherAllowanceText}` : ""}
+                Added when active
+                {""}
               </span>
             </div>
           </div>
@@ -280,7 +280,7 @@ function Page() {
           <Card className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Daily Target Incentives</CardTitle>
+                <CardTitle>Daily Milestones</CardTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {nextMilestone
                     ? `Complete ${nextMilestone.orders - completedTrips} more trip${nextMilestone.orders - completedTrips > 1 ? "s" : ""
@@ -436,11 +436,11 @@ function Page() {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <CardTitle className="text-base">Settlement &amp; Payout Schedule</CardTitle>
-                <Badge tone="online">Wednesday NEFT/IMPS</Badge>
+                <CardTitle className="text-base">Payout Schedule</CardTitle>
+                <Badge tone="online">Wed NEFT/IMPS</Badge>
               </div>
               <CardMeta>
-                Weekly Wednesday Settlement: Orders from Monday 00:00:00 to Sunday 23:59:59 are settled automatically every Wednesday afternoon at 14:00 IST via automated NEFT/IMPS to your verified bank account or UPI ID registered during KYC onboarding.
+                Mon–Sun shifts settle every Wednesday at 2:00 PM IST to your verified bank/UPI.
               </CardMeta>
             </div>
             <Button
@@ -450,7 +450,7 @@ function Page() {
               className="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1.5 shadow-sm"
             >
               <Zap className="size-3.5" />
-              {instantPayoutBusy ? "Dispatching..." : "Instant Payout"}
+              {instantPayoutBusy ? "Sending..." : "Instant Payout"}
             </Button>
           </div>
 
@@ -462,7 +462,7 @@ function Page() {
 
           <div className="border-t border-border pt-2 text-xs text-muted-foreground">
             <p>
-              Earnings include trip base fare, distance pay, milestone incentives, wait pay, and customer tips minus collected COD cash and applicable TDS.
+              Earnings include base pay, distance pay, incentives, wait pay &amp; tips minus COD cash &amp; TDS.
             </p>
           </div>
         </Card>
@@ -473,7 +473,7 @@ function Page() {
             <div>
               <CardTitle>{t("statement")}</CardTitle>
               <p className="text-xs text-muted-foreground">
-                Filter statement by category or click Query on any line to report an issue
+                Filter or tap Query on any entry
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">

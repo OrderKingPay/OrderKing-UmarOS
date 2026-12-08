@@ -390,7 +390,7 @@ export class ReportingDocumentEngine {
     const commissionAmount = Number(((foodSubtotal * commissionRatePct) / 100).toFixed(2));
     const commissionGst = Number((commissionAmount * 0.18).toFixed(2));
     const tcsUnderGst = Number((foodSubtotal * 0.01).toFixed(2));
-    const tdsUnderIt = Number((foodSubtotal * 0.01).toFixed(2));
+    const tdsUnderIt = Number((foodSubtotal * 0.001).toFixed(2));
     const totalStatutoryWithholding = Number((tcsUnderGst + tdsUnderIt + commissionGst).toFixed(2));
     const netBankDisbursement = Math.max(
       0,

@@ -244,7 +244,7 @@ export async function askAiSupportAssistantHandler({ context, data }: any): Prom
            type: "object",
            properties: {
              issueType: { type: "string", enum: ["where_order", "cancel_order", "missing_item", "food_spilled", "food_cold", "payment_issue", "general_inquiry"] },
-             reply: { type: "string", description: "Helpful, polite, and concise customer support reply (1-3 sentences) in the tone of top delivery apps (Zomato/Swiggy)." },
+             reply: { type: "string", description: "Helpful, polite, and concise customer support reply (1-3 sentences)." },
              actionLabel: { type: "string", description: "Short action button label, e.g. 'Track Order' or 'Report Issue'" },
              needsAction: { type: "boolean" },
            },

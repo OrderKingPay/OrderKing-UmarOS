@@ -1160,20 +1160,16 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
     }
 
     const newRef = `UTIL-${selectedBiller.code}-${Date.now().toString().slice(-6)}`;
-    setActiveTxnRef(newRef);
-    setPaymentCompleted(false);
-    setConfirmedRef("");
-    setConfirmedGateway("");
-    setIsCheckoutModalOpen(true);
+    toast.info("BBPS clearing offline pending certification. Payments disabled.");
   };
 
   const handlePayViaRazorpay = async () => {
-    toast.info("BBPS utility bill clearing is currently offline awaiting official regulatory certification. Real money payment collection is disabled for customer fund safety.");
+    toast.info("BBPS clearing offline pending certification. Payments disabled.");
     return;
   };
 
   const handlePayWithWallet = async () => {
-    toast.info("BBPS utility bill clearing is currently offline awaiting official regulatory certification. Wallet deductions are disabled for customer fund safety.");
+    toast.info("BBPS clearing offline pending certification. Wallet deductions disabled.");
     return;
   };
 
@@ -1210,7 +1206,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
             <Zap className="size-5 text-orange-400" /> Utilities
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Electricity, mobile recharge, broadband, DTH, FASTag, gas &amp; water bill payments
+            Electricity, mobile, broadband, DTH, FASTag, gas &amp; water
           </p>
         </div>
 
@@ -1242,15 +1238,15 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
           <AlertTriangle className="size-5 text-amber-400 shrink-0" />
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-sm font-black text-white tracking-tight">
-              Bharat BillPay (BBPS) Integration Status: Offline Awaiting Clearing Certification
+              BBPS Offline — Pending Certification
             </h3>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold border border-amber-400/40 uppercase">
-              Regulatory Clearance in Progress
+              Pending Approval
             </span>
           </div>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          OrderKing is currently completing regulatory onboarding with authorized BBPS Operating Units (BOU). In adherence to statutory consumer protection standards, <strong>real-money payment collection for utility bills is strictly disabled</strong> until official clearing rails are certified. Please utilize your biller&apos;s official portal below for direct settlements.
+          In-app utility payments are disabled until BBPS clearing authorization is active. Pay directly via your biller&apos;s official site below.
         </p>
       </div>
 
@@ -1288,7 +1284,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
         })}
       </div>
 
-      {/* ─── SPECIALIZED SECTION A: MOBILE RECHARGE STUDIO (PhonePe Parity) ─── */}
+      {/* ─── SPECIALIZED SECTION A: MOBILE RECHARGE STUDIO ─── */}
       {selectedCategory === "mobile" && !searchQuery ? (
         <div className="space-y-5 rounded-3xl border border-slate-800 bg-slate-950 p-4 sm:p-6 shadow-2xl">
           {/* Header & Operator Switcher */}
@@ -1372,7 +1368,7 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
             </div>
           </div>
 
-          {/* Plan Category Tabs (PhonePe Parity) */}
+          {/* Plan Category Tabs */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-200">
@@ -1687,14 +1683,11 @@ export function UtilitiesBillEngine({ initialCategory }: UtilitiesBillEngineProp
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="size-4.5 text-amber-400 shrink-0" />
                     <span className="text-xs font-black uppercase tracking-wider text-amber-300">
-                      BBPS Aggregator Clearing In Regulatory Queue
+                      BBPS Clearing Pending Certification
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Direct automated clearing for <strong>{selectedBiller.name}</strong> is temporarily offline awaiting official regulatory certification of our BBPS Operating Unit connection.
-                  </p>
-                  <p className="text-[11px] text-amber-200/90 font-medium">
-                    To safeguard customer funds and prevent un-cleared utility dues, OrderKing does not accept in-app payment collections until BBPS clearing rails are officially certified.
+                    Direct clearing for <strong>{selectedBiller.name}</strong> is offline pending BBPS approval. Use the official biller portal below.
                   </p>
                 </div>
 

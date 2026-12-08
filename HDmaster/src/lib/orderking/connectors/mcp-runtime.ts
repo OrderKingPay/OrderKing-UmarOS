@@ -323,7 +323,7 @@ export class McpServerRuntime {
       this.cachedSecretKey =
         this.explicitSecretKey ||
         (typeof process !== "undefined" ? process.env?.MCP_HMAC_SECRET : undefined) ||
-        `ephemeral_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        `ephemeral_${Date.now()}_${globalThis.crypto.randomUUID()}`;
     }
     return this.cachedSecretKey;
   }

@@ -96,14 +96,25 @@ export function splitTableBill(
 }
 
 /**
- * Complimentary Dine-In Discount with Manager PIN Authorization
+ * Complimentary Dine-In Discount with Manager PIN Authorization.
+ * Fails closed unless authorized against an explicitly configured PIN list or server env PIN.
  */
 export function applyManagerComplimentaryDiscount(
   billPaise: number,
   discountPercent: number,
-  managerPin: string
+  managerPin: string,
+  authorizedPins?: string[],
 ): { finalBillPaise: number; discountPaise: number; authorized: boolean } {
-  if (managerPin !== "1234" && managerPin !== "5566" && managerPin !== "9999") {
+  const configuredEnvPin =
+    typeof process !== "undefined" ? process.env?.PARTNER_MANAGER_PIN?.trim() : undefined;
+  const validPins =
+    authorizedPins && authorizedPins.length > 0
+      ? authorizedPins
+      : configuredEnvPin
+        ? [configuredEnvPin]
+        : [];
+  const cleanPin = (managerPin || "").trim();
+  if (!cleanPin || validPins.length === 0 || !validPins.includes(cleanPin)) {
     return { finalBillPaise: billPaise, discountPaise: 0, authorized: false };
   }
   const validPercent = Math.min(100, Math.max(0, discountPercent));
@@ -1271,7 +1282,7 @@ export function TableReservationManager({
                 </span>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Advance reservations collect table cover deposits to secure guest slots. Direct cover amounts are credited against the guest&apos;s food &amp; beverage bill upon table arrival and check settlement.
+                Cover deposits credit directly against the table bill at settlement.
               </p>
             </div>
             <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 border-t sm:border-t-0 sm:border-l border-gray-200 pt-3 sm:pt-0 sm:pl-5">
@@ -1292,9 +1303,6 @@ export function TableReservationManager({
               <div className="font-display text-2xl font-black text-gray-900">
                 ₹{totalDeposits.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-gray-500">
-                Advance reservations revenue held for dining
-              </p>
             </Card>
 
             <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
@@ -1307,9 +1315,6 @@ export function TableReservationManager({
               <div className="font-display text-2xl font-black text-amber-800">
                 ₹{totalPlatformFee.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-gray-500">
-                Guest platform booking fee
-              </p>
             </Card>
 
             <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
@@ -1322,9 +1327,6 @@ export function TableReservationManager({
               <div className="font-display text-2xl font-black text-indigo-900">
                 ₹{totalNetPayable.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-gray-500">
-                Credited directly against dine-in table bills
-              </p>
             </Card>
 
             <Card className="border border-gray-200 bg-white p-4 space-y-1.5 shadow-xs">
@@ -1337,9 +1339,6 @@ export function TableReservationManager({
               <div className="font-display text-2xl font-black text-emerald-700">
                 {dineInPctDisplay}
               </div>
-              <p className="text-[11px] text-emerald-700">
-                Configured Order King dine-in commission rate
-              </p>
             </Card>
           </div>
 
@@ -1349,11 +1348,8 @@ export function TableReservationManager({
               <div>
                 <h4 className="font-bold text-sm text-gray-900 flex items-center gap-2">
                   <Receipt className="size-4 text-emerald-600" />
-                  Pre-Booking Cover Charges Settlement Statement
+                  Cover Charges Ledger
                 </h4>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Itemized ledger of table deposits collected, 5% guest platform fee, {dineInPctDisplay} restaurant commission, and dine-in bill credits.
-                </p>
               </div>
             </div>
 
@@ -1658,7 +1654,7 @@ export function TableReservationManager({
                 onClick={() => setFloorSettingsOpen(false)}
                 className="bg-amber-500 hover:bg-amber-400 text-white font-bold text-xs"
               >
-                Save Settings
+                Save Preferences (Local)
               </Button>
             </div>
           </div>

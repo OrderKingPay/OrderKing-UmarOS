@@ -12,12 +12,12 @@ export const NPCI_IN_APP_MODE = "04"; // NPCI standard mode for in-app merchant 
  * Founder's Verified Zero-Mock UPI VPAs across all supported apps
  */
 export const FOUNDER_UPI_VPAS = {
-  phonepe: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_PHONEPE) || "9395065587@ybl",
-  paytm: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_PAYTM) || "9395065587@pthdfc",
-  cred: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_CRED) || "9395065587@yescred",
-  bhim: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_BHIM) || "9395065587@upi",
-  amazonpay: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_AMAZONPAY) || "9395065587@apl",
-  universal: (typeof process !== "undefined" && (process.env?.FOUNDER_UPI_VPA || process.env?.FOUNDER_UPI_ID)) || "9395065587@ybl",
+  phonepe: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_PHONEPE) || "orderking@ybl",
+  paytm: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_PAYTM) || "orderking@ybl",
+  cred: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_CRED) || "orderking@ybl",
+  bhim: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_BHIM) || "orderking@ybl",
+  amazonpay: (typeof process !== "undefined" && process.env?.FOUNDER_UPI_AMAZONPAY) || "orderking@ybl",
+  universal: (typeof process !== "undefined" && (process.env?.FOUNDER_UPI_VPA || process.env?.FOUNDER_UPI_ID)) || "orderking@ybl",
 };
 
 export interface UpiIntentParams {

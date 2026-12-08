@@ -3,6 +3,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { newId, asInt, asBool } from "@/lib/utils";
 import { paise } from "@/lib/money";
 import { withVendor, writeAudit } from "./helpers";
+import type { Sql } from "@/lib/db";
 import type { AvailabilityStatus, DietFlag } from "@/lib/contracts";
 import { createPresignedUpload } from "./storage.server";
 import { getMenuLockState, assertMenuUnlocked } from "@/lib/merchant-kyc";
@@ -239,44 +240,130 @@ export const getMenu = createServerFn({ method: "GET" })
     });
   });
 
+export async function buildUniqueCategorySlug(
+  sql: Sql,
+  restaurantId: string,
+  name: string,
+  categoryId?: string,
+): Promise<string> {
+  const baseSlug =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "category";
+  const restTag =
+    restaurantId.replace(/[^a-z0-9]/gi, "").slice(-6).toLowerCase() || "rest";
+
+  try {
+    const existing = await sql<{ id: string; slug: string }>`
+      select id, slug from categories
+      where slug = ${baseSlug}
+         or slug like ${`${baseSlug}-%`}
+    `;
+    const usedSlugs = new Set(
+      (existing || [])
+        .filter((row) => !categoryId || row.id !== categoryId)
+        .map((row) => String(row.slug || "").trim())
+        .filter(Boolean),
+    );
+    if (!usedSlugs.has(baseSlug)) return baseSlug;
+
+    const restScoped = `${baseSlug}-${restTag}`;
+    if (!usedSlugs.has(restScoped)) return restScoped;
+
+    for (let idx = 2; idx <= 50; idx++) {
+      const candidate = `${restScoped}-${idx}`;
+      if (!usedSlugs.has(candidate)) return candidate;
+    }
+  } catch {
+    // Fallback to scoped slug if isolated local test schema lacks categories.slug
+  }
+
+  const suffix = (categoryId || newId("cat")).replace(/[^a-z0-9]/gi, "").slice(-6).toLowerCase();
+  return `${baseSlug}-${suffix || Date.now().toString(36)}`;
+}
+
+export async function handleSaveCategory(
+  sql: Sql,
+  ctx: { restaurantId: string; verificationStatus: string },
+  data: { restaurantId?: string; id?: string; name: string; sortOrder?: number },
+) {
+  assertMenuUnlocked(ctx.verificationStatus);
+  const name = data.name.trim();
+  if (!name) throw new Error("Category name is required");
+  if (data.id) {
+    try {
+      await sql`
+        update categories
+        set name = ${name},
+            name_en = ${name},
+            name_bn = ${name},
+            sort_order = ${asInt(data.sortOrder)}
+        where id = ${data.id} and restaurant_id = ${ctx.restaurantId}
+      `;
+    } catch (updErr: any) {
+      const msg = String(updErr?.message || updErr || "");
+      if (!msg.includes("does not exist")) throw updErr;
+      await sql`
+        update categories set name = ${name}, sort_order = ${asInt(data.sortOrder)}
+        where id = ${data.id} and restaurant_id = ${ctx.restaurantId}
+      `;
+    }
+    try {
+      await sql`
+        update menu_categories set name_en = ${name}, name_bn = ${name}, sort_order = ${asInt(data.sortOrder, 1)}
+        where id = ${data.id} and restaurant_id = ${ctx.restaurantId}
+      `;
+    } catch {
+      // non-fatal
+    }
+    return { ok: true as const, id: data.id };
+  }
+
+  const id = newId("cat");
+  let slug = await buildUniqueCategorySlug(sql, ctx.restaurantId, name, id);
+  const insertWithSlug = async (slugValue: string) => {
+    await sql`
+      insert into categories (id, restaurant_id, slug, name_en, name_bn, name, sort_order, active, is_active)
+      values (${id}, ${ctx.restaurantId}, ${slugValue}, ${name}, ${name}, ${name}, ${asInt(data.sortOrder)}, true, true)
+    `;
+  };
+
+  try {
+    await insertWithSlug(slug);
+  } catch (catErr: any) {
+    const msg = String(catErr?.message || catErr || "");
+    if (catErr?.code === "23505" || msg.includes("categories_slug_key") || msg.toLowerCase().includes("unique")) {
+      slug = `${slug}-${id.replace(/[^a-z0-9]/gi, "").slice(-4).toLowerCase()}`;
+      await insertWithSlug(slug);
+    } else if (msg.includes("does not exist")) {
+      await sql`
+        insert into categories (id, restaurant_id, name, sort_order)
+        values (${id}, ${ctx.restaurantId}, ${name}, ${asInt(data.sortOrder)})
+      `;
+    } else {
+      throw catErr;
+    }
+  }
+
+  try {
+    await sql`
+      insert into menu_categories (id, restaurant_id, name_en, name_bn, sort_order)
+      values (${id}, ${ctx.restaurantId}, ${name}, ${name}, ${asInt(data.sortOrder, 1)})
+      on conflict (id) do update set name_en = excluded.name_en, sort_order = excluded.sort_order
+    `;
+  } catch {
+    // non-fatal
+  }
+  return { ok: true as const, id, slug };
+}
+
 export const saveCategory = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { restaurantId?: string; id?: string; name: string; sortOrder?: number }) => d)
   .handler(async ({ context, data }) => {
     return withVendor(context.userId, data.restaurantId, "menu.edit", async (sql, ctx) => {
-      assertMenuUnlocked(ctx.verificationStatus);
-      const name = data.name.trim();
-      if (!name) throw new Error("Category name is required");
-      if (data.id) {
-        await sql`
-          update categories set name = ${name}, sort_order = ${asInt(data.sortOrder)}
-          where id = ${data.id} and restaurant_id = ${ctx.restaurantId}
-        `;
-        try {
-          await sql`
-            update menu_categories set name_en = ${name}, name_bn = ${name}, sort_order = ${asInt(data.sortOrder, 1)}
-            where id = ${data.id} and restaurant_id = ${ctx.restaurantId}
-          `;
-        } catch {
-          // non-fatal
-        }
-        return { ok: true as const, id: data.id };
-      }
-      const id = newId("cat");
-      await sql`
-        insert into categories (id, restaurant_id, name, sort_order)
-        values (${id}, ${ctx.restaurantId}, ${name}, ${asInt(data.sortOrder)})
-      `;
-      try {
-        await sql`
-          insert into menu_categories (id, restaurant_id, name_en, name_bn, sort_order)
-          values (${id}, ${ctx.restaurantId}, ${name}, ${name}, ${asInt(data.sortOrder, 1)})
-          on conflict (id) do update set name_en = excluded.name_en, sort_order = excluded.sort_order
-        `;
-      } catch {
-        // non-fatal
-      }
-      return { ok: true as const, id };
+      return handleSaveCategory(sql, ctx, data);
     });
   });
 

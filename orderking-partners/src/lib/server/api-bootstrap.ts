@@ -1,6 +1,6 @@
 import { createServerFn, createMiddleware } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { getSql } from "@/lib/db";
+import { getSql, type Sql } from "@/lib/db";
 import { platformConfig } from "@/lib/platform-config";
 import { notificationChannelStatus } from "@/lib/adapters/notifications";
 import { storageAdapter } from "@/lib/adapters/storage";
@@ -328,84 +328,284 @@ export const getBootstrap = createServerFn({ method: "GET" })
     }
   });
 
-async function resolveNearestZoneId(sql: any, lat?: number | null, lng?: number | null): Promise<string> {
-  try {
-    const rows = await sql<{
-      id: string;
-      name: string;
-      center_lat?: number | null;
-      center_lng?: number | null;
-    }>`
-      select id, name, center_lat, center_lng
-      from service_zones
-      where active = true and id <> 'zne_1' and lower(name) not like '%test%'
-      order by id asc
-    `;
-    if (!rows || rows.length === 0) return "karimganj_core";
+export async function resolveRestaurantCityAndZone(
+  sql: Sql,
+  rest: {
+    city_id?: unknown;
+    zone_id?: unknown;
+    city?: unknown;
+    service_area?: unknown;
+    address?: unknown;
+  },
+  fallbackLat: number | null,
+  fallbackLng: number | null,
+  outlets: Array<{ zone_id?: string | null }> = [],
+): Promise<{ cityId: string | null; zoneId: string | null; cityName: string }> {
+  let resolvedCityId = "";
+  let resolvedZoneId = "";
+  let resolvedCityName = "";
 
-    if (lat !== undefined && lat !== null && lng !== undefined && lng !== null && Number.isFinite(lat) && Number.isFinite(lng)) {
-      const { calculateHaversineDistanceKm } = await import("@/lib/osm-geocoder");
-      let minDistance = Infinity;
-      let closestZoneId = rows[0].id;
-      for (const z of rows) {
-        const zLat = Number(z.center_lat);
-        const zLng = Number(z.center_lng);
-        if (Number.isFinite(zLat) && Number.isFinite(zLng) && (zLat !== 0 || zLng !== 0)) {
-          const dist = calculateHaversineDistanceKm(lat, lng, zLat, zLng);
-          if (dist < minDistance) {
-            minDistance = dist;
-            closestZoneId = z.id;
-          }
-        }
+  try {
+    const rawCityId = rest.city_id ? String(rest.city_id).trim() : "";
+    if (rawCityId && rawCityId !== "city_1") {
+      const cRows = await sql<{ id: string; name: string }>`
+        select id, name from cities where id = ${rawCityId} limit 1
+      `.catch(() => []);
+      if (cRows[0]) {
+        resolvedCityId = cRows[0].id;
+        resolvedCityName = cRows[0].name;
       }
-      return closestZoneId;
     }
 
-    const karimganj = rows.find((r: any) => r.id === "karimganj_core" || r.name.toLowerCase().includes("karimganj"));
-    return karimganj ? karimganj.id : rows[0].id;
+    const rawZoneId = rest.zone_id ? String(rest.zone_id).trim() : "";
+    if (rawZoneId && rawZoneId !== "zne_1") {
+      const zRows = await sql<{ id: string; city_id: string | null }>`
+        select id, city_id from service_zones where id = ${rawZoneId} limit 1
+      `.catch(() => []);
+      if (zRows[0]) {
+        resolvedZoneId = zRows[0].id;
+        if (!resolvedCityId && zRows[0].city_id && zRows[0].city_id !== "city_1") {
+          resolvedCityId = zRows[0].city_id;
+        }
+      }
+    }
+
+    if (!resolvedZoneId) {
+      for (const o of outlets) {
+        const oZoneId = o.zone_id ? String(o.zone_id).trim() : "";
+        if (!oZoneId || oZoneId === "zne_1") continue;
+        const zRows = await sql<{ id: string; city_id: string | null }>`
+          select id, city_id from service_zones where id = ${oZoneId} limit 1
+        `.catch(() => []);
+        if (zRows[0]) {
+          resolvedZoneId = zRows[0].id;
+          if (!resolvedCityId && zRows[0].city_id && zRows[0].city_id !== "city_1") {
+            resolvedCityId = zRows[0].city_id;
+          }
+          break;
+        }
+      }
+    }
+
+    if (!resolvedCityId) {
+      const allCities = await sql<{ id: string; name: string; state?: string | null; data_label?: string | null }>`
+        select id, name, state, data_label from cities where active = true
+      `.catch(() => []);
+      const cityText = String(rest.city || "").trim().toLowerCase();
+      const areaText = String(rest.service_area || "").trim().toLowerCase();
+      const addrText = String(rest.address || "").trim().toLowerCase();
+      const realCities = allCities.filter(
+        (c) => c.id !== "city_1" && c.name.trim().toLowerCase() !== "test",
+      );
+      const candidates = realCities.length > 0 ? realCities : allCities;
+
+      const matchedCity =
+        (cityText.length > 0
+          ? candidates.find((c) => c.name.trim().toLowerCase() === cityText)
+          : undefined) ||
+        (areaText.length > 0
+          ? candidates.find((c) => c.name.trim().toLowerCase() === areaText)
+          : undefined) ||
+        candidates.find((c) => {
+          const cn = c.name.trim().toLowerCase();
+          return cn.length >= 3 && (cityText.includes(cn) || areaText.includes(cn) || addrText.includes(cn));
+        });
+      if (matchedCity) {
+        resolvedCityId = matchedCity.id;
+        resolvedCityName = matchedCity.name;
+      }
+    }
+
+    if (!resolvedZoneId && resolvedCityId) {
+      const zRows = await sql<{ id: string }>`
+        select id from service_zones
+        where city_id = ${resolvedCityId}
+          and id <> 'zne_1'
+        order by active desc, id asc
+        limit 1
+      `.catch(() => []);
+      if (zRows[0]) resolvedZoneId = zRows[0].id;
+    }
+
+    if (
+      !resolvedZoneId &&
+      fallbackLat !== null &&
+      fallbackLng !== null &&
+      Number.isFinite(fallbackLat) &&
+      Number.isFinite(fallbackLng) &&
+      fallbackLat >= 6 &&
+      fallbackLat <= 38 &&
+      fallbackLng >= 68 &&
+      fallbackLng <= 98
+    ) {
+      const rows = await sql<{
+        id: string;
+        city_id: string | null;
+        name: string;
+        center_lat: number | null;
+        center_lng: number | null;
+      }>`
+        select id, city_id, name, center_lat, center_lng
+        from service_zones
+        where active = true
+          and id <> 'zne_1'
+          and lower(name) not like '%test%'
+        order by id asc
+      `.catch(() => []);
+      const validZones = rows.filter((z) => {
+        const zLat = Number(z.center_lat);
+        const zLng = Number(z.center_lng);
+        return Number.isFinite(zLat) && Number.isFinite(zLng) && (zLat !== 0 || zLng !== 0);
+      });
+      if (validZones.length > 0) {
+        const { calculateHaversineDistanceKm } = await import("@/lib/osm-geocoder");
+        let minDistance = Infinity;
+        let closest = validZones[0];
+        for (const z of validZones) {
+          const dist = calculateHaversineDistanceKm(
+            fallbackLat,
+            fallbackLng,
+            Number(z.center_lat),
+            Number(z.center_lng),
+          );
+          if (dist < minDistance) {
+            minDistance = dist;
+            closest = z;
+          }
+        }
+        resolvedZoneId = closest.id;
+        if (!resolvedCityId && closest.city_id && closest.city_id !== "city_1") {
+          resolvedCityId = closest.city_id;
+        }
+      }
+    }
+
+    if (!resolvedZoneId) {
+      const fallbackZones = await sql<{ id: string; city_id: string | null; name: string }>`
+        select id, city_id, name
+        from service_zones
+        where active = true
+          and id <> 'zne_1'
+          and lower(name) not like '%test%'
+        order by id asc
+      `.catch(() => []);
+      if (fallbackZones.length > 0) {
+        const preferred =
+          fallbackZones.find(
+            (r) => r.id === "karimganj_core" || r.name.toLowerCase().includes("karimganj"),
+          ) || fallbackZones[0];
+        resolvedZoneId = preferred.id;
+        if (!resolvedCityId && preferred.city_id && preferred.city_id !== "city_1") {
+          resolvedCityId = preferred.city_id;
+        }
+      }
+    }
+
+    if (!resolvedCityId) {
+      const fallbackCities = await sql<{ id: string; name: string }>`
+        select id, name
+        from cities
+        where active = true
+          and id <> 'city_1'
+          and lower(name) <> 'test'
+        order by case when data_label = 'LIVE' then 0 else 1 end asc, id asc
+        limit 1
+      `.catch(() => []);
+      if (fallbackCities[0]) {
+        resolvedCityId = fallbackCities[0].id;
+        resolvedCityName = fallbackCities[0].name;
+      }
+    }
+
+    if (resolvedCityId && !resolvedCityName) {
+      const cRows = await sql<{ name: string }>`
+        select name from cities where id = ${resolvedCityId} limit 1
+      `.catch(() => []);
+      if (cRows[0]) resolvedCityName = cRows[0].name;
+    }
   } catch {
-    return "karimganj_core";
+    // Non-fatal fallback for isolated unit-test schemas
   }
+
+  return {
+    cityId: resolvedCityId || null,
+    zoneId: resolvedZoneId || null,
+    cityName: resolvedCityName,
+  };
 }
 
-export const createRestaurantDraft = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    name: string;
-    displayName: string;
-    ownerName: string;
-    phone: string;
-    email: string;
-    address: string;
-    city?: string;
-    landmark?: string;
-    cuisine?: string;
-    diet?: string;
-    description?: string;
-    lat?: number | string;
-    lng?: number | string;
-    serviceArea?: string;
-  }) => d)
-  .handler(async ({ context, data }) => {
-    const name = (data.name || "").trim();
-    const displayName = (data.displayName || "").trim() || name;
-    if (!name) throw new Error("Please enter your restaurant name to get started.");
-    const sql = await getSql();
+async function resolveNearestZoneId(sql: Sql, lat?: number | null, lng?: number | null): Promise<string> {
+  const numLat = lat !== undefined && lat !== null && Number.isFinite(Number(lat)) ? Number(lat) : null;
+  const numLng = lng !== undefined && lng !== null && Number.isFinite(Number(lng)) ? Number(lng) : null;
+  const resolved = await resolveRestaurantCityAndZone(sql, {}, numLat, numLng);
+  return resolved.zoneId || "karimganj_core";
+}
 
-    // Reuse existing unsubmitted draft if present
-    try {
-      const existingDrafts = await sql<{ id: string; slug: string }>`
-        select id, slug from restaurants
-        where owner_user_id = ${context.userId}
-          and verification_status = 'DRAFT'
-          and (fssai_number is null or fssai_number = '')
-        order by created_at desc
-        limit 1
-      `;
-      if (existingDrafts.length > 0 && existingDrafts[0].id) {
-        const existingId = existingDrafts[0].id;
-        const outletLat = typeof data.lat === "number" ? data.lat : (data.lat ? Number(data.lat) : null);
-        const outletLng = typeof data.lng === "number" ? data.lng : (data.lng ? Number(data.lng) : null);
+export type CreateRestaurantDraftInput = {
+  name: string;
+  displayName: string;
+  ownerName: string;
+  phone: string;
+  email: string;
+  address: string;
+  city?: string;
+  landmark?: string;
+  cuisine?: string;
+  diet?: string;
+  description?: string;
+  lat?: number | string;
+  lng?: number | string;
+  serviceArea?: string;
+};
+
+export async function handleCreateRestaurantDraft(
+  sql: Sql,
+  userId: string,
+  data: CreateRestaurantDraftInput,
+) {
+  const name = (data.name || "").trim();
+  const displayName = (data.displayName || "").trim() || name;
+  if (!name) throw new Error("Please enter your restaurant name to get started.");
+
+  const rawLat =
+    data.lat !== undefined && data.lat !== null && String(data.lat).trim() !== ""
+      ? Number(data.lat)
+      : null;
+  const rawLng =
+    data.lng !== undefined && data.lng !== null && String(data.lng).trim() !== ""
+      ? Number(data.lng)
+      : null;
+  const outletLat = rawLat !== null && Number.isFinite(rawLat) ? rawLat : null;
+  const outletLng = rawLng !== null && Number.isFinite(rawLng) ? rawLng : null;
+
+  const location = await resolveRestaurantCityAndZone(
+    sql,
+    {
+      city: data.city,
+      service_area: data.serviceArea,
+      address: data.address,
+    },
+    outletLat,
+    outletLng,
+  );
+  const effectiveCity = (data.city || "").trim() || location.cityName;
+  const effectiveServiceArea = (data.serviceArea || "").trim();
+  const effectiveZoneId = location.zoneId || "karimganj_core";
+  const outletArea = effectiveCity || effectiveServiceArea || "Main Area";
+
+  // Reuse existing unsubmitted draft if present
+  try {
+    const existingDrafts = await sql<{ id: string; slug: string }>`
+      select id, slug from restaurants
+      where owner_user_id = ${userId}
+        and verification_status = 'DRAFT'
+        and (fssai_number is null or fssai_number = '')
+      order by created_at desc
+      limit 1
+    `;
+    if (existingDrafts.length > 0 && existingDrafts[0].id) {
+      const existingId = existingDrafts[0].id;
+      try {
         await sql`
           update restaurants
           set name = ${name},
@@ -414,7 +614,12 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
               phone = ${(data.phone || "").trim()},
               email = ${(data.email || "").trim()},
               address = ${(data.address || "").trim()},
-              city = ${(data.city || "").trim()},
+              city = ${effectiveCity},
+              service_area = ${effectiveServiceArea},
+              city_id = coalesce(${location.cityId}, city_id),
+              zone_id = coalesce(${location.zoneId}, zone_id),
+              data_label = 'REAL',
+              data_mode = 'LIVE',
               landmark = ${data.landmark?.trim() ?? ""},
               cuisine = ${data.cuisine?.trim() ?? ""},
               diet = ${data.diet ?? "NONVEG"},
@@ -424,26 +629,91 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
               updated_at = now()
           where id = ${existingId}
         `;
-        return { ok: true as const, id: existingId, restaurantId: existingId, slug: existingDrafts[0].slug || "outlet" };
+      } catch {
+        await sql`
+          update restaurants
+          set name = ${name},
+              display_name = ${displayName},
+              owner_name = ${(data.ownerName || "").trim()},
+              phone = ${(data.phone || "").trim()},
+              email = ${(data.email || "").trim()},
+              address = ${(data.address || "").trim()},
+              city = ${effectiveCity},
+              landmark = ${data.landmark?.trim() ?? ""},
+              cuisine = ${data.cuisine?.trim() ?? ""},
+              diet = ${data.diet ?? "NONVEG"},
+              description = ${data.description?.trim() ?? ""},
+              lat = ${outletLat},
+              lng = ${outletLng},
+              data_label = 'REAL',
+              updated_at = now()
+          where id = ${existingId}
+        `;
       }
-    } catch (draftErr) {
-      console.warn("[createRestaurantDraft] Non-fatal draft check error:", draftErr);
+      try {
+        await sql`
+          update restaurant_outlets
+          set name = ${displayName},
+              address_line = ${(data.address || "").trim()},
+              area = ${outletArea},
+              lat = coalesce(${outletLat}, lat),
+              lng = coalesce(${outletLng}, lng),
+              zone_id = ${effectiveZoneId},
+              data_label = 'REAL'
+          where restaurant_id = ${existingId}
+        `;
+      } catch {
+        // Non-fatal if outlet sync not needed yet
+      }
+      return {
+        ok: true as const,
+        id: existingId,
+        restaurantId: existingId,
+        slug: existingDrafts[0].slug || "outlet",
+        cityId: location.cityId,
+        zoneId: location.zoneId,
+        dataMode: "LIVE" as const,
+      };
     }
+  } catch (draftErr) {
+    console.warn("[createRestaurantDraft] Non-fatal draft check error:", draftErr);
+  }
 
-    const restaurantId = newId("rst");
-    const outletId = newId("out");
-    const slug =
-      (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "outlet") +
-      "-" +
-      restaurantId.slice(-6);
+  const restaurantId = newId("rst");
+  const outletId = newId("out");
+  const slug =
+    (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "outlet") +
+    "-" +
+    restaurantId.slice(-6);
 
+  try {
+    await sql`
+      insert into restaurants (
+        id, owner_user_id, slug, name, display_name, owner_name, phone, email,
+        address, city, landmark, service_area, cuisine, diet, description,
+        lat, lng, city_id, zone_id,
+        verification_status, data_label, data_mode, active, status
+      ) values (
+        ${restaurantId}, ${userId}, ${slug}, ${name}, ${displayName},
+        ${(data.ownerName || "").trim()}, ${(data.phone || "").trim()}, ${(data.email || "").trim()},
+        ${(data.address || "").trim()}, ${effectiveCity}, ${data.landmark?.trim() ?? ""}, ${effectiveServiceArea},
+        ${data.cuisine?.trim() ?? ""}, ${data.diet ?? "NONVEG"}, ${data.description?.trim() ?? ""},
+        ${outletLat}, ${outletLng}, ${location.cityId}, ${location.zoneId},
+        'DRAFT', 'REAL', 'LIVE', false, 'DRAFT'
+      )
+    `;
+  } catch (primaryErr: any) {
+    const errMsg = String(primaryErr?.message || primaryErr || "");
+    if (!errMsg.includes("does not exist")) {
+      throw primaryErr;
+    }
     try {
       await sql`
         insert into restaurants (
-          id, owner_user_id, slug, name, display_name, owner_name, phone, email,
+          id, owner_user_id, name, display_name, owner_name, phone, email,
           address, landmark, cuisine, diet, description, verification_status, data_label, active, status
         ) values (
-          ${restaurantId}, ${context.userId}, ${slug}, ${name}, ${displayName},
+          ${restaurantId}, ${userId}, ${name}, ${displayName},
           ${(data.ownerName || "").trim()}, ${(data.phone || "").trim()}, ${(data.email || "").trim()},
           ${(data.address || "").trim()}, ${data.landmark?.trim() ?? ""},
           ${data.cuisine?.trim() ?? ""}, ${data.diet ?? "NONVEG"},
@@ -451,123 +721,129 @@ export const createRestaurantDraft = createServerFn({ method: "POST" })
         )
       `;
     } catch {
-      try {
-        await sql`
-          insert into restaurants (
-            id, owner_user_id, name, display_name, owner_name, phone, email,
-            address, landmark, cuisine, diet, description, verification_status, data_label, active, status
-          ) values (
-            ${restaurantId}, ${context.userId}, ${name}, ${displayName},
-            ${(data.ownerName || "").trim()}, ${(data.phone || "").trim()}, ${(data.email || "").trim()},
-            ${(data.address || "").trim()}, ${data.landmark?.trim() ?? ""},
-            ${data.cuisine?.trim() ?? ""}, ${data.diet ?? "NONVEG"},
-            ${data.description?.trim() ?? ""}, 'DRAFT', 'REAL', false, 'DRAFT'
-          )
-        `;
-      } catch {
-        await sql`
-          insert into restaurants (
-            id, owner_user_id, name, display_name, owner_name, phone, email,
-            address, landmark, cuisine, diet, description, verification_status, data_label
-          ) values (
-            ${restaurantId}, ${context.userId}, ${name}, ${displayName},
-            ${(data.ownerName || "").trim()}, ${(data.phone || "").trim()}, ${(data.email || "").trim()},
-            ${(data.address || "").trim()}, ${data.landmark?.trim() ?? ""},
-            ${data.cuisine?.trim() ?? ""}, ${data.diet ?? "NONVEG"},
-            ${data.description?.trim() ?? ""}, 'DRAFT', 'REAL'
-          )
-        `;
-      }
-    }
-
-    try {
       await sql`
-        insert into outlets (id, restaurant_id, name, address, is_primary)
-        values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, true)
+        insert into restaurants (
+          id, owner_user_id, name, display_name, owner_name, phone, email,
+          address, landmark, cuisine, diet, description, verification_status, data_label
+        ) values (
+          ${restaurantId}, ${userId}, ${name}, ${displayName},
+          ${(data.ownerName || "").trim()}, ${(data.phone || "").trim()}, ${(data.email || "").trim()},
+          ${(data.address || "").trim()}, ${data.landmark?.trim() ?? ""},
+          ${data.cuisine?.trim() ?? ""}, ${data.diet ?? "NONVEG"},
+          ${data.description?.trim() ?? ""}, 'DRAFT', 'REAL'
+        )
       `;
-    } catch (e) {
-      console.warn("[createRestaurantDraft] Non-fatal outlets insert error:", e);
     }
+  }
 
+  try {
+    await sql`
+      insert into outlets (id, restaurant_id, name, address, is_primary)
+      values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, true)
+    `;
+  } catch (e) {
+    console.warn("[createRestaurantDraft] Non-fatal outlets insert error:", e);
+  }
+
+  try {
+    await sql`
+      insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active, data_label)
+      values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, ${outletArea}, ${outletLat}, ${outletLng}, ${effectiveZoneId}, false, 'REAL')
+      on conflict (id) do update set active = false, data_label = 'REAL', zone_id = ${effectiveZoneId}
+    `;
+  } catch {
     try {
-      const outletLat = typeof data.lat === "number" ? data.lat : (data.lat ? Number(data.lat) : null);
-      const outletLng = typeof data.lng === "number" ? data.lng : (data.lng ? Number(data.lng) : null);
-      const outletArea = (data.city || data.serviceArea || "").trim() || "Main Area";
-      const outletZone = await resolveNearestZoneId(sql, outletLat, outletLng);
       await sql`
         insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active)
-        values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, ${outletArea}, ${outletLat}, ${outletLng}, ${outletZone}, false)
+        values (${outletId}, ${restaurantId}, ${displayName}, ${(data.address || "").trim()}, ${outletArea}, ${outletLat}, ${outletLng}, ${effectiveZoneId}, false)
         on conflict (id) do update set active = false
       `;
     } catch {
       // Non-fatal if outlet already exists or schema table constraint handles migration
     }
+  }
 
+  try {
+    await sql`
+      insert into restaurant_staff (id, restaurant_id, outlet_id, user_id, role, is_active)
+      values (${newId("stf")}, ${restaurantId}, ${outletId}, ${userId}, 'OWNER', true)
+    `;
+  } catch {
     try {
       await sql`
-        insert into restaurant_staff (id, restaurant_id, outlet_id, user_id, role, is_active)
-        values (${newId("stf")}, ${restaurantId}, ${outletId}, ${context.userId}, 'OWNER', true)
+        insert into restaurant_staff (id, restaurant_id, outlet_id, user_id, role)
+        values (${newId("stf")}, ${restaurantId}, ${outletId}, ${userId}, 'OWNER')
+      `;
+    } catch (staffErr) {
+      console.warn("[createRestaurantDraft] Non-fatal staff insert error:", staffErr);
+    }
+  }
+
+  for (let day = 0; day <= 6; day++) {
+    try {
+      await sql`
+        insert into restaurant_hours (id, restaurant_id, outlet_id, weekday, open_minutes, close_minutes)
+        values (${newId("hrs")}, ${restaurantId}, ${outletId}, ${day}, ${11 * 60}, ${22 * 60})
       `;
     } catch {
       try {
         await sql`
-          insert into restaurant_staff (id, restaurant_id, outlet_id, user_id, role)
-          values (${newId("stf")}, ${restaurantId}, ${outletId}, ${context.userId}, 'OWNER')
-        `;
-      } catch (staffErr) {
-        console.warn("[createRestaurantDraft] Non-fatal staff insert error:", staffErr);
-      }
-    }
-
-    for (let day = 0; day <= 6; day++) {
-      try {
-        await sql`
-          insert into restaurant_hours (id, restaurant_id, outlet_id, weekday, open_minutes, close_minutes)
-          values (${newId("hrs")}, ${restaurantId}, ${outletId}, ${day}, ${11 * 60}, ${22 * 60})
+          insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
+          values (${newId("hrs")}, ${restaurantId}, ${day}, ${11 * 60}, ${22 * 60})
         `;
       } catch {
-        try {
-          await sql`
-            insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
-            values (${newId("hrs")}, ${restaurantId}, ${day}, ${11 * 60}, ${22 * 60})
-          `;
-        } catch {
-          // Non-fatal
-        }
+        // Non-fatal
       }
     }
+  }
 
-    try {
-      await writeAudit(sql, {
-        restaurantId,
-        actorUserId: context.userId,
-        action: "create_draft",
-        entityType: "restaurant",
-        entityId: restaurantId,
-      });
-    } catch (auditErr) {
-      console.warn("[createRestaurantDraft] Non-fatal audit log error:", auditErr);
-    }
+  try {
+    await writeAudit(sql, {
+      restaurantId,
+      actorUserId: userId,
+      action: "create_draft",
+      entityType: "restaurant",
+      entityId: restaurantId,
+    });
+  } catch (auditErr) {
+    console.warn("[createRestaurantDraft] Non-fatal audit log error:", auditErr);
+  }
 
-    // HDmaster transition or external sync hook:
-    // Safely wrap URL parsing and synchronization so draft creation NEVER fails due to external URL errors
-    try {
-      const hdUrl = process.env.HDMASTER_URL?.trim();
-      if (hdUrl) {
-        try {
-          const parsed = new URL(hdUrl);
-          if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-            // External sync isolated
-          }
-        } catch (urlErr) {
-          console.warn("[createRestaurantDraft] HDMASTER_URL is not a valid absolute URL; ignoring external sync:", urlErr);
+  // HDmaster transition or external sync hook:
+  // Safely wrap URL parsing and synchronization so draft creation NEVER fails due to external URL errors
+  try {
+    const hdUrl = process.env.HDMASTER_URL?.trim();
+    if (hdUrl) {
+      try {
+        const parsed = new URL(hdUrl);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          // External sync isolated
         }
+      } catch (urlErr) {
+        console.warn("[createRestaurantDraft] HDMASTER_URL is not a valid absolute URL; ignoring external sync:", urlErr);
       }
-    } catch (syncErr) {
-      console.warn("[createRestaurantDraft] External sync non-fatal error:", syncErr);
     }
+  } catch (syncErr) {
+    console.warn("[createRestaurantDraft] External sync non-fatal error:", syncErr);
+  }
 
-    return { ok: true as const, restaurantId, verificationStatus: "DRAFT" as const, dataLabel: "REAL" as const };
+  return {
+    ok: true as const,
+    restaurantId,
+    cityId: location.cityId,
+    zoneId: location.zoneId,
+    verificationStatus: "DRAFT" as const,
+    dataLabel: "REAL" as const,
+    dataMode: "LIVE" as const,
+  };
+}
+
+export const createRestaurantDraft = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: CreateRestaurantDraftInput) => d)
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    return handleCreateRestaurantDraft(sql, context.userId, data);
   });
 
 export const updateRestaurantProfile = createServerFn({ method: "POST" })
@@ -763,16 +1039,75 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         }
       }
 
-      if (data.lat !== undefined && data.lng !== undefined) {
-        const numLat = Number.isFinite(Number(data.lat)) ? Number(data.lat) : null;
-        const numLng = Number.isFinite(Number(data.lng)) ? Number(data.lng) : null;
-        const outAddr = (data.address ? String(data.address) : "").trim();
-        const outCity = (data.city ? String(data.city) : "").trim();
+      if (
+        data.city !== undefined ||
+        data.serviceArea !== undefined ||
+        data.address !== undefined ||
+        (data.lat !== undefined && data.lng !== undefined)
+      ) {
+        const curLocRows = await sql<{
+          city?: string | null;
+          service_area?: string | null;
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+        }>`
+          select city, service_area, address, lat, lng
+          from restaurants
+          where id = ${ctx.restaurantId}
+          limit 1
+        `.catch(() => []);
+        const curLoc = curLocRows[0] || {};
+        const numLat =
+          data.lat !== undefined && data.lat !== null && String(data.lat).trim() !== "" && Number.isFinite(Number(data.lat))
+            ? Number(data.lat)
+            : curLoc.lat !== undefined && curLoc.lat !== null && Number.isFinite(Number(curLoc.lat))
+              ? Number(curLoc.lat)
+              : null;
+        const numLng =
+          data.lng !== undefined && data.lng !== null && String(data.lng).trim() !== "" && Number.isFinite(Number(data.lng))
+            ? Number(data.lng)
+            : curLoc.lng !== undefined && curLoc.lng !== null && Number.isFinite(Number(curLoc.lng))
+              ? Number(curLoc.lng)
+              : null;
+        const outAddr = (data.address !== undefined ? String(data.address || "") : String(curLoc.address || "")).trim();
+        const outCity = (data.city !== undefined ? String(data.city || "") : String(curLoc.city || "")).trim();
+        const outServiceArea = (
+          data.serviceArea !== undefined ? String(data.serviceArea || "") : String(curLoc.service_area || "")
+        ).trim();
+
+        const resolvedLoc = await resolveRestaurantCityAndZone(
+          sql,
+          {
+            city: outCity,
+            service_area: outServiceArea,
+            address: outAddr,
+          },
+          numLat,
+          numLng,
+        );
+        const resolvedZone = resolvedLoc.zoneId || "karimganj_core";
+        const effectiveOutCity = outCity || resolvedLoc.cityName;
+
+        try {
+          await sql`
+            update restaurants
+            set city_id = coalesce(${resolvedLoc.cityId}, city_id),
+                zone_id = coalesce(${resolvedLoc.zoneId}, zone_id),
+                city = coalesce(nullif(city, ''), ${effectiveOutCity}),
+                data_mode = 'LIVE',
+                updated_at = now()
+            where id = ${ctx.restaurantId}
+          `;
+        } catch {
+          // Non-fatal on isolated local test schemas missing city_id/zone_id/data_mode
+        }
+
         try {
           await sql`
             update outlets
-            set lat = ${numLat},
-                lng = ${numLng},
+            set lat = coalesce(${numLat}, lat),
+                lng = coalesce(${numLng}, lng),
                 address = coalesce(nullif(${outAddr}, ''), address)
             where restaurant_id = ${ctx.restaurantId}
           `;
@@ -784,20 +1119,21 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
           if (existingRo.length > 0) {
             await sql`
               update restaurant_outlets
-              set lat = ${numLat},
-                  lng = ${numLng},
+              set lat = coalesce(${numLat}, lat),
+                  lng = coalesce(${numLng}, lng),
                   address_line = coalesce(nullif(${outAddr}, ''), address_line),
-                  area = coalesce(nullif(${outCity}, ''), area)
+                  area = coalesce(nullif(${effectiveOutCity}, ''), area),
+                  zone_id = ${resolvedZone},
+                  data_label = 'REAL'
               where restaurant_id = ${ctx.restaurantId}
             `;
-          } else {
+          } else if (numLat !== null && numLng !== null) {
             const { newId } = await import("@/lib/utils");
             const outletId = newId("out");
-            const outletZone = await resolveNearestZoneId(sql, numLat, numLng);
             await sql`
               insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active, data_label)
-              values (${outletId}, ${ctx.restaurantId}, ${data.displayName || data.name || "Main Outlet"}, ${outAddr}, ${outCity}, ${numLat}, ${numLng}, ${outletZone}, false, 'REAL')
-              on conflict (id) do update set lat = ${numLat}, lng = ${numLng}
+              values (${outletId}, ${ctx.restaurantId}, ${data.displayName || data.name || "Main Outlet"}, ${outAddr}, ${effectiveOutCity || outServiceArea || "Main Area"}, ${numLat}, ${numLng}, ${resolvedZone}, false, 'REAL')
+              on conflict (id) do update set lat = ${numLat}, lng = ${numLng}, zone_id = ${resolvedZone}
             `;
           }
         } catch {}
@@ -892,10 +1228,14 @@ export const submitForReview = createServerFn({ method: "POST" })
       if (ctx.dataLabel === "SIMULATED") {
         throw new Error("Simulated test kitchens cannot be submitted for live onboarding.");
       }
-      const rows = await sql<{
+      type ReviewRestaurantRow = {
         name: string;
         display_name: string;
         address: string;
+        city?: string | null;
+        service_area?: string | null;
+        city_id?: string | null;
+        zone_id?: string | null;
         lat: number | null;
         lng: number | null;
         fssai_number: string;
@@ -903,9 +1243,16 @@ export const submitForReview = createServerFn({ method: "POST" })
         pan: string;
         bank_ifsc: string;
         gstin: string;
-      }>`
-        select name, display_name, address, lat, lng, fssai_number, fssai_expiry_date, pan, bank_ifsc, gstin from restaurants where id = ${ctx.restaurantId}
-      `;
+      };
+      const rows = await sql<ReviewRestaurantRow>`
+        select name, display_name, address, city, service_area, city_id, zone_id, lat, lng, fssai_number, fssai_expiry_date, pan, bank_ifsc, gstin
+        from restaurants where id = ${ctx.restaurantId}
+      `.catch(() =>
+        sql<ReviewRestaurantRow>`
+          select name, display_name, address, lat, lng, fssai_number, fssai_expiry_date, pan, bank_ifsc, gstin
+          from restaurants where id = ${ctx.restaurantId}
+        `,
+      );
       const rest = rows[0];
       if (!rest) {
         throw new Error("Restaurant profile could not be found. Please refresh and try again.");
@@ -929,28 +1276,60 @@ export const submitForReview = createServerFn({ method: "POST" })
       if (rest.gstin && rest.gstin.trim() && !validateGstin(rest.gstin.trim())) {
         throw new Error("The GSTIN format provided is invalid. Please enter a valid 15-character GSTIN, or leave it blank if turnover is under ₹20 Lakhs.");
       }
-      await sql`
-        update restaurants
-        set verification_status = case when verification_status = 'VERIFIED' then 'VERIFIED' else 'UNDER_REVIEW' end,
-            status = case when verification_status = 'VERIFIED' then status else 'PENDING' end,
-            active = case when verification_status = 'VERIFIED' then active else false end,
-            data_label = 'REAL',
-            updated_at = now()
-        where id = ${ctx.restaurantId}
-      `;
-      
-      // Ensure an outlet exists in restaurant_outlets using submitted address & coordinates (no fabricated fallbacks)
+
       const outletName = rest.display_name || rest.name || "Main Outlet";
       const outletAddress = rest.address || "";
       const outletLat = rest.lat !== null && rest.lat !== undefined && Number.isFinite(Number(rest.lat)) ? Number(rest.lat) : null;
       const outletLng = rest.lng !== null && rest.lng !== undefined && Number.isFinite(Number(rest.lng)) ? Number(rest.lng) : null;
+      const existingOutlets = await sql<{ id: string; zone_id?: string | null }>`
+        select id, zone_id from restaurant_outlets where restaurant_id = ${ctx.restaurantId} limit 1
+      `.catch(() => []);
+      const resolvedLocation = await resolveRestaurantCityAndZone(
+        sql,
+        {
+          city_id: rest.city_id,
+          zone_id: rest.zone_id,
+          city: rest.city,
+          service_area: rest.service_area,
+          address: rest.address,
+        },
+        outletLat,
+        outletLng,
+        existingOutlets,
+      );
+      const effectiveCity = String(rest.city || "").trim() || resolvedLocation.cityName;
 
       try {
-        const outletZone = await resolveNearestZoneId(sql, outletLat, outletLng);
-
-        const existingOutlets = await sql<{ id: string }>`
-          select id from restaurant_outlets where restaurant_id = ${ctx.restaurantId} limit 1
+        await sql`
+          update restaurants
+          set verification_status = case when verification_status = 'VERIFIED' then 'VERIFIED' else 'UNDER_REVIEW' end,
+              status = case when verification_status = 'VERIFIED' then status else 'PENDING' end,
+              active = case when verification_status = 'VERIFIED' then active else false end,
+              data_label = 'REAL',
+              data_mode = 'LIVE',
+              city_id = coalesce(${resolvedLocation.cityId}, city_id),
+              zone_id = coalesce(${resolvedLocation.zoneId}, zone_id),
+              city = coalesce(nullif(city, ''), ${effectiveCity}),
+              updated_at = now()
+          where id = ${ctx.restaurantId}
         `;
+      } catch {
+        await sql`
+          update restaurants
+          set verification_status = case when verification_status = 'VERIFIED' then 'VERIFIED' else 'UNDER_REVIEW' end,
+              status = case when verification_status = 'VERIFIED' then status else 'PENDING' end,
+              active = case when verification_status = 'VERIFIED' then active else false end,
+              data_label = 'REAL',
+              updated_at = now()
+          where id = ${ctx.restaurantId}
+        `;
+      }
+
+      // Ensure an outlet exists in restaurant_outlets using submitted address & coordinates (no fabricated fallbacks)
+      try {
+        const outletZone = resolvedLocation.zoneId || await resolveNearestZoneId(sql, outletLat, outletLng);
+        const outletArea = effectiveCity || String(rest.service_area || "").trim() || "";
+
         if (existingOutlets.length > 0) {
           await sql`
             update restaurant_outlets
@@ -959,7 +1338,7 @@ export const submitForReview = createServerFn({ method: "POST" })
                 lat = coalesce(${outletLat}, lat),
                 lng = coalesce(${outletLng}, lng),
                 zone_id = coalesce(nullif(zone_id, ''), ${outletZone}),
-                area = coalesce(area, ''),
+                area = coalesce(nullif(area, ''), ${outletArea}),
                 data_label = 'REAL'
             where restaurant_id = ${ctx.restaurantId}
           `;
@@ -968,7 +1347,7 @@ export const submitForReview = createServerFn({ method: "POST" })
           const outletId = newId("out");
           await sql`
             insert into restaurant_outlets (id, restaurant_id, name, address_line, area, lat, lng, zone_id, active, data_label)
-            values (${outletId}, ${ctx.restaurantId}, ${outletName}, ${outletAddress}, '', ${outletLat}, ${outletLng}, ${outletZone}, false, 'REAL')
+            values (${outletId}, ${ctx.restaurantId}, ${outletName}, ${outletAddress}, ${outletArea}, ${outletLat}, ${outletLng}, ${outletZone}, false, 'REAL')
           `;
         }
       } catch (outletErr) {
@@ -1005,14 +1384,27 @@ export const submitForReview = createServerFn({ method: "POST" })
               reviewJson.status === "APPROVED" ||
               reviewJson.active === true
             ) {
-              await sql`
-                update restaurants
-                set verification_status = 'VERIFIED',
-                    status = 'ACTIVE',
-                    active = true,
-                    updated_at = now()
-                where id = ${ctx.restaurantId}
-              `;
+              try {
+                await sql`
+                  update restaurants
+                  set verification_status = 'VERIFIED',
+                      status = 'ACTIVE',
+                      active = true,
+                      data_label = 'REAL',
+                      data_mode = 'LIVE',
+                      updated_at = now()
+                  where id = ${ctx.restaurantId}
+                `;
+              } catch {
+                await sql`
+                  update restaurants
+                  set verification_status = 'VERIFIED',
+                      status = 'ACTIVE',
+                      active = true,
+                      updated_at = now()
+                  where id = ${ctx.restaurantId}
+                `;
+              }
               try {
                 await sql`
                   update restaurant_outlets

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ZONES, OPERATIONAL_HUBS } from "@/lib/rider/catalog";
-import { bootstrapRiderFn, saveProfileFn, submitKycFn } from "@/lib/server/rider-fns";
+import { bootstrapRiderFn, getServiceZonesFn, saveProfileFn, submitKycFn } from "@/lib/server/rider-fns";
 import type { RiderProfile } from "@/lib/rider/types";
 import { validateVerhoeffChecksum, validatePan } from "@/lib/rider/kyc";
 import { useEffect, useRef, useState } from "react";
@@ -42,6 +42,7 @@ export function RiderOnboardingPage() {
   const [selectedHubId, setSelectedHubId] = useState<string>("hub-guwahati-central");
   const [selectedPocketId, setSelectedPocketId] = useState<string>("gwy-gsroad");
   const [cityZone, setCityZone] = useState<string>("Guwahati - GS Road Pocket");
+  const [liveZones, setLiveZones] = useState<Array<{ id: string; cityId: string; name: string }>>([]);
   const [pincode, setPincode] = useState("781005");
   const [serviceAddress, setServiceAddress] = useState("");
 
@@ -83,6 +84,16 @@ export function RiderOnboardingPage() {
           setRcNumber((prev) => prev || r.vehicleRegistration || "");
           setUpiId((prev) => prev || r.payoutUpi || "");
           setPanNumber((prev) => prev || r.pan || "");
+          if (Array.isArray(r.preferredZones) && r.preferredZones[0]) {
+            setCityZone(r.preferredZones[0]);
+          }
+        }
+      })
+      .catch(() => { });
+    getServiceZonesFn()
+      .then((zones) => {
+        if (Array.isArray(zones) && zones.length > 0) {
+          setLiveZones(zones);
         }
       })
       .catch(() => { });
@@ -340,8 +351,8 @@ export function RiderOnboardingPage() {
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-base font-bold text-foreground">Basic Profile</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Enter your contact and service details.</p>
+                <h2 className="text-base font-bold text-foreground">Profile</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">Contact &amp; delivery zone.</p>
               </div>
 
               <div className="space-y-3">
@@ -369,7 +380,7 @@ export function RiderOnboardingPage() {
                   </div>
                 </div>
                 <div>
-                  <Label className="text-xs text-foreground">Date of Birth (18+ Mandatory)</Label>
+                  <Label className="text-xs text-foreground">Date of Birth (18+)</Label>
                   <Input
                     type="date"
                     value={dateOfBirth}
@@ -378,9 +389,36 @@ export function RiderOnboardingPage() {
                     className="mt-1 bg-background border-border text-foreground h-11"
                   />
                 </div>
+                {liveZones.length > 0 ? (
+                  <div>
+                    <Label className="text-xs text-foreground">Service Zone</Label>
+                    <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {liveZones.map((z) => {
+                        const isSelected = cityZone === z.name || selectedPocketId === z.id;
+                        return (
+                          <button
+                            key={z.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPocketId(z.id);
+                              setCityZone(z.name);
+                            }}
+                            className={`flex items-center justify-between p-2.5 rounded-xl border text-left text-xs transition ${
+                              isSelected
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-background text-foreground hover:border-primary/40"
+                            }`}
+                          >
+                            <span className="font-bold text-[11px]">{z.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
                 <div className="space-y-3">
                   <div>
-                    <Label className="text-xs text-foreground">Operational Delivery Hub</Label>
+                    <Label className="text-xs text-foreground">Delivery Hub</Label>
                     <select
                       value={selectedHubId}
                       onChange={(e) => {
@@ -403,7 +441,7 @@ export function RiderOnboardingPage() {
                   </div>
 
                   <div>
-                    <Label className="text-xs text-foreground">Assigned Geofenced Pocket &amp; Live Capacity</Label>
+                    <Label className="text-xs text-foreground">Service Zone</Label>
                     <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {OPERATIONAL_HUBS.find((h) => h.id === selectedHubId)?.pockets.map((pkt) => {
                         const isSelected = selectedPocketId === pkt.id;
@@ -422,31 +460,14 @@ export function RiderOnboardingPage() {
                                 : "border-border bg-background text-foreground hover:border-primary/40"
                             }`}
                           >
-                            <div>
-                              <div className="font-bold text-[11px]">{pkt.name}</div>
-                              <div className="text-[10px] text-muted-foreground">Cap: {pkt.activeRiderCap} active riders</div>
-                            </div>
-                            <span
-                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${
-                                pkt.capacityStatus === "HIGH_DEMAND"
-                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40"
-                                  : pkt.capacityStatus === "OPEN"
-                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
-                                  : "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/40"
-                              }`}
-                            >
-                              {pkt.capacityStatus === "HIGH_DEMAND"
-                                ? "HIGH DEMAND"
-                                : pkt.capacityStatus === "OPEN"
-                                ? "OPEN"
-                                : "STANDBY"}
-                            </span>
+                            <span className="font-bold text-[11px]">{pkt.name}</span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
                 </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -498,8 +519,8 @@ export function RiderOnboardingPage() {
           {step === 2 && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-base font-bold text-foreground">Identity Documents</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Government ID details for statutory verification.</p>
+                <h2 className="text-base font-bold text-foreground">ID Verification</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">Aadhaar &amp; PAN details.</p>
               </div>
 
               <div className="space-y-3">
@@ -565,16 +586,16 @@ export function RiderOnboardingPage() {
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-base font-bold text-foreground">Vehicle Details</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Select delivery vehicle type.</p>
+                <h2 className="text-base font-bold text-foreground">Vehicle</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">Select vehicle type.</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { id: "BIKE", label: "Motorcycle (ICE)", desc: "Mandatory DL & RC · All Distances" },
-                  { id: "SCOOTER", label: "Scooter (ICE)", desc: "Mandatory DL & RC · All Distances" },
-                  { id: "EV", label: "Low-Speed EV (<25 km/h)", desc: "CMVR Rule 2U Exempt · Battery Tracked" },
-                  { id: "CYCLE", label: "Bicycle / Cycle", desc: "Rule 2U Exempt · 0–3 km Radius Cap" },
+                  { id: "BIKE", label: "Motorcycle", desc: "DL & RC required" },
+                  { id: "SCOOTER", label: "Scooter", desc: "DL & RC required" },
+                  { id: "EV", label: "Low-Speed EV", desc: "<25 km/h · No DL" },
+                  { id: "CYCLE", label: "Bicycle", desc: "0–3 km · No DL" },
                 ].map((v) => (
                   <button
                     key={v.id}
@@ -639,8 +660,8 @@ export function RiderOnboardingPage() {
           {step === 4 && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-base font-bold text-foreground">Payout Account</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Direct bank transfer for your daily earnings.</p>
+                <h2 className="text-base font-bold text-foreground">Bank &amp; UPI</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">For earnings payouts.</p>
               </div>
 
               <div className="space-y-3">
@@ -719,8 +740,8 @@ export function RiderOnboardingPage() {
           {step === 5 && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-base font-bold text-foreground">Profile Photo &amp; Bag</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Live photo capture for partner ID card.</p>
+                <h2 className="text-base font-bold text-foreground">Selfie</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">Clear front-facing photo.</p>
               </div>
 
               <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-2xl bg-background text-center">
@@ -741,7 +762,7 @@ export function RiderOnboardingPage() {
                     <div className="size-20 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
                       <Camera className="size-8" />
                     </div>
-                    <p className="text-xs text-foreground">Take a clear front-facing photo without sunglasses or cap.</p>
+                    <p className="text-xs text-foreground">Front-facing photo without glasses or cap.</p>
                   </div>
                 )}
 
@@ -763,33 +784,9 @@ export function RiderOnboardingPage() {
                 </Button>
               </div>
 
-              <div className="rounded-xl border border-border bg-background p-3 flex items-center justify-between text-xs">
-                <div className="w-full space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground">Kit &amp; Uniform Ledger</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">Standard Issue</span>
-                  </div>
-                  <div className="space-y-1 text-[11px] text-muted-foreground border-t border-border/50 pt-1.5">
-                    <div className="flex justify-between">
-                      <span>OrderKing Thermal Insulated Delivery Bag</span>
-                      <span className="text-foreground font-medium">Included</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Reflective Safety Uniform &amp; Rain Shell</span>
-                      <span className="text-foreground font-medium">Included</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Security Deposit Amortization</span>
-                      <span className="text-primary font-medium">₹0 Upfront (₹50/wk amortized)</span>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
               {/* T-Shirt Kit Sizing */}
               <div className="space-y-1.5">
-                <Label className="text-xs text-foreground">Partner T-Shirt Kit Size</Label>
+                <Label className="text-xs text-foreground">T-Shirt Size</Label>
                 <div className="grid grid-cols-4 gap-2">
                   {(["M", "L", "XL", "XXL"] as const).map((sz) => (
                     <button
@@ -844,7 +841,7 @@ export function RiderOnboardingPage() {
                     onChange={(e) => setTermsAccepted(e.target.checked)}
                     className="mt-0.5 rounded border-slate-700 text-primary focus:ring-0"
                   />
-                  <span className="text-muted-foreground text-[11px] leading-relaxed">
+                  <span className="text-muted-foreground text-[11px]">
                     I agree to the{" "}
                     <a
                       href="/terms"
@@ -852,18 +849,18 @@ export function RiderOnboardingPage() {
                       rel="noreferrer"
                       className="font-medium text-primary underline"
                     >
-                      Delivery Partner Agreement
+                      Partner Terms
                     </a>{" "}
-                    and grant consent under the{" "}
+                    &amp;{" "}
                     <a
                       href="/privacy"
                       target="_blank"
                       rel="noreferrer"
                       className="font-medium text-primary underline"
                     >
-                      DPDP Act 2023 Privacy Policy
+                      Privacy Policy
                     </a>{" "}
-                    for live GPS telemetry during active shifts and statutory payout processing.
+                    (on-duty GPS &amp; payouts).
                   </span>
                 </label>
               </div>

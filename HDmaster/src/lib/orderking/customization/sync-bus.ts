@@ -427,7 +427,7 @@ export class CustomizationSyncBus {
     const url = new URL(request.url);
     const platform = url.searchParams.get("platform") ?? undefined;
     const sendInitial = url.searchParams.get("sendInitial") !== "false";
-    const subscriberId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const subscriberId = `sub_${Date.now()}_${globalThis.crypto.randomUUID().slice(0, 8)}`;
 
     let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
 

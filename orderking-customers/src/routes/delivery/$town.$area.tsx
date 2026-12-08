@@ -471,7 +471,7 @@ function DeliveryTownAreaPage() {
               Food Delivery in {area.name}, {town.name}
             </h1>
             <p className="mt-2 text-sm sm:text-base text-gray-600 leading-relaxed">
-              Order meals online with hyperlocal delivery, live GPS tracking, and itemized billing.
+              Local restaurants with live GPS tracking and itemized bills.
             </p>
 
             {area.isTownLevelFallback && (
@@ -573,16 +573,13 @@ function DeliveryTownAreaPage() {
           )}
         </section>
 
-        {/* Hyperlocal SEO Footer Paragraph for Search Engine Indexing */}
+        {/* Locality Delivery Summary */}
         <article className="mt-12 rounded-2xl bg-gray-50 border border-gray-200 p-6 text-xs text-gray-600 leading-relaxed space-y-2">
           <h3 className="font-bold text-gray-800 text-sm">
-            About Online Food Delivery in {area.name}, {town.name}
+            Delivery in {area.name}, {town.name}
           </h3>
           <p>
-            Order food in {area.name}, {town.name} from local restaurants and kitchens across {town.name} with live order tracking and itemized billing.
-          </p>
-          <p>
-            Payment options in {area.name} include Cash on Delivery (COD), UPI (Google Pay, PhonePe, Paytm), Net Banking, and King Pay.
+            Available restaurants in {area.name}, {town.name} with live order tracking and itemized GST bills. Payments: Cash on Delivery, UPI, Net Banking, and King Pay.
           </p>
         </article>
       </main>

@@ -57,7 +57,7 @@ class AudioAlertSynthesizer {
 
   /**
    * Plays an authentic piercing high-decibel dispatch radar siren horn pattern
-   * (Tier-1 dual-tone klaxon horn with harmonic overtone & native vibration).
+   * (Dual-tone klaxon horn with harmonic overtone & native vibration).
    */
   public playDispatchChime() {
     this.playPiercingRadarSiren();

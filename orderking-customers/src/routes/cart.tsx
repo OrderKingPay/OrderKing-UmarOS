@@ -97,7 +97,7 @@ function CartPage() {
             Food delivery is not yet active in {location.cityName || "your region"}
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
-            Food delivery is currently limited to active service zones. Please update your location to view restaurants.
+            Switch to an active delivery zone to browse restaurants.
           </p>
           <Button asChild className="bg-[#E23744] hover:bg-[#cf2f3c] text-white font-bold px-6 py-2.5 rounded-xl transition">
             <Link to="/">Browse Restaurants</Link>
@@ -384,7 +384,7 @@ function CartPage() {
 
               {isRadiusBlocked && (
                 <div className="rounded-2xl bg-rose-500/15 border border-rose-400/50 p-4 text-xs font-bold text-rose-900 dark:text-rose-200">
-                  Outside Active Shift Delivery Radius: Currently in {currentShift.name} with delivery radius capped at {currentShift.maxRadiusKm} km. Please select a closer address or schedule for Day Shift (up to 12.0 km).
+                  Outside delivery radius ({currentShift.maxRadiusKm} km limit in {currentShift.name}). Select a closer address.
                 </div>
               )}
 

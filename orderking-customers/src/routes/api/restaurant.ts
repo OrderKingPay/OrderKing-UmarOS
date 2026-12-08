@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
 import { loadConfig } from "@/lib/server/load-config";
+import { queryRestaurantOutletsBySlugOrAlias } from "@/lib/server/restaurant-slug";
 import { distanceKm, travelMinutes } from "@/lib/geo";
 import { isOpenNow, localMinutesNow, type HourWindow } from "@/lib/hours";
 import type { RestaurantDetail, MenuCategoryView, RestaurantCard } from "@/lib/market-types";
@@ -54,22 +55,7 @@ export const Route = createFileRoute("/api/restaurant")({
           const cfg = await loadConfig();
           const sql = await getSql();
           
-          const rows = await sql<any>`
-            SELECT r.id, r.slug, r.name, r.description_en, r.description_bn, r.cover_image, r.cuisine_summary,
-                   r.fssai_license_number, r.gstin, r.legal_name, r.fbo_name, r.owner_name,
-                   r.veg_only, r.rating_avg, r.rating_count, r.prep_minutes, r.min_order_paise, r.promoted, r.data_label,
-                   o.id as outlet_id, o.zone_id, z.name as zone_name, o.address_line, o.area, o.lat, o.lng, o.open_override,
-                   z.delivery_base_paise, z.delivery_per_km_paise, z.delivery_free_over_paise
-            FROM restaurants r
-            JOIN restaurant_outlets o ON o.restaurant_id = r.id AND o.active = true
-            JOIN service_zones z ON z.id = o.zone_id
-            WHERE r.slug = ${slug}
-              AND r.active = true
-              AND r.data_label IN ('REAL', 'VERIFIED', 'LIVE')
-              AND upper(coalesce(r.verification_status, '')) IN ('VERIFIED', 'APPROVED')
-              AND coalesce(r.data_mode, 'LIVE') = 'LIVE'
-              AND r.name NOT ILIKE 'Test%'
-          `;
+          const rows = await queryRestaurantOutletsBySlugOrAlias<any>(sql, slug);
 
           const hasUserCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
           let row = rows[0];

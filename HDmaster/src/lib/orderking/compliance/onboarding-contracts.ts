@@ -3,7 +3,7 @@
  * Generates official Indian Delivery Partner Agreements compliant with the Code on Social Security, 2020.
  * Enforces mandatory UmarOS admin review and approval for legal compliance.
  *
- * Brand: OrderKing Partner (OrderKing Foods Private Limited)
+ * Brand: OrderKing Partner (Orderkingpay)
  * Zero third-party platform branding.
  */
 
@@ -264,7 +264,7 @@ export const OFFICIAL_RIDER_SECTIONS: LegalSectionDetail[] = [
     sectionNumber: "12",
     title: "Two-Tier Dispute Resolution, Grievance Redressal & Arbitration",
     statutoryBasis: "Arbitration and Conciliation Act, 1996 & Consumer Protection Act, 2019",
-    summary: "Establishes Tier-1 internal Grievance Redressal Officer conciliation (15 days), followed by Tier-2 Sole Arbitrator under Arbitration Act 1996 in India.",
+    summary: "Establishes Internal Grievance Redressal Officer conciliation (15 days), followed by Sole Arbitrator under Arbitration Act 1996 in India.",
     fullLegalText: `12.1 Amicable Conciliation (Tier 1): In the event of any dispute, difference, or claim arising out of or relating to this Agreement, the Delivery Partner and OrderKing shall first attempt in good faith to resolve the matter amicably through the OrderKing Partner Grievance Redressal Desk (Email: compliance@orderking.in). The Grievance Officer shall review the ticket and provide a reasoned written response within fifteen (15) working days.
 12.2 Binding Sole Arbitration (Tier 2): If the dispute remains unresolved following the 15-day conciliation period, it shall be finally resolved through binding arbitration administered in accordance with the Arbitration and Conciliation Act, 1996 (as amended).
   (a) The arbitral tribunal shall consist of a sole independent arbitrator appointed by mutual consent of both parties, or failing agreement within thirty (30) days, pursuant to Section 11 of the Arbitration and Conciliation Act, 1996;
@@ -302,7 +302,7 @@ export const OFFICIAL_MERCHANT_SECTIONS: LegalSectionDetail[] = [
     title: "Definitions and Statutory Standing",
     statutoryBasis: "Section 9(5), Central Goods and Services Tax Act, 2017 & Section 3, Food Safety and Standards Act, 2006",
     summary: "Establishes legal definitions for E-Commerce Operator (ECO), Food Business Operator (FBO), Net Taxable Supplies, and Principal-to-Principal commercial engagement.",
-    fullLegalText: `1.1 "Electronic Commerce Operator" (ECO) or "OrderKing" means OrderKing Technologies Private Limited, operating as a digital marketplace aggregator facilitating online restaurant ordering and food delivery.
+    fullLegalText: `1.1 "Electronic Commerce Operator" (ECO) or "OrderKing" means Orderkingpay (GSTIN 18AFXPH9838M1Z9, Assam - 788710), operating as a digital marketplace facilitating online restaurant ordering and food delivery.
 1.2 "Restaurant Partner" or "Food Business Operator" (FBO) means the licensed food business entity entering into this Agreement, holding a valid 14-digit registration or license under the Food Safety and Standards Act, 2006.
 1.3 "Net Taxable Supplies" means the aggregate value of food and beverages ordered through the Platform excluding allowable customer discounts, refunds, and cancellations pursuant to Section 52 of the CGST Act, 2017.
 1.4 "Principal-to-Principal Status": The engagement between OrderKing and the Restaurant Partner is strictly on a principal-to-principal basis. Neither party is the agent, legal representative, partner, or joint venturer of the other.`,
@@ -491,7 +491,7 @@ export const OFFICIAL_MERCHANT_SECTIONS: LegalSectionDetail[] = [
     title: "Two-Tier Dispute Resolution, Arbitration Act, 1996 & Section 10A IT Act Digital Assent",
     statutoryBasis: "Arbitration and Conciliation Act, 1996 & Section 10A, Information Technology Act, 2000",
     summary: "Establishes 15-day Grievance Redressal conciliation, binding Indian arbitration, and legally enforceable clickwrap electronic assent.",
-    fullLegalText: `13.1 Tier-1 Grievance Redressal: In the event of any commercial or operational dispute, the parties shall first submit the matter to the OrderKing Merchant Grievance Redressal Desk (Email: merchant-compliance@orderking.in). The Grievance Officer shall issue a reasoned decision within fifteen (15) working days.
+    fullLegalText: `13.1 Internal Grievance Redressal: In the event of any commercial or operational dispute, the parties shall first submit the matter to the OrderKing Merchant Grievance Redressal Desk (Email: support@orderkingpay.com). The Grievance Officer shall issue a reasoned decision within fifteen (15) working days.
 13.2 Tier-2 Sole Arbitration: Any dispute remaining unresolved after conciliation shall be referred to and finally resolved by a sole independent arbitrator appointed in accordance with the Arbitration and Conciliation Act, 1996. The seat and venue of arbitration shall be New Delhi, India (or the State Capital having territorial jurisdiction). The proceedings shall be conducted in English, and the arbitral award shall be final and binding.
 13.3 Digital Clickwrap Assent & Electronic Admissibility: Pursuant to Section 10A of the Information Technology Act, 2000, the Restaurant Partner's digital action of clicking "I Agree", checking the onboarding assent box, or submitting authenticated KYC records constitutes a legally valid, binding signature admissible in evidence under Section 65B of the Indian Evidence Act, 1872 / Section 63 of the Bharatiya Sakshya Adhiniyam, 2023.`,
     keyHighlights: [

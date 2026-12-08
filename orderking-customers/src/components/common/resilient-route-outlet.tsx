@@ -116,12 +116,12 @@ class ResilientOutletBoundary extends Component<
     if (hasError) {
       const isChunk = isChunkLoadError(error);
 
-      // If actively retrying in the background with backoff, show the ultra-luxurious skeleton
+      // If actively retrying in the background with backoff, show skeleton
       if (isRetrying || (isChunk && retryAttempt < 3)) {
         return fallback || <CustomerAppSkeleton />;
       }
 
-      // If max retries reached or non-recoverable error, show luxury zero-white-screen recovery card
+      // If max retries reached or non-recoverable error, show recovery card
       return (
         <div className="relative min-h-[70vh] w-full flex items-center justify-center p-6 bg-[#FCFAF7] select-none">
           <div className="w-full max-w-md rounded-3xl bg-white border border-orange-200/90 p-7 text-center shadow-[0_20px_50px_rgba(245,158,11,0.12)] space-y-5">
@@ -134,12 +134,12 @@ class ResilientOutletBoundary extends Component<
 
             <div className="space-y-1.5">
               <h2 className="text-xl font-black text-gray-950 tracking-tight">
-                {isChunk ? "Version Synchronization" : "Page Recovery"}
+                {isChunk ? "App Update" : "Reload View"}
               </h2>
               <p className="text-xs text-gray-600 leading-relaxed">
                 {isChunk
-                  ? "A new platform version was deployed. We attempted auto-syncing, tap below to finalize."
-                  : "We encountered a momentary navigation pause. Your cart and active session are preserved."}
+                  ? "A new version is ready. Tap below to reload."
+                  : "Navigation paused. Cart and session are saved."}
               </p>
             </div>
 

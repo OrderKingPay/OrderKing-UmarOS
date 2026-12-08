@@ -1,26 +1,23 @@
 
 import { en, type MessageTree } from "./en";
+import { as as asLocale } from "./as";
 import { bn } from "./bn";
 import { hi } from "./hi";
 import { ta } from "./ta";
 import { te } from "./te";
 
-export type Lang = "en" | "hi" | "bn" | "gu" | "kn" | "ml" | "mr" | "pa" | "ta" | "te";
+export type Lang = "en" | "hi" | "bn" | "as" | "ta" | "te";
 
 export const LANGS: { id: Lang; name: string; native: string }[] = [
   { id: "en", name: "English", native: "English" },
   { id: "hi", name: "Hindi", native: "हिन्दी" },
   { id: "bn", name: "Bengali", native: "বাংলা" },
-  { id: "gu", name: "Gujarati", native: "ગુજરાતી" },
-  { id: "kn", name: "Kannada", native: "ಕನ್ನಡ" },
-  { id: "ml", name: "Malayalam", native: "മലയാളം" },
-  { id: "mr", name: "Marathi", native: "मराठी" },
-  { id: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ" },
+  { id: "as", name: "Assamese", native: "অসমীয়া" },
   { id: "ta", name: "Tamil", native: "தமிழ்" },
   { id: "te", name: "Telugu", native: "తెలుగు" },
 ];
 
-const trees: Partial<Record<Lang, MessageTree>> = { en, bn, hi, ta, te };
+const trees: Record<Lang, MessageTree> = { en, as: asLocale, bn, hi, ta, te };
 
 export function isLang(value: string | null | undefined): value is Lang {
   return LANGS.some((l) => l.id === value);

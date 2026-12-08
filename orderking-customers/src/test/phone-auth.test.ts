@@ -146,4 +146,31 @@ describe("Customer App - Phone Auth & SMS Gateway Test Suite", () => {
       })
     );
   });
+
+  it("8. dispatches 2Factor AUTOGEN OTP to valid https://2factor.in/API/V1/... without duplicated /v1 path", async () => {
+    process.env.TWOFACTOR_API_KEY = "tf_test_key_123";
+    process.env.TWOFACTOR_OTP_TEMPLATE = "AUTOGEN";
+    process.env.PRIMARY_SMS_PROVIDER = "2factor";
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        Status: "Success",
+        Details: "tf-session-xyz",
+      }),
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await dispatchOtpSms({
+      phone: "9395065587",
+      otp: "123456",
+      channel: "sms",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.provider).toBe("2factor");
+    const calledUrl = String(mockFetch.mock.calls[0]?.[0] || "");
+    expect(calledUrl).toBe("https://2factor.in/API/V1/tf_test_key_123/SMS/9395065587/123456/AUTOGEN");
+    expect(calledUrl).not.toContain("/v1/API/V1/");
+  });
 });

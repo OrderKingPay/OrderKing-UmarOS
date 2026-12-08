@@ -163,10 +163,9 @@ export class UniversalSuperintelligenceEngine {
       const lowerResponse = finalResponse.toLowerCase();
       if (realismBlocklist.some(word => lowerResponse.includes(word))) {
         log(`CRITICAL: Model ${primaryProvider.id} attempted to generate non-realistic content. Intercepting.`);
-        finalResponse = `[REALISM ENFORCER BLOCKED] 
-The underlying model (${primaryProvider.id}) attempted to generate simulated or placeholder data. 
-HDMaster Universal Superintelligence Engine explicitly blocks all non-genuine output. 
-Please provide real Database Access or real API keys to fulfill this request.`;
+        finalResponse = `[VERIFICATION GATE BLOCKED]
+The model (${primaryProvider.id}) attempted to emit unverified or placeholder content.
+HDmaster runtime blocks simulated output. Configure database access or live API credentials to fulfill this request.`;
       }
 
       // ── STAGE 5: MULTI-MODEL CROSS-CHECK (if available and beneficial) ──

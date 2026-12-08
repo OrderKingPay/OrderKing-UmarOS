@@ -732,7 +732,7 @@ export const bookTutorSessionFn = createServerFn({ method: "POST" })
             ${data.scheduledTime},
             ${data.deliveryMode},
             ${amountPaise},
-            'HELD',
+            'PENDING_PAYMENT',
             ${data.meetingLink ?? null},
             ${data.studentName || 'Student'},
             ${data.studentContact || 'Direct Contact'},
@@ -1687,7 +1687,7 @@ function IntelligencePage() {
 
   const [history, setHistory] = useState<{role: 'user' | 'assistant', content: string, billingStatus?: any}[]>([
 
-    { role: 'assistant', content: "King Tutor (Academic Tutor) initialized for Central & 28 State Boards. Select your Board, Class Level, and Core Subject. Enter your question to receive step-by-step solutions formatted into: Given Formula / Concept, Step-by-Step Derivation & Solution, and Final Answer." }
+    { role: 'assistant', content: "King Tutor (Academic Tutor) ready for CBSE & State Boards. Choose board, class, subject, and enter your question." }
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -1823,18 +1823,10 @@ function IntelligencePage() {
       submittedAt: new Date().toLocaleDateString("en-IN"),
     };
 
-    // Client optimistic update and persistent fallback
-    const nextList = [record, ...submittedApplications];
-    setSubmittedApplications(nextList);
-    try {
-      window.localStorage.setItem(JOB_APPLICATIONS_STORAGE_KEY, JSON.stringify(nextList));
-    } catch {
-      // Ignore storage quota errors
-    }
     setActiveJobModal(null);
     setApplicantNote("");
 
-    // Write directly to Supabase Postgres database table via server function
+    // Write directly to Supabase Postgres database table via server function first
     try {
       const serverRes = await submitJobApplicationFn({
         data: {
@@ -1848,12 +1840,19 @@ function IntelligencePage() {
       });
 
       if (serverRes?.success) {
+        const nextList = [record, ...submittedApplications];
+        setSubmittedApplications(nextList);
+        try {
+          window.localStorage.setItem(JOB_APPLICATIONS_STORAGE_KEY, JSON.stringify(nextList));
+        } catch {
+          // Ignore storage quota errors
+        }
         toast.success("Application submitted successfully to employer database.");
       } else {
         toast.error("Application could not be saved to the database. Please try again.");
       }
     } catch (serverErr) {
-      console.warn("Database sync error, preserved in client fallback:", serverErr);
+      console.warn("Database sync error:", serverErr);
       toast.error("Network error: Application submission failed. Please verify your connection and retry.");
     }
   };
@@ -2284,10 +2283,10 @@ function IntelligencePage() {
                     <ShieldCheck className="size-4" /> OrderKing Verified Jobs &amp; Career Board
                   </span>
                   <h2 className="mt-1 text-xl sm:text-2xl font-black text-white">
-                    Direct Role Applications &amp; Employer Credential Review
+                    Open Roles
                   </h2>
                   <p className="text-xs text-zinc-300 mt-1 max-w-2xl">
-                    Apply across Delivery &amp; Logistics, Restaurant &amp; Culinary, Retail &amp; Operations, and Digital &amp; Remote contracts. All applications undergo employer credential verification before onboarding and payroll/contract settlement.
+                    Apply directly to Delivery, Kitchen, Retail, and Remote openings.
                   </p>
                 </div>
 
@@ -2387,7 +2386,7 @@ function IntelligencePage() {
                 {candidateSkillsInput.trim() && (
                   <div className="flex items-center gap-2 text-[11px] text-zinc-400">
                     <span className="inline-flex items-center gap-1 font-bold text-emerald-400"><Check className="size-3.5" /> Deterministic Skill-Matching Active:</span>
-                    <span>Fit scores computed strictly from requirement token intersection. No randomised scoring.</span>
+                    <span>Matched from requirement token overlap.</span>
                   </div>
                 )}
               </div>
@@ -2432,7 +2431,7 @@ function IntelligencePage() {
                   <Briefcase className="size-7 mx-auto text-zinc-500" />
                   <p className="text-xs font-bold text-zinc-300">No applications submitted yet</p>
                   <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
-                    Explore verified jobs below, filter by remote or salary, and apply directly to hiring employers.
+                    Browse openings below and apply directly.
                   </p>
                 </div>
               )}
@@ -2454,9 +2453,9 @@ function IntelligencePage() {
                 {filteredJobs.length === 0 ? (
                   <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center space-y-2">
                     <Briefcase className="size-8 text-zinc-500 mx-auto" />
-                    <p className="text-sm font-bold text-white">Verified opportunities onboarding in your district</p>
+                    <p className="text-sm font-bold text-white">No openings in this category yet</p>
                     <p className="text-xs text-zinc-400">
-                      Partner employers and verified local businesses are currently onboarding roles in this category.
+                      Try another category or browse all locations.
                     </p>
                   </div>
                 ) : (

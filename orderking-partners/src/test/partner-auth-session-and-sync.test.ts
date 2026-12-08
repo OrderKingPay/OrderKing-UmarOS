@@ -30,6 +30,11 @@ vi.mock("../lib/auth/server", async (importOriginal) => {
 import { getSessionUser, requireUserId, UnauthorizedError } from "../lib/auth/verify.server";
 import { loadMemberships } from "../lib/server/isolation";
 import { recordOrderEvent } from "../lib/server/helpers";
+import {
+  resolveRestaurantCityAndZone,
+  handleCreateRestaurantDraft,
+} from "../lib/server/api-bootstrap";
+import { handleSaveCategory } from "../lib/server/api-menu";
 import type { Sql } from "../lib/db";
 
 function makeMockSql(
@@ -259,6 +264,174 @@ describe("Partner Better Auth Persistence & Cross-Platform Sync", () => {
         const panelSrc = readFileSync(new URL(`../components/settings/${panel}`, import.meta.url), "utf8");
         expect(panelSrc).toContain("saveOutletHardwareSettings");
       }
+    });
+  });
+
+  describe("5. Connected Ecosystem P0 Fixes: Live Draft City/Zone & Category Slug", () => {
+    const sampleCities = [
+      { id: "city_1", name: "Test", state: "Test", data_label: "SIMULATED" },
+      { id: "city_guwahati", name: "Guwahati", state: "Assam", data_label: "LIVE" },
+      { id: "city_silchar", name: "Silchar", state: "Assam", data_label: "LIVE" },
+      { id: "city_karimganj", name: "Karimganj", state: "Assam", data_label: "SIMULATED" },
+    ];
+    const sampleZones = [
+      { id: "zne_1", city_id: "city_1", name: "Test", center_lat: 0, center_lng: 0 },
+      { id: "guwahati_core", city_id: "city_guwahati", name: "Guwahati Central Hub", center_lat: 26.1445, center_lng: 91.7362 },
+      { id: "silchar_core", city_id: "city_silchar", name: "Silchar Central Hub", center_lat: 24.8333, center_lng: 92.7789 },
+      { id: "karimganj_core", city_id: "city_karimganj", name: "Karimganj / Sribhumi Core", center_lat: 24.8688, center_lng: 92.3511 },
+    ];
+
+    function buildLocationMockSql(captured: Array<{ sql: string; params: unknown[] }>) {
+      return makeMockSql(async (text, params) => {
+        captured.push({ sql: text, params });
+        const q = text.replace(/\s+/g, " ").trim().toLowerCase();
+        if (q.includes("from cities where active = true") && q.includes("limit 1")) {
+          return [sampleCities[1]];
+        }
+        if (q.includes("from cities where active = true")) {
+          return sampleCities;
+        }
+        if (q.includes("from cities where id =")) {
+          const cid = String(params[0] || "");
+          return sampleCities.filter((c) => c.id === cid);
+        }
+        if (q.includes("from service_zones where city_id =")) {
+          const cid = String(params[0] || "");
+          return sampleZones.filter((z) => z.city_id === cid);
+        }
+        if (q.includes("from service_zones where id =")) {
+          const zid = String(params[0] || "");
+          return sampleZones.filter((z) => z.id === zid);
+        }
+        if (q.includes("from service_zones")) {
+          return sampleZones.filter((z) => z.id !== "zne_1");
+        }
+        return [];
+      });
+    }
+
+    it("resolves city_id and zone_id from city/address/coordinates while skipping placeholder Test rows", async () => {
+      const captured: Array<{ sql: string; params: unknown[] }> = [];
+      const sql = buildLocationMockSql(captured);
+
+      const byCity = await resolveRestaurantCityAndZone(
+        sql,
+        { city: "Guwahati", address: "GS Road" },
+        null,
+        null,
+      );
+      expect(byCity).toEqual({
+        cityId: "city_guwahati",
+        zoneId: "guwahati_core",
+        cityName: "Guwahati",
+      });
+
+      const byAddress = await resolveRestaurantCityAndZone(
+        sql,
+        { address: "Club Road, Silchar 788001" },
+        null,
+        null,
+      );
+      expect(byAddress).toEqual({
+        cityId: "city_silchar",
+        zoneId: "silchar_core",
+        cityName: "Silchar",
+      });
+
+      const byCoords = await resolveRestaurantCityAndZone(
+        sql,
+        { address: "Unnamed Highway Dhaba" },
+        26.15,
+        91.74,
+      );
+      expect(byCoords).toEqual({
+        cityId: "city_guwahati",
+        zoneId: "guwahati_core",
+        cityName: "Guwahati",
+      });
+    });
+
+    it("inserts real partner drafts with data_mode = LIVE, data_label = REAL, and resolved city_id/zone_id", async () => {
+      const captured: Array<{ sql: string; params: unknown[] }> = [];
+      const sql = buildLocationMockSql(captured);
+
+      const draft = await handleCreateRestaurantDraft(sql, "usr_partner_1", {
+        name: "Brahmaputra Kitchen",
+        displayName: "Brahmaputra Kitchen",
+        ownerName: "Arup Das",
+        phone: "9876543210",
+        email: "arup@example.com",
+        city: "Guwahati",
+        address: "Zoo Road, Guwahati",
+        lat: 26.16,
+        lng: 91.77,
+      });
+
+      expect(draft.ok).toBe(true);
+      expect(draft.cityId).toBe("city_guwahati");
+      expect(draft.zoneId).toBe("guwahati_core");
+      expect(draft.dataMode).toBe("LIVE");
+      expect(draft.dataLabel).toBe("REAL");
+
+      const restInsert = captured.find((c) => c.sql.toLowerCase().includes("insert into restaurants"));
+      expect(restInsert).toBeDefined();
+      expect(restInsert!.sql).toContain("city_id");
+      expect(restInsert!.sql).toContain("zone_id");
+      expect(restInsert!.sql).toContain("data_mode");
+      expect(restInsert!.sql).toContain("'LIVE'");
+      expect(restInsert!.params).toContain("city_guwahati");
+      expect(restInsert!.params).toContain("guwahati_core");
+
+      const outletInsert = captured.find((c) => c.sql.toLowerCase().includes("insert into restaurant_outlets"));
+      expect(outletInsert).toBeDefined();
+      expect(outletInsert!.params).toContain("guwahati_core");
+    });
+
+    it("sets data_mode = LIVE and syncs city_id/zone_id in submitForReview", () => {
+      const bootstrapSrc = readFileSync(new URL("../lib/server/api-bootstrap.ts", import.meta.url), "utf8");
+      expect(bootstrapSrc).toContain("data_mode = 'LIVE'");
+      expect(bootstrapSrc).toContain("city_id = coalesce(${resolvedLocation.cityId}, city_id)");
+      expect(bootstrapSrc).toContain("zone_id = coalesce(${resolvedLocation.zoneId}, zone_id)");
+    });
+
+    it("includes non-null unique slug, name_en, and name_bn when saving categories and avoids cross-restaurant slug collisions", async () => {
+      const existingSlugs = new Set<string>(["biryani"]);
+      const captured: Array<{ sql: string; params: unknown[] }> = [];
+      const sql = makeMockSql(async (text, params) => {
+        captured.push({ sql: text, params });
+        const q = text.replace(/\s+/g, " ").trim().toLowerCase();
+        if (q.includes("select id, slug from categories")) {
+          return Array.from(existingSlugs).map((slug, idx) => ({ id: `cat_old_${idx}`, slug }));
+        }
+        return [];
+      });
+
+      const firstRes = await handleSaveCategory(
+        sql,
+        { restaurantId: "rst_live_a1b2c3", verificationStatus: "VERIFIED" },
+        { name: "Tandoori Starters", sortOrder: 1 },
+      );
+      expect(firstRes.ok).toBe(true);
+      expect((firstRes as { slug?: string }).slug).toBe("tandoori-starters");
+
+      const firstInsert = captured.find((c) => c.sql.toLowerCase().includes("insert into categories"));
+      expect(firstInsert).toBeDefined();
+      expect(firstInsert!.sql).toContain("slug");
+      expect(firstInsert!.sql).toContain("name_en");
+      expect(firstInsert!.sql).toContain("name_bn");
+      expect(firstInsert!.params).toContain("tandoori-starters");
+
+      captured.length = 0;
+      const collisionRes = await handleSaveCategory(
+        sql,
+        { restaurantId: "rst_live_x9y8z7", verificationStatus: "VERIFIED" },
+        { name: "Biryani", sortOrder: 2 },
+      );
+      expect(collisionRes.ok).toBe(true);
+      expect((collisionRes as { slug?: string }).slug).toBe("biryani-x9y8z7");
+
+      const secondInsert = captured.find((c) => c.sql.toLowerCase().includes("insert into categories"));
+      expect(secondInsert!.params).toContain("biryani-x9y8z7");
     });
   });
 });

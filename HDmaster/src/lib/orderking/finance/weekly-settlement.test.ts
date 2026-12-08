@@ -9,7 +9,7 @@ import {
   calculateRiderWeeklySettlement,
 } from "./weekly-settlement.ts";
 
-describe("Tier-1 Legacy Market Leader Dual Settlement Cycle & Statutory Formula", () => {
+describe("OrderKing Dual Settlement Cycle & Statutory Formula", () => {
   test("generates Daily T+1 settlement cycle for Day T up to 23:59:59 IST with morning T+1 payout", () => {
     // Reference: Oct 24, 2026
     const ref = new Date("2026-10-24T10:00:00Z");
@@ -67,8 +67,8 @@ describe("Tier-1 Legacy Market Leader Dual Settlement Cycle & Statutory Formula"
     assert.equal(result.gstOnCommissionPaise, 103_680);
     // TCS 1% on net food = 48,000 paise (480 INR)
     assert.equal(result.tcsDeductionPaise, 48_000);
-    // TDS 1% on net food = 48,000 paise (480 INR)
-    assert.equal(result.tdsDeductionPaise, 48_000);
+    // TDS 0.1% (Sec 194-O) on net food = 4,800 paise (48 INR)
+    assert.equal(result.tdsDeductionPaise, 4_800);
     // Section 9(5) 5% GST = 240,000 paise (2,400 INR) remitted by OrderKing
     assert.equal(result.sec9_5FoodGstPaise, 240_000);
     // Net payable must be positive and less than gross sales

@@ -34,18 +34,18 @@ export function resolveAutoModel(query: string): { model: AiModelId; reason: str
     return { model: "ensemble-consensus", reason: "Auto-routed to Ensemble Multi-Model Consensus: Running all strongest models simultaneously." };
   }
   if (q.includes("code") || q.includes("schema") || q.includes("api") || q.includes("scaffold") || q.includes("react") || q.includes("sql") || q.includes("git")) {
-    return { model: "codex-engine", reason: "Auto-routed to Codex Premium Architect for maximum precision code synthesis." };
+    return { model: "codex-engine", reason: "Routed to Code Synthesis Engine." };
   }
   if (q.includes("live") || q.includes("score") || q.includes("news") || q.includes("trending") || q.includes("cricket") || q.includes("match")) {
-    return { model: "grok-4-6-super", reason: "Auto-routed to Grok 4.6 SuperGrok Ultra for real-time live telemetric intelligence." };
+    return { model: "grok-4-6-super", reason: "Routed to live telemetry model adapter." };
   }
   if (q.includes("video") || q.includes("image") || q.includes("render") || q.includes("4k") || q.includes("reel")) {
-    return { model: "local-ultra", reason: "Auto-routed to OrderKing Core for photorealistic multimodal & 4K video generation." };
+    return { model: "local-ultra", reason: "Routed to multimodal handler (requires configured media key)." };
   }
   if (q.includes("invoice") || q.includes("client") || q.includes("contract") || q.includes("legal") || q.includes("upwork") || q.includes("pitch")) {
-    return { model: "claude-4-6-opus", reason: "Auto-routed to Claude 4.6 Opus for enterprise contractual & high-ticket negotiation excellence." };
+    return { model: "claude-4-6-opus", reason: "Routed to contract & document model adapter." };
   }
-  return { model: "local-ultra", reason: "Auto-routed to OrderKing Core flagship executive reasoning engine." };
+  return { model: "local-ultra", reason: "Routed to OrderKing local deterministic rule fallback." };
 }
 
 export interface ChatAttachment {

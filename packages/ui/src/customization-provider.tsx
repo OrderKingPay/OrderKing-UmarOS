@@ -563,10 +563,10 @@ export const DEFAULT_RIDER_CUSTOMIZATION_STATE: DynamicCustomizationState = {
       platform: "rider_app",
       route: "/",
       translations: {
-        en: "₹12/km distance pay · 100% customer tips",
-        hi: "₹12/किमी दूरी भुगतान · 100% ग्राहक टिप्स",
-        bn: "₹12/কিমি দূরত্ব ফি · 100% গ্রাহক টিপস",
-        as: "₹12/কিমি দূৰত্ব মাচুল · 100% গ্ৰাহক টিপছ",
+        en: "₹12/km distance pay · zero-deduction customer tips",
+        hi: "₹12/किमी दूरी भुगतान · बिना कटौती ग्राहक टिप्स",
+        bn: "₹12/কিমি দূরত্ব ফি · সম্পূর্ণ গ্রাহক টিপস",
+        as: "₹12/কিমি দূৰত্ব মাচুল · সম্পূৰ্ণ গ্ৰাহক টিপছ",
       },
     },
     "rider.payout.rate_card_title": {
@@ -574,10 +574,10 @@ export const DEFAULT_RIDER_CUSTOMIZATION_STATE: DynamicCustomizationState = {
       platform: "rider_app",
       route: "/earnings",
       translations: {
-        en: "Tier-1 Algorithmic Payout Rate Card",
-        hi: "टियर-1 एल्गोरिथम भुगतान दर कार्ड",
-        bn: "টায়ার-১ অ্যালগরিদমিক পেআউট রেট কার্ড",
-        as: "টায়াৰ-১ এলগৰিথমিক পেআউট ৰেট কাৰ্ড",
+        en: "Algorithmic Payout Rate Card",
+        hi: "एल्गोरिथम भुगतान दर कार्ड",
+        bn: "অ্যালগরিদমিক পেআউট রেট কার্ড",
+        as: "এলগৰিথমিক পেআউট ৰেট কাৰ্ড",
       },
     },
     "rider.payout.guaranteed_earnings": {

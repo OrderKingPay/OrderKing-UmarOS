@@ -432,7 +432,9 @@ export class OfflineResilienceEngine {
     }
 
     const mutation: QueuedMutation<T> = {
-      id: `mut_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `mut_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`
+        : `mut_${Date.now()}_${this.mutationMap.size}`,
       idempotencyKey: options.idempotencyKey,
       endpoint: options.endpoint,
       payload: options.payload,

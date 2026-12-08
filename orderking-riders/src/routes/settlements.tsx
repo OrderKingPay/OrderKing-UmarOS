@@ -267,7 +267,7 @@ export function SettlementsDesk() {
                 className="inline-flex items-center gap-1.5"
               >
                 <FileSpreadsheet className="size-4 text-emerald-700" />
-                <span>Download CSV Voucher</span>
+                <span>CSV Voucher</span>
               </Button>
               <Button
                 variant="outline"
@@ -276,7 +276,7 @@ export function SettlementsDesk() {
                 className="inline-flex items-center gap-1.5"
               >
                 <Printer className="size-4 text-muted-foreground" />
-                <span>Print / Save PDF</span>
+                <span>Print</span>
               </Button>
             </div>
           </div>
@@ -287,14 +287,14 @@ export function SettlementsDesk() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 text-sm">
                   <CalendarClock className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  Next-Day Daily Settlement (Default)
+                  Next-Day Payout
                 </span>
                 <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
                   In ~{nextPayoutWindow.hoursRemaining}h
                 </span>
               </div>
               <p className="leading-relaxed text-muted-foreground">
-                Shifts worked until midnight reconcile at 12:05 AM. Net earnings disburse next day between <strong>10:00 AM &amp; 12:00 PM IST</strong> directly to your bank account or UPI ID.
+                Next day 10:00 AM–12:00 PM IST to your bank or UPI.
               </p>
             </div>
 
@@ -302,14 +302,14 @@ export function SettlementsDesk() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5 text-sm">
                   <CalendarClock className="size-4 text-blue-600 dark:text-blue-400" />
-                  Weekly Wednesday Sweep
+                  Weekly Settlement
                 </span>
                 <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
                   In ~{nextWeeklyPayout.hoursRemaining}h
                 </span>
               </div>
               <p className="leading-relaxed text-muted-foreground">
-                Weekly statement and cumulative earnings disbursed every Wednesday at 14:00 IST via IMPS/NEFT directly to your registered bank account.
+                Every Wednesday at 2:00 PM IST via IMPS/NEFT.
               </p>
             </div>
           </div>
@@ -330,9 +330,9 @@ export function SettlementsDesk() {
                 <Building2 className="size-5" />
               </div>
               <div>
-                <CardTitle>Bank Account &amp; UPI Details</CardTitle>
+                <CardTitle>Bank &amp; UPI</CardTitle>
                 <CardMeta>
-                  All weekly Wednesday settlements and instant tip transfers are routed to this account
+                  Settlements &amp; tips route here
                 </CardMeta>
               </div>
             </div>
@@ -410,9 +410,9 @@ export function SettlementsDesk() {
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle>OrderKing Ledger Reconciliation Breakdown</CardTitle>
+              <CardTitle>Earnings Ledger</CardTitle>
               <CardMeta>
-                Real-time computation of delivery payouts, incentives, tips, and COD cash in hand
+                Payouts, tips &amp; COD cash
               </CardMeta>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -499,9 +499,9 @@ export function SettlementsDesk() {
             <div className="flex items-center gap-2">
               <Banknote className="size-5 text-primary" />
               <div>
-                <CardTitle>Settlement Batches &amp; Payment Vouchers</CardTitle>
+                <CardTitle>Settlement Batches</CardTitle>
                 <CardMeta>
-                  Verify your weekly settlement batches and download official CSV/PDF vouchers for bank loans or ITR filing
+                  Download CSV or print payment vouchers
                 </CardMeta>
               </div>
             </div>
@@ -591,17 +591,17 @@ export function SettlementsDesk() {
               <CardTitle>Tax &amp; Income Statement</CardTitle>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              All calculated delivery fares, incentives, and customer tips are remitted to your bank account without platform service fee deductions.
+              Net fares and tips settle with ₹0 platform fee.
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Use the <em>Download CSV Voucher</em> or <em>Print / Save PDF</em> buttons above for your records and loan verifications.
+              Use CSV Voucher or Print above for your records.
             </p>
           </Card>
 
           <Card className="space-y-3">
             <CardTitle>Need Help with a Payout?</CardTitle>
             <CardMeta>
-              Have a question about a payout amount or transfer status? Submit a query to Support.
+              Query a settlement amount or transfer status.
             </CardMeta>
             <form onSubmit={handleRaiseReconciliationTicket} className="space-y-2.5 pt-1">
               <Input

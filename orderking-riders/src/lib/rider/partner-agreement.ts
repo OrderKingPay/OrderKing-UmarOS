@@ -45,8 +45,8 @@ export const ORDERKING_PARTNER_AGREEMENT_METADATA: PartnerAgreementMetadata = {
   version: "v2026.1-CSS2020",
   effectiveDate: "2026-01-01",
   welfareFundRate: "1.5% of eligible turnover allocated to statutory Gig Workers Welfare Fund",
-  accidentalDeathCover: "INR 10,00,000 (Ten Lakh Rupees)",
-  hospitalizationCover: "INR 1,00,000 (One Lakh Rupees)",
+  accidentalDeathCover: "Group accidental cover (subject to active policy schedule)",
+  hospitalizationCover: "On-duty medical cover (subject to active policy schedule)",
   minimumFloorPayout: "INR 35 Base Floor Fare per completed delivery",
 };
 
@@ -202,22 +202,22 @@ export const ORDERKING_PARTNER_AGREEMENT_SECTIONS: AgreementSection[] = [
     title: "Group Accidental Insurance, Healthcare & Roadside SOS Protection",
     statutoryBasis: "Motor Vehicles Act, 1988 & Guidelines for Aggregators (MoRTH)",
     summary:
-      "Details ₹10,00,000 accidental death/permanent disability cover, ₹1,00,000 hospitalization, OPD cover, 24x7 SOS, and penalty-free emergency reassignment.",
+      "Details statutory group accidental welfare framework, SOS assistance (112/108), and penalty-free emergency reassignment.",
     fullLegalText: `7.1 Complimentary Group Accidental Cover: OrderKing maintains a master Group Personal Accident (GPA) and Accidental Medical Expense policy with a registered Indian General Insurance Company at zero premium cost to the Delivery Partner.
 7.2 Coverage Tiers During Active Duty:
-  (a) Accidental Death Benefit: A capital sum insured of INR 10,00,000 (Ten Lakh Rupees) payable to the Delivery Partner's registered legal nominee in the tragic event of fatal injury sustained while on Active Duty;
-  (b) Permanent Total / Partial Disability: Up to INR 10,00,000 (Ten Lakh Rupees) based on IRDAI-approved percentage scales for loss of limbs, sight, or permanent earning capacity;
-  (c) Emergency Hospitalization & Medical Reimbursement: In-patient hospitalization cover up to INR 1,00,000 (One Lakh Rupees) for accidental bodily injury sustained during active order transit;
-  (d) Out-Patient Department (OPD) Allowance: Up to INR 10,000 for emergency dressing, diagnostic scans, and immediate medical treatment.
-7.3 24x7 Roadside SOS Incident Response:
+  (a) Accidental Death & Disability Benefit: Payable per active group policy schedule registered for enrolled Delivery Partners while on Active Duty;
+  (b) Disability Protection: Evaluated per IRDAI-approved scales under the active group insurance policy schedule;
+  (c) Emergency Hospitalization Benefit: Subject to active group policy terms for accidental bodily injury during active order transit;
+  (d) Emergency First-Aid & OPD Guidance: Coordinated via Fleet Support & National Emergency Services (112/108).
+7.3 Roadside SOS Incident Response:
   (a) The OrderKing Partner App provides a 1-tap SOS feature directly connected to National Emergency Response Support System (112), Medical Ambulance (108), Police Control Room (100), and OrderKing Safety Operations;
   (b) Real-time GPS coordinates are automatically transmitted to incident responders upon SOS triggering.
 7.4 Emergency Order Protection Protocol: In the event of a roadside mishap, mechanical breakdown, or personal illness during an active order, the Partner may immediately flag an SOS ticket. The active delivery shall be reassigned to the nearest available fleet partner without cancellation charges, rating penalty, or adverse record on the Delivery Partner's profile.`,
     keyHighlights: [
-      "INR 10,00,000 Group Accidental Death Insurance cover to nominee",
-      "INR 10,00,000 Permanent Total Disability coverage",
-      "INR 1,00,000 Emergency Hospitalization medical expense cover",
-      "24x7 In-app SOS button linked to 112, 108 Ambulance, and Police",
+      "Group Accidental Death cover per active insurer policy schedule",
+      "Permanent Disability protection per active insurer policy schedule",
+      "On-duty hospitalization cover per active insurer policy schedule",
+      "In-app SOS button linked to 112, 108 Ambulance, and Police",
       "Zero-penalty order reassignment during roadside emergencies",
     ],
   },
@@ -408,7 +408,7 @@ Pursuant to Section 10A of the Information Technology Act, 2000, this document i
 
 - **Partner Assent:** Confirmed by electronic checkbox assent & OTP identity verification
 - **Statutory Social Security Fund Allocation:** Registered at ${ORDERKING_PARTNER_AGREEMENT_METADATA.welfareFundRate}
-- **Group Accidental Insurance Status:** Active coverage at ${ORDERKING_PARTNER_AGREEMENT_METADATA.accidentalDeathCover} Accidental Death & ${ORDERKING_PARTNER_AGREEMENT_METADATA.hospitalizationCover} Hospitalization
+- **Group Accidental Insurance Status:** Statutory schedule: ${ORDERKING_PARTNER_AGREEMENT_METADATA.accidentalDeathCover}; ${ORDERKING_PARTNER_AGREEMENT_METADATA.hospitalizationCover}
 - **Statutory Fleet Compliance Approval:** Enforced via verified regulatory and fleet audit engine
 `;
 

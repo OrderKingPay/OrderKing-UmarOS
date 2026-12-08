@@ -188,7 +188,7 @@ function FssaiDietBadge({ diet, showLabel = false }: { diet: string; showLabel?:
 
 /**
  * Client-side HTML5 Canvas Dish Photo Processor:
- * Performs 100% real pixel processing on the merchant's uploaded photograph:
+ * Performs client-side pixel processing on the merchant's uploaded photograph:
  * - Standard 4:3 culinary aspect ratio center-crop framing (up to 800x600)
  * - Studio lighting enhancement: warm 3500K culinary color balance, contrast S-curve,
  *   brightness lift, and saturation adjustment without inventing or altering food items.
@@ -1322,7 +1322,7 @@ function MenuPage() {
               No Restaurant Outlet Found
             </h2>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Register and set up your restaurant profile first to manage dishes, categories, and live pricing.
+              Finish onboarding to manage your menu.
             </p>
             <Button asChild size="lg" className="bg-[#E23744] hover:bg-[#d32f2f] text-white font-bold h-12 px-8 rounded-xl shadow-md shadow-red-500/20">
               <Link to="/onboarding">Complete Restaurant Registration</Link>

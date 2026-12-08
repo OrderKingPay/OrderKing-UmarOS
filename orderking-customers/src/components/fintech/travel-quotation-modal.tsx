@@ -178,7 +178,7 @@ export function TravelQuotationModal({
                 Get Direct Offline Quotation
               </h3>
               <p className="text-xs text-slate-400">
-                Submit a travel inquiry for Umrah, flights, rail travel, or holiday packages for an itemized quote.
+                Request an itemized travel quote for Umrah, flights, rail, or holiday packages.
               </p>
             </div>
 
@@ -338,7 +338,7 @@ export function TravelQuotationModal({
                 {submittedInquiry.id}
               </h3>
               <p className="text-xs text-slate-300 max-w-sm mx-auto">
-                Your request for <strong>{submittedInquiry.category}</strong> to <strong>{submittedInquiry.destination}</strong> has been transmitted directly to the OrderKing Travel &amp; Concierge Desk.
+                Your inquiry for <strong>{submittedInquiry.category}</strong> to <strong>{submittedInquiry.destination}</strong> has been sent to the OrderKing Travel Desk.
               </p>
             </div>
 

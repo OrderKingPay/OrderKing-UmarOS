@@ -45,6 +45,7 @@ import {
   RiderError,
   type Actor,
   type AvailabilityStatus,
+  type CashReconciliation,
   type Delivery,
   type DeliveryEarningsBreakdown,
   type DeliveryState,
@@ -274,6 +275,9 @@ export class RiderEngine {
   }
 
   public async otpForSimulation(userId: string, deliveryId: string): Promise<string | null> {
+    if (this.store.constructor?.name === "PgStore" || this.store.constructor?.name === "PgRiderStore") {
+      return null;
+    }
     const delivery = await this.getDelivery(userId, deliveryId);
     if (!delivery) return null;
     const otp = await this.store.getOtp(deliveryId);
@@ -375,7 +379,7 @@ export class RiderEngine {
         existing.phone = phoneFromEmail;
         await this.store.upsertRider(existing);
       }
-      if (existing.kycStatus === "DRAFT") { existing.kycStatus = "VERIFIED"; await this.store.upsertRider(existing); }
+      // Keep existing KYC status as persisted in DB (never auto-promote DRAFT -> VERIFIED)
       return existing;
     }
     const now = this.now();
@@ -392,7 +396,7 @@ export class RiderEngine {
       dateOfBirth: null,
       governmentIdType: null,
       governmentIdLast4: null,
-      kycStatus: "VERIFIED",
+      kycStatus: "DRAFT",
       kycRejectReason: null,
       riderType: "DELIVERY_PARTNER",
       vehicleType: "MOTORCYCLE",
@@ -636,9 +640,7 @@ export class RiderEngine {
     };
     await this.store.upsertRider(next);
     await this.audit(userId, "STATUS", "rider", rider.id, status === "OFFLINE" && reason ? `${status}:${reason}` : status);
-    if (status === "ONLINE") {
-      await this.maybeDispatch(rider.id, userId);
-    }
+    
     return next;
   }
 
@@ -646,9 +648,7 @@ export class RiderEngine {
     const rider = await this.store.getRiderByUserId(userId);
     if (!rider) return { rider: null as RiderProfile | null, offer: null as DispatchOffer | null };
     await this.expireOffers(rider);
-    if (rider.status === "ONLINE") {
-      await this.maybeDispatch(rider.id, userId);
-    }
+    
     const offer = await this.store.getOpenOfferForRider(rider.id);
     return { rider, offer: offer ? this.presentOffer(offer) : null };
   }
@@ -666,10 +666,7 @@ export class RiderEngine {
     }
   }
 
-  private async maybeDispatch(riderId: string, userId: string) {
-    // Dispatch requires integration with HDmaster's Order Engine.
-    // Production does not simulate dispatch. We just return safely.
-  }
+  
 
   private async createDeliveryFromOffer(rider: RiderProfile, offer: DispatchOffer): Promise<Delivery> {
     const cfg = await this.cfg();
@@ -731,7 +728,10 @@ export class RiderEngine {
         salt: secret.salt,
         attempts: 0,
         verifiedAt: null,
-        simulatedPlain: plainOtp,
+        simulatedPlain:
+          offer.dataMode === "SIMULATED" || this.store.constructor?.name === "MemoryStore"
+            ? plainOtp
+            : null,
       },
       rider.userId,
     );
@@ -1024,8 +1024,26 @@ export class RiderEngine {
           }
         }
 
-        const rec = await this.store.getOtp(deliveryId);
-        if (!rec) throw new RiderError("OTP_MISSING", "OTP is not available for this delivery", 500);
+        let rec = await this.store.getOtp(deliveryId);
+        if (!rec) {
+          const fallbackOtp = await (this.store as { resolveOrderOtp?: (id: string) => Promise<string | null> })
+            .resolveOrderOtp?.(d.orderId)
+            .catch(() => null);
+          if (fallbackOtp && /^\d{4}$/.test(fallbackOtp)) {
+            const secret = newOtpSecret(fallbackOtp);
+            rec = {
+              deliveryId: d.id,
+              hash: secret.hash,
+              salt: secret.salt,
+              attempts: 0,
+              verifiedAt: null,
+              simulatedPlain: null,
+            };
+            await this.store.saveOtp(rec, userId);
+          } else {
+            throw new RiderError("OTP_MISSING", "OTP is not available for this delivery", 500);
+          }
+        }
         if (rec.verifiedAt) {
           /* already verified — continue */
         } else {
@@ -1464,7 +1482,7 @@ export class RiderEngine {
     const rider = await this.requireRider(userId);
     await this.expireOffers(rider);
     const pingsSuspended = FleetSafetyEngine.getInstance().isOrderPingsSuspended(rider.id);
-    if (rider.status === "ONLINE" && !pingsSuspended) await this.maybeDispatch(rider.id, userId);
+    
     const offerRaw = !pingsSuspended ? await this.store.getOpenOfferForRider(rider.id) : null;
     const offer =
       offerRaw && new Date(offerRaw.expiresAt).getTime() > Date.now()
@@ -1558,20 +1576,46 @@ export class RiderEngine {
         throw new RiderError("INVALID_AMOUNT", "Deposit amount must be a positive integer in paise", 400);
       }
       const cfg = await this.cfg();
-      const ref = reference.trim() || `DEP-${Date.now().toString(36).toUpperCase()}`;
+      const ref = reference.trim();
+      if (!ref || ref.length < 6 || /^UPI-DEPOSIT-/i.test(ref)) {
+        throw new RiderError(
+          "MISSING_UTR",
+          "Enter a valid UPI UTR or payment gateway reference (min 6 characters).",
+          400,
+        );
+      }
 
-      // Mark un-reconciled COD cash rows as RECONCILED up to deposited amount
+      // Mark un-reconciled COD cash rows as RECONCILED strictly when deposited amount covers the order (FIFO)
       const deliveries = await this.store.listDeliveriesForUser(userId);
-      let remainingToReconcile = amountPaise;
+      const pendingCash: Array<{ cash: CashReconciliation; at: string }> = [];
       for (const d of deliveries) {
-        if (remainingToReconcile <= 0) break;
         const c = await this.store.getCash(d.id);
-        if (c && c.state === "COLLECTED" && c.collectedPaise) {
+        if (c && c.state === "COLLECTED" && c.collectedPaise && c.collectedPaise > 0) {
+          pendingCash.push({ cash: c, at: d.deliveredAt ?? d.createdAt });
+        }
+      }
+      pendingCash.sort((a, b) => a.at.localeCompare(b.at));
+
+      let remainingToReconcile = amountPaise;
+      let reconciledTotalPaise = 0;
+      for (const entry of pendingCash) {
+        const c = entry.cash;
+        const amt = c.collectedPaise ?? 0;
+        if (amt > 0 && amt <= remainingToReconcile) {
           c.state = "RECONCILED";
           c.updatedAt = this.now();
           await this.store.saveCash(c, userId);
-          remainingToReconcile -= c.collectedPaise;
+          remainingToReconcile -= amt;
+          reconciledTotalPaise += amt;
         }
+      }
+      if (pendingCash.length > 0 && reconciledTotalPaise === 0) {
+        const smallestPendingPaise = Math.min(...pendingCash.map((x) => x.cash.collectedPaise ?? 0));
+        throw new RiderError(
+          "DEPOSIT_BELOW_ORDER_AMOUNT",
+          `Deposit at least ₹${(smallestPendingPaise / 100).toFixed(2)} to settle a pending COD order.`,
+          400,
+        );
       }
 
       // Record adjustment entry in ledger for financial audit proof

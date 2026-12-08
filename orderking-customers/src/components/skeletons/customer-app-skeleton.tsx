@@ -1,8 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * CustomerAppSkeleton - Instant loading skeleton for OrderKing Customer App
- * Guaranteed to paint in <16ms without waiting for network pings or server responses.
+ * CustomerAppSkeleton - Loading skeleton for OrderKing Customer App
  */
 export function CustomerAppSkeleton({ className }: { className?: string }) {
   return (
@@ -14,7 +13,7 @@ export function CustomerAppSkeleton({ className }: { className?: string }) {
       aria-busy="true"
       aria-label="Loading OrderKing"
     >
-      {/* Luxury Golden Header Skeleton */}
+      {/* Header Skeleton */}
       <div className="sticky top-0 z-30 bg-gradient-to-b from-[#FFFDF9] via-[#FAF6F0] to-[#F5EFEB] border-b border-orange-950/10 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="size-8 rounded-xl bg-gradient-to-tr from-orange-400/40 via-orange-300/30 to-orange-500/20 flex items-center justify-center">

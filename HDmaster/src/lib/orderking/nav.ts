@@ -133,12 +133,12 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
     id: "home",
     worldNumber: 1,
     label: "1. Home",
-    shortTitle: "Overview & Daily Operations",
+    shortTitle: "Overview",
     emoji: "HQ",
     badge: "Overview",
     defaultTo: "/app",
     settingsTo: "/app/settings",
-    tagline: "Live order telemetry, revenue metrics, rider locations, and executive summaries.",
+    tagline: "Orders, GMV, kitchens, riders",
     categories: [
       {
         id: "home_dashboard",
@@ -503,18 +503,18 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
     id: "umar_ai",
     worldNumber: 6,
     label: "6. AI Ops",
-    shortTitle: "AI Command & Approvals",
+    shortTitle: "AI Ops",
     emoji: "AI",
     badge: "AI",
     defaultTo: "/app/ai",
     settingsTo: "/app/settings",
-    tagline: "Operational AI assistant and human-in-the-loop approval queue.",
+    tagline: "Queries & approvals",
     categories: [
       {
         id: "ai_command",
-        label: "AI Operations",
-        summary: "Live operational queries and pending admin approvals.",
-        badge: "Ops AI",
+        label: "AI Ops",
+        summary: "Queries and approvals",
+        badge: "AI",
         options: [
           {
             id: "ai-console",
@@ -675,12 +675,12 @@ export const UMAR_OS_10_WORLDS: BottomNavWorld[] = [
     id: "settings",
     worldNumber: 10,
     label: "10. Settings",
-    shortTitle: "Platform Rules, Flags & Access",
+    shortTitle: "Settings",
     emoji: "SET",
     badge: "Settings",
     defaultTo: "/app/settings",
     settingsTo: "/app/settings",
-    tagline: "Commission rules, delivery fees, feature switches, operator accounts, and RBAC.",
+    tagline: "Fees, switches, access",
     categories: [
       {
         id: "set_core",

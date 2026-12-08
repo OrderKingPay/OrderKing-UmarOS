@@ -203,15 +203,15 @@ describe("Travel E-Ticket & PNR Automated Telecom Dispatch Suite", () => {
     );
   });
 
-  it("6. operates in zero-lockout audit mode when credentials are unconfigured without crashing", async () => {
+  it("6. fails closed cleanly when credentials are unconfigured without crashing", async () => {
     const result = await dispatchBookingConfirmationTelecom(validBookingPayload);
 
-    expect(result.success).toBe(true);
-    expect(result.channelUsed).toBe("fallback_logged");
+    expect(result.success).toBe(false);
+    expect(result.channelUsed).toBe("unconfigured_not_dispatched");
     expect(result.whatsappDelivered).toBe(false);
     expect(result.smsDelivered).toBe(false);
     expect(result.pnr).toBe("6E99AB");
-    expect(result.notice).toContain("Telecom API credentials unconfigured in environment");
+    expect(result.notice).toContain("Telecom API credentials unconfigured");
   });
 
   describe("7. End-to-End Route Handler Verification (/api/travel/booking-confirmed)", () => {

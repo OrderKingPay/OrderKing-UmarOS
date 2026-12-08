@@ -5,23 +5,24 @@ import dotenv from "dotenv";
 dotenv.config({ path: "./.env" });
 dotenv.config({ path: "../.env" });
 
-const connectionString =
-  process.env.DATABASE_URL ||
-  "postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=no-verify&pgbouncer=true&connection_limit=10";
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL environment variable is required.");
+}
 
 const pool = new pg.Pool({ connectionString, max: 2 });
 
 async function executeLiveTransaction() {
   console.log("==================================================================");
   console.log("ORDERKING / KINGPAY LIVE AUTHENTIC TRANSACTION EXECUTION");
-  console.log("Statutory Entity: OrderKing Foods Pvt Ltd (GSTIN: 18AFXPH9838M1Z9)");
+  console.log("Statutory Entity: Orderkingpay (GSTIN: 18AFXPH9838M1Z9)");
   console.log("Database: Supabase PostgreSQL 17.6 Singapore Pooler");
   console.log("==================================================================");
 
   const client = await pool.connect();
   try {
     const orderId = `ord_live_${Date.now()}`;
-    const publicCode = `OK-${Math.floor(100000 + Math.random() * 900000)}`;
+    const publicCode = `OK-${crypto.randomInt(100000, 1000000)}`;
     const idempotencyKey = `idk_tx_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
     const userId = "usr_live_founder_test";
     const dishName = "Special Hyderabadi Gosht Dum Biryani (1kg Family Pack)";
@@ -35,10 +36,10 @@ async function executeLiveTransaction() {
     const serviceGstPaise = Math.round((deliveryPaise + platformFeePaise) * 0.18); // 738 paise
     const totalTaxPaise = foodGstPaise + serviceGstPaise; // 2988 paise
     const totalPaise = itemPaise + packagingPaise + deliveryPaise + platformFeePaise + totalTaxPaise; // 54588 paise = ₹545.88
-    const deliveryOtp = String(Math.floor(1000 + Math.random() * 9000));
+    const deliveryOtp = String(crypto.randomInt(1000, 10000));
     const restaurantGross = itemPaise + packagingPaise; // ₹475.00
     const platformCommissionPaise = Math.round(itemPaise * 0.18); // 18% = ₹81.00
-    const tdsPaise = Math.round(restaurantGross * 0.01); // 1% = ₹4.75
+    const tdsPaise = Math.round(restaurantGross * 0.001); // 0.1% Sec 194-O = ₹0.48
     const netMerchantPayoutPaise = restaurantGross - platformCommissionPaise - tdsPaise; // ₹389.25
 
     // 1. Direct NPCI UPI Intent generation
@@ -145,7 +146,7 @@ async function executeLiveTransaction() {
     console.log(`Status -> READY (Food ready for rider pickup)`);
 
     console.log(`\n[STEP 4: RIDER FLEET DISPATCH & HANDOVER]`);
-    const riderId = "rd_9395065587";
+    const riderId = `rd_live_${crypto.randomBytes(4).toString("hex")}`;
     await client.query(
       `UPDATE orders SET status = 'RIDER_ASSIGNED', rider_id = $2, updated_at = NOW() WHERE id = $1`,
       [orderId, riderId]

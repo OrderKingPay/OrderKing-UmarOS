@@ -64,19 +64,19 @@ export function BenefitsPage() {
             <ArrowLeft className="size-4" />
             <span>Back to Sign In</span>
           </Link>
-          <span className="font-display text-sm font-bold">OrderKing Delivery Partner</span>
+          <span className="font-display text-sm font-bold">OrderKing Rider</span>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-6 space-y-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-xl font-bold">Partner Rate Card &amp; Statutory Welfare</h1>
+            <h1 className="font-display text-xl font-bold">Rate Card &amp; Benefits</h1>
             <Badge tone="online">Assam Fleet</Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            Standard statutory delivery tariff, payout schedule, and Code on Social Security 2020 coverage.
-            {!checkedAuth ? " Checking partner session…" : ""}
+            Delivery tariff, payout schedule &amp; Social Security 2020 cover.
+            {!checkedAuth ? " Checking session…" : ""}
           </p>
         </div>
 
@@ -132,20 +132,20 @@ export function BenefitsPage() {
             <CardTitle className="text-sm">Statutory Social Security &amp; Safety</CardTitle>
           </div>
           <CardMeta>Code on Social Security, 2020 (Chapter IX)</CardMeta>
-          <ul className="space-y-1.5 text-xs text-muted-foreground">
-            <li>• ₹10,00,000 Accidental Death &amp; Permanent Total Disability Cover</li>
-            <li>• ₹1,00,000 On-Duty Emergency Hospitalization Cover</li>
-            <li>• 2 days/month penalty-free Period Leave for female delivery partners</li>
-            <li>• 24x7 Safety Desk (112) and 1-tap National 112 / 108 SOS inside the app</li>
+      <ul className="space-y-1.5 text-xs text-muted-foreground">
+            <li>• Statutory Accidental Death &amp; Disability framework (subject to insurer policy schedule)</li>
+            <li>• On-Duty Emergency Hospitalization framework (subject to insurer policy enrollment)</li>
+            <li>• Rest &amp; period leave support via Fleet Support desk</li>
+            <li>• National 112 / 108 SOS integration inside the app</li>
           </ul>
         </Card>
 
-        <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 text-xs">
-            <p className="font-bold text-foreground">Ready to sign in or complete KYC onboarding?</p>
+            <p className="font-bold text-foreground">Complete KYC to start delivering</p>
             <p className="text-muted-foreground flex items-center gap-1.5">
               <Clock className="size-3.5" />
-              <span>Orderkingpay · Delivery Partner Operations</span>
+              <span>Orderkingpay</span>
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

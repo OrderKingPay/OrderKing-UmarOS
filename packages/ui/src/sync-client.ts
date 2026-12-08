@@ -1,6 +1,6 @@
 /**
  * UMAR OS - Universal Customization Real-Time Sync Client
- * Authority: Supreme Universal Systems Architect & Founder Command Plane
+ * Architecture: Edge Realtime Command Plane
  *
  * Mandate:
  * High-performance, lightweight client-side Server-Sent Events (SSE) listener

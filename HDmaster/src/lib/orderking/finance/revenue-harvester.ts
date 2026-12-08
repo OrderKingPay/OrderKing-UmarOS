@@ -149,7 +149,7 @@ Subject: Proposal for Academic Seminar, High-Tea & Departmental Catering Service
 
 Respected Authority,
 
-OrderKing Technologies Private Limited offers comprehensive campus catering services for Assam University's academic conferences, syndicate meetings, and daily administrative lunches.
+Orderkingpay offers comprehensive campus catering services for Assam University's academic conferences, syndicate meetings, and daily administrative lunches.
 
 Key Commercial Terms:
 - Standard High-Tea Platter: ₹65.00/head (Tea, Savory, Sweet).
@@ -159,7 +159,7 @@ Key Commercial Terms:
 
 Submitted with highest regards,
 Authorized Representative
-Executive Directorate, OrderKing Technologies Pvt Ltd`,
+Orderkingpay (GSTIN 18AFXPH9838M1Z9)`,
   },
   {
     id: "corp_dc_office_sribhumi",
@@ -185,18 +185,18 @@ Subject: Emic Catering & Emergency Nutrition Logistics Proposal for District Adm
 
 Respected Sir,
 
-OrderKing Technologies Private Limited (registered in Karimganj Town) submits this formal proposal to serve as the authorized bulk catering partner for District Administration meetings, election training duty, and emergency relief mobilization.
+Orderkingpay (Karimganj, Assam - 788710) submits this formal proposal to serve as an authorized bulk catering partner for District Administration meetings, election training duty, and emergency relief mobilization.
 
 Operational Advantages:
-1. Hyperlocal dispatch capability: Hot food delivered anywhere in Karimganj Municipal Ward within 15 minutes.
-2. 24/7 on-demand capacity for up to 500 meals on 2-hour notice during emergency or election duty.
-3. 100% cashless treasury billing via Treasury Challan / PFMS DBT.
+1. Local kitchen dispatch from Karimganj verified partner outlets.
+2. Scheduled capacity for bulk pre-booked meals.
+3. Cashless treasury billing under GSTIN 18AFXPH9838M1Z9 via PFMS DBT.
 
-We request your kind approval to empanel OrderKing as an official district vendor.
+We request your kind approval to empanel Orderkingpay as a district vendor.
 
 Respectfully,
 Authorized Representative
-Executive Directorate, OrderKing Technologies Pvt Ltd`,
+Orderkingpay (Assam - 788710)`,
   },
   {
     id: "corp_civil_hospital_karimganj",
@@ -222,7 +222,7 @@ Subject: 24/7 Hygienic Nutritional Catering for Medical Officers, Nursing Staff 
 
 Respected Medical Officers,
 
-OrderKing Technologies guarantees round-the-clock hot meal availability for hospital staff on night shifts and intensive rotations.
+Orderkingpay provides scheduled shift meal delivery for hospital staff subject to participating kitchen hours.
 
 Key Commitments:
 - Delivery within 15 minutes directly to Hospital Duty Rooms.
@@ -232,7 +232,7 @@ Key Commitments:
 
 Warm regards,
 Authorized Representative
-Executive Directorate, OrderKing Technologies Pvt Ltd`,
+Executive Directorate, Orderkingpay (GSTIN: 18AFXPH9838M1Z9)`,
   },
   {
     id: "corp_banking_corridor_sribhumi",
@@ -268,7 +268,7 @@ Benefits for Bank Staff:
 
 Yours sincerely,
 Authorized Representative
-Executive Directorate, OrderKing Technologies Pvt Ltd`,
+Executive Directorate, Orderkingpay (GSTIN: 18AFXPH9838M1Z9)`,
   },
 ];
 

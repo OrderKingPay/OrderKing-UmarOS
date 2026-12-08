@@ -111,7 +111,7 @@ export function SlowNetworkFallbackCard({
       </h3>
 
       <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xs">
-        {isOnline ? message : "Network connectivity lost. Previously loaded menus and cached pages are available."}
+        {isOnline ? message : "Offline. Previously loaded menus remain available."}
       </p>
 
       {/* Action Buttons */}

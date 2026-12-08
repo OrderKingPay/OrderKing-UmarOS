@@ -32,8 +32,8 @@ test('Payout Scheduler - Statutory calculations for Daily T+1 batches', () => {
   // Section 52 TCS @ 1% on net sales = 900,000 * 1% = 9,000 paise (₹90.00)
   assert.strictEqual(result.tcsDeductionPaise, 9000);
 
-  // Section 194-O TDS @ 1% on net sales = 900,000 * 1% = 9,000 paise (₹90.00)
-  assert.strictEqual(result.tdsDeductionPaise, 9000);
+  // Section 194-O TDS @ 0.1% on net sales = 900,000 * 0.1% = 900 paise (₹9.00)
+  assert.strictEqual(result.tdsDeductionPaise, 900);
 
   // Section 9(5) CGST @ 5% on net sales = 900,000 * 5% = 45,000 paise (₹450.00)
   assert.strictEqual(result.sec9_5FoodGstPaise, 45000);

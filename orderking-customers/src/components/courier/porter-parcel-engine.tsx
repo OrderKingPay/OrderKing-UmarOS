@@ -494,7 +494,7 @@ export function PorterParcelEngine({
             </h1>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Doorstep parcel pickup &amp; delivery · ₹30 base + ₹10/km transparent pricing
+            Doorstep pickup &amp; delivery · ₹30 base + ₹10/km
           </p>
         </div>
 

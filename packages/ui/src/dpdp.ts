@@ -22,9 +22,9 @@
  */
 
 export const DPDP_OFFICIAL_DPO = {
-  name: "OrderKing Data Protection Officer",
+  name: "Orderkingpay Data Protection Officer",
   email: "dpo@orderking.in",
-  postalAddress: "OrderKing Compliance Operations, New Delhi, India",
+  postalAddress: "Orderkingpay Compliance Operations, Assam - 788710, India",
   escalationSlaDays: 15,
 };
 
@@ -220,7 +220,7 @@ export function generateDataPrincipalSummary(
       "Live GPS Logistics Telemetry (Active Duty / In-Transit Only)",
     ],
     dataFiduciariesSharedWith: [
-      "OrderKing Technologies Private Limited (Data Fiduciary)",
+      "Orderkingpay (GSTIN: 18AFXPH9838M1Z9, Data Fiduciary)",
       "Authorized Payment Aggregator (RBI Registered Bank / PG)",
       "Goods & Services Tax Network (GSTN - Mandatory Table 3.1.1 E-Commerce Reporting)",
     ],

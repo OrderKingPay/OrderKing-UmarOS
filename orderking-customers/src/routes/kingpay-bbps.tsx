@@ -28,10 +28,10 @@ function KingPayBBPS() {
             <div className="flex items-center gap-2">
               <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">Recharge &amp; Bill Pay</h1>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase">
-                BBPS Offline · Awaiting Clearance
+                BBPS Pending
               </span>
             </div>
-            <p className="text-xs text-slate-400">Mobile, electricity, broadband, DTH, FASTag &amp; gas billers · Fees ₹0 (Waived)</p>
+            <p className="text-xs text-slate-400">Electricity, mobile, broadband, DTH, FASTag &amp; gas</p>
           </div>
         </div>
         <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-mono">
@@ -46,10 +46,10 @@ function KingPayBBPS() {
           <AlertTriangle className="size-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <span className="font-bold text-white block">
-              Official BBPS Clearing Clearance In Progress
+              BBPS Clearing Pending
             </span>
             <p className="text-slate-300 leading-relaxed">
-              OrderKing&apos;s direct Bharat BillPay (BBPS) aggregator clearance is currently undergoing statutory regulatory licensing. In accordance with Section 9(5) CGST and consumer protection laws, <strong>in-app payment collections are disabled</strong> to protect customer funds. Please use the official biller links provided to pay directly.
+              In-app utility payments are disabled pending BBPS certification. Use the biller&apos;s official link below to pay directly.
             </p>
           </div>
         </div>

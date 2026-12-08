@@ -49,27 +49,27 @@ const QUICK_INCIDENT_NOTES: ReadonlyArray<string> = [
 const PROTOCOL_STEPS: ReadonlyArray<{ step: string; title: string; detail: string }> = [
   {
     step: "Step 1",
-    title: "Move to Immediate Roadside Safety",
+    title: "Move to Roadside Safety",
     detail:
-      "Pull over away from moving traffic, switch on vehicle hazard indicators, and prioritize personal physical safety over active food packages.",
+      "Pull over away from traffic and turn on hazard lights.",
   },
   {
     step: "Step 2",
-    title: "Dial Emergency Medical / Police Response (112 / 108 / 100)",
+    title: "Call 112 / 108 / 100",
     detail:
-      "Use the 1-tap emergency dialers above to reach National Emergency (112), Medical Ambulance (108), Police Control Room (100), or your personal emergency contact.",
+      "Dial 112 (SOS), 108 (Ambulance), 100 (Police), or your emergency contact above.",
   },
   {
     step: "Step 3",
-    title: "Log SOS Incident for Order Reassignment & Protection",
+    title: "Log SOS Incident",
     detail:
-      "Select ACCIDENT, ROAD BLOCKAGE, or UNSAFE SITUATION below to attach your current GPS coordinates and active order ID. Active deliveries are reassigned without cancellation or rating impact.",
+      "Report Accident, Road Blockage, or Unsafe Situation below to attach GPS and reassign active orders without penalty.",
   },
   {
     step: "Step 4",
-    title: "Medical Assistance & Hospitalization Documentation",
+    title: "Keep Medical Bills",
     detail:
-      "Retain hospital admission slips, medical bills, and police GD/FIR records if applicable, and share them with Rider Support for statutory welfare and insurance assistance.",
+      "Keep hospital bills and police GD/FIR copies for Support insurance claims.",
   },
 ];
 
@@ -165,7 +165,7 @@ function Page() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="font-display text-3xl">{t("safety")}</h1>
-          <Badge tone="online">24x7 SOS</Badge>
+          <Badge tone="online">SOS</Badge>
         </div>
 
         {/* Dynamic Shift Boundaries & Real-Time Safety Exclusion Zones */}
@@ -280,9 +280,9 @@ function Page() {
                 <MapPin className="size-4" />
               </span>
               <div>
-                <CardTitle className="text-base">Live Roadside GPS Coordinates</CardTitle>
+                <CardTitle className="text-base">GPS Coordinates</CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  Fetch and share exact coordinates with emergency responders or roadside assistance
+                  Share exact GPS coordinates with emergency responders
                 </p>
               </div>
             </div>
@@ -340,9 +340,9 @@ function Page() {
         <Card className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Log On-Duty Safety / SOS Incident</CardTitle>
+              <CardTitle className="text-base">Log Safety / SOS</CardTitle>
               <CardMeta className="mt-1">
-                Captures your current GPS coordinates and creates an audited safety incident ticket for operations response.
+                Attaches current GPS coordinates to an operations ticket.
               </CardMeta>
             </div>
             {activeDelivery ? (

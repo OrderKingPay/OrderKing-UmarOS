@@ -243,13 +243,13 @@ function HoursPage() {
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-gray-900 pt-1">
                 {isOnline
-                  ? "Actively Accepting Online Customer Orders"
-                  : "Kitchen Paused / Not Accepting Orders"}
+                  ? "Accepting Orders"
+                  : "Outlet Paused"}
               </h2>
               <p className="text-xs text-gray-500">
                 {isOnline
-                  ? "Your restaurant appears Open on OrderKing. Live orders will trigger acoustic siren and KDS tickets."
-                  : "Your restaurant is paused. Customers cannot place new orders until you switch back Online."}
+                  ? "Visible live on Order King."
+                  : "Not accepting new orders."}
               </p>
             </div>
 
@@ -287,10 +287,10 @@ function HoursPage() {
               <Clock3 className="size-5 text-[#E23744]" />
               <div>
                 <h2 className="font-display text-base font-bold text-gray-900">
-                  Outlet Availability, Prep Time SLAs &amp; Holiday Controls
+                  Hours, Prep Time &amp; Holidays
                 </h2>
                 <p className="text-xs text-gray-500">
-                  Manage your weekly shifts, planned holidays, and rush-hour kitchen preparation buffers self-service.
+                  Shifts, holidays &amp; prep time
                 </p>
               </div>
             </div>
@@ -315,7 +315,7 @@ function HoursPage() {
               <div>
                 <div className="text-xs font-semibold text-gray-900">{t("hours.emergency")}</div>
                 <p className="text-[11px] text-gray-500 mt-0.5">
-                  Immediately halts new customer orders if your kitchen faces an unexpected equipment or utility issue.
+                  Halts new incoming orders immediately.
                 </p>
               </div>
             </label>
@@ -330,7 +330,7 @@ function HoursPage() {
               <div>
                 <div className="text-xs font-semibold text-gray-900">{t("hours.vacation")}</div>
                 <p className="text-[11px] text-gray-500 mt-0.5">
-                  Marks your storefront as temporarily on festival or multi-day leave without deleting your shift schedule.
+                  Temporary leave without losing your shift schedule.
                 </p>
               </div>
             </label>
@@ -351,7 +351,7 @@ function HoursPage() {
                 className="mt-1 h-10 text-xs bg-white border-gray-300 rounded-xl"
               />
               <p className="text-[11px] text-gray-500 mt-1">
-                Used during normal hours to dispatch riders so they arrive right as food is packed.
+                Normal dispatch prep target.
               </p>
             </div>
             <div>
@@ -368,7 +368,7 @@ function HoursPage() {
                 className="mt-1 h-10 text-xs bg-white border-gray-300 rounded-xl"
               />
               <p className="text-[11px] text-gray-500 mt-1">
-                Applied when Peak Rush Mode is active so customers see realistic delivery ETAs.
+                Used when Rush Mode is active.
               </p>
             </div>
           </div>

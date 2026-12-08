@@ -979,8 +979,8 @@ describe("Tier-1 Fare Matrix & Algorithmic Payout Specialist Suite (Team Z1)", (
       expect(uri).toContain("pn=OrderKing%20Treasury");
 
       const qrUrl = generateUpiQrUrl(500, "orderking.treasury@okaxis");
-      expect(qrUrl).toContain("https://api.qrserver.com/v1/create-qr-code/?size=200x200");
-      expect(qrUrl).toContain("data=upi");
+      expect(qrUrl).toContain("data:image/svg+xml");
+      expect(qrUrl).toContain("upi%3A%2F%2Fpay");
     });
   });
 

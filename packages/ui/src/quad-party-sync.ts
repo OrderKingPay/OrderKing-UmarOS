@@ -1,6 +1,6 @@
 /**
  * ORDERKING / KINGPAY - QUAD-PARTY REAL-TIME WEBSOCKET SYNCHRONIZATION ENGINE
- * Mandate: Connected Ecosystem Specialist (f5a2c465) & Supreme Universal Architect
+ * Mandate: Connected Ecosystem Engineering
  *
  * Provides sub-second real-time state synchronization across all 4 platforms:
  * 1. Customer Tracking (orderking-customers)
@@ -10,7 +10,7 @@
  *
  * Invariants:
  * - Sub-second latency (< 50ms local, < 200ms edge WebSocket).
- * - Guaranteed idempotency to prevent duplicate kitchen chimes, duplicate rider dispatches, or ghost drivers.
+ * - Deterministic idempotency to prevent duplicate kitchen chimes, duplicate rider dispatches, or duplicate driver assignments.
  * - Fail-safe state machine validation (CREATED -> ACCEPTED -> PREPARING -> READY -> RIDER_ASSIGNED -> ON_THE_WAY -> DELIVERED).
  * - Automatic exponential backoff reconnection with offline queue replay.
  */
@@ -239,7 +239,11 @@ export class QuadPartySyncClient {
     filter: QuadPartySubscriptionFilter,
     callback: QuadPartyListener
   ): () => void {
-    const id = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    const suffix =
+      typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.randomUUID === "function"
+        ? globalThis.crypto.randomUUID().slice(0, 8)
+        : Date.now().toString(36);
+    const id = `sub_${Date.now()}_${suffix}`;
     this.listeners.set(id, { filter, callback });
 
     // Connect to Supabase Realtime channel if not already connected

@@ -3,7 +3,7 @@ import { ClientLead, ConnectedPlatform, RemoteContractGig, SeparableModule, Ente
 export const CURATED_CLIENT_LEADS: ClientLead[] = [
   {
     id: "LEAD-101",
-    businessName: "Royal Darbar Palace & Cloud Kitchens",
+    businessName: "Barak Valley Kitchen & Catering",
     category: "restaurant",
     location: "Karimganj / Silchar",
     monthlyRevenueEst: "₹18,50,000",
@@ -59,9 +59,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "developer",
     description: "Autonomous code synchronization, PR generation, branch protection enforcement, and CI/CD pipelines.",
     icon: "github",
-    status: "CONNECTED",
-    apiLatencyMs: 24,
-    lastSyncTime: "Just now",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "OAuth2 / HMAC-SHA256",
     guardrailProtection: {
       sandboxVerified: true,
@@ -75,11 +75,11 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
         label: "Force Autonomous Commit & Push",
         description: "Commits production bugfixes and features with zero merge conflicts.",
         safetyLevel: "STRICT_SAFE",
-        defaultPayload: "git commit -m 'feat: sovereign core update' && git push origin main",
+        defaultPayload: "git commit -m 'feat: core platform update' && git push origin main",
       },
       {
         id: "act-gh-ci",
-        label: "Trigger 160-Suite Zero-Failure CI/CD",
+        label: "Run Automated Test Suite & Build",
         description: "Runs end-to-end automated test suites with deterministic assertion sweeps.",
         safetyLevel: "STRICT_SAFE",
         defaultPayload: "npm test && npm run typecheck && npm run build:dev",
@@ -92,9 +92,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "freelance",
     description: "High-paid $100+/hr software contract hunter, automated tailored proposal generator, and escrow milestones tracker.",
     icon: "upwork",
-    status: "CONNECTED",
-    apiLatencyMs: 38,
-    lastSyncTime: "2m ago",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "Encrypted API Token",
     guardrailProtection: {
       sandboxVerified: true,
@@ -125,9 +125,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "messaging",
     description: "Direct merchant outreach, automated invoice delivery with 1-tap UPI deep links, and client support automation.",
     icon: "whatsapp",
-    status: "CONNECTED",
-    apiLatencyMs: 19,
-    lastSyncTime: "Just now",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "OAuth2 / HMAC-SHA256",
     guardrailProtection: {
       sandboxVerified: true,
@@ -158,9 +158,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "commerce",
     description: "Live menu synchronizer, price parity engine, and commission displacement tracking (0% direct order diversion).",
     icon: "refresh-cw",
-    status: "CONNECTED",
-    apiLatencyMs: 42,
-    lastSyncTime: "4m ago",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "Zero-Knowledge Webhook",
     guardrailProtection: {
       sandboxVerified: true,
@@ -191,9 +191,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "commerce",
     description: "Catalog auto-importer, inventory synchronizer, and King Pay 1-tap checkout webhook bridge.",
     icon: "shopify",
-    status: "CONNECTED",
-    apiLatencyMs: 31,
-    lastSyncTime: "6m ago",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "OAuth2 / HMAC-SHA256",
     guardrailProtection: {
       sandboxVerified: true,
@@ -224,9 +224,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "payments",
     description: "Direct founder bank escrow, 0% intermediary fees, instant QR generation, and Section 79 IT Act ledger audit.",
     icon: "kingpay",
-    status: "CONNECTED",
-    apiLatencyMs: 12,
-    lastSyncTime: "Real-Time",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "Direct RPC",
     guardrailProtection: {
       sandboxVerified: true,
@@ -240,7 +240,7 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
         label: "Mint Instant Statutory Invoice",
         description: "Creates verifiable ₹75,000 / ₹1,49,999 invoice with compliant NPCI UPI deep link.",
         safetyLevel: "STRICT_SAFE",
-        defaultPayload: "Generate advance invoice for Royal Darbar Cloud Kitchen",
+        defaultPayload: "Generate advance invoice for Barak Valley Kitchen",
       },
       {
         id: "act-kp-sweep",
@@ -257,9 +257,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "productivity",
     description: "Automated legal NDA drafting, client meeting scheduling on Google Meet, and financial sheet synchronization.",
     icon: "google",
-    status: "CONNECTED",
-    apiLatencyMs: 27,
-    lastSyncTime: "10m ago",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "OAuth2 / HMAC-SHA256",
     guardrailProtection: {
       sandboxVerified: true,
@@ -290,9 +290,9 @@ export const UNIVERSAL_PLATFORMS: ConnectedPlatform[] = [
     category: "cloud",
     description: "Multi-region edge deployment, serverless cold-start elimination, and PostgreSQL PGlite cache replication.",
     icon: "aws",
-    status: "CONNECTED",
-    apiLatencyMs: 18,
-    lastSyncTime: "1m ago",
+    status: "STANDBY",
+    apiLatencyMs: 0,
+    lastSyncTime: "Awaiting live ping",
     authMethod: "Encrypted API Token",
     guardrailProtection: {
       sandboxVerified: true,
@@ -327,7 +327,7 @@ export const CURATED_REMOTE_GIGS: RemoteContractGig[] = [
     matchScore: 99,
     platform: "Upwork Enterprise",
     proposalTemplate: `Hi Hiring Team,
-I specialize in building sovereign FinTech ledgers and zero-markup payment engines handling high-concurrency transactions. In my current production architecture, I built a double-entry ledger with PGlite memory caching, instant UPI/escrow settlement, and automated Section 79 IT Act compliance.
+I specialize in building FinTech ledgers and zero-markup payment engines handling high-concurrency transactions. In my current production architecture, I built a double-entry ledger with PGlite memory caching, instant UPI/escrow settlement, and automated Section 79 IT Act compliance.
 
 I can immediately deliver:
 1. Idempotent payment state machine with zero double-charge risk.
@@ -377,7 +377,7 @@ export const SEPARABLE_MODULES: SeparableModule[] = [
   {
     id: "mod-video-studio",
     name: "4K Video & Image Studio",
-    tagline: "World's #1 fastest video generation & editing engine",
+    tagline: "Browser-based video generation and editing studio",
     description: "Complete standalone 9:16 reels, 16:9 widescreen, 1:1, and 21:9 video editing platform with young female voiceover and dynamic karaoke auto-subtitles.",
     category: "media",
     standaloneRoute: "/studio",
@@ -398,7 +398,7 @@ export default function StandaloneVideoStudio() {
   return (
     <div className="min-h-screen bg-black text-white p-6">
       <h1 className="text-2xl font-bold text-purple-400">OrderKing 4K Video Studio (Standalone)</h1>
-      <p className="text-xs text-slate-400 mt-1">100,000x Realtime WebCodecs Turbo Engine</p>
+      <p className="text-xs text-slate-400 mt-1">WebCodecs Video Editor</p>
     </div>
   );
 }`,
@@ -407,7 +407,7 @@ export default function StandaloneVideoStudio() {
     id: "mod-platform-enforcer",
     name: "Universal Platform & App Enforcer",
     tagline: "Force external apps to execute work safely",
-    description: "Autonomous integration bridge connecting GitHub, Upwork, WhatsApp API, Tier-1 Aggregators, Shopify, and King Pay with zero data leak and automatic rollback.",
+    description: "Integration bridge connecting GitHub, Upwork, WhatsApp API, POS Partners, Shopify, and King Pay with rollback safeguards.",
     category: "integrations",
     standaloneRoute: "/enforcer",
     subdomainUrl: "https://enforcer.orderking.in",

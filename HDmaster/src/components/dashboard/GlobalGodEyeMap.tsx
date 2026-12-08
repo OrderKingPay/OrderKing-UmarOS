@@ -589,9 +589,10 @@ export function LiveDeliveryZoneMap() {
       setSavedCities(cities);
       setSaveSuccess("Saved! All delivery cities, zone switches, and radius settings are updated.");
     } catch (err: any) {
-      setSavedCities(cities);
-      setSaveSuccess(
-        "Saved to local browser storage! Server settings will sync when online."
+      setErrorMessage(
+        err?.message
+          ? `Failed to save city zones to server (${err.message}). Changes not confirmed in PostgreSQL.`
+          : "Failed to save city zones to server. Check connectivity and retry."
       );
     } finally {
       setSaving(false);

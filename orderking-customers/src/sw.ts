@@ -405,10 +405,13 @@ export async function handleNetworkFirstCheckoutAndOps(
     // Capture failed Rider/Partner mutations into IndexedDB outbox
     if (request.method === "POST" || request.method === "PATCH") {
       const bodyText = await request.text();
+      const randBuf = new Uint32Array(1);
       const mutationId =
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? crypto.randomUUID()
-          : `mut_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+          : (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function"
+              ? `mut_${Date.now()}_${crypto.getRandomValues(randBuf)[0].toString(36)}`
+              : `mut_${Date.now()}`);
 
       await enqueueOfflineMutation(
         {

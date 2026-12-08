@@ -43,12 +43,11 @@ export const GigWorkerComplianceCenter: React.FC = () => {
         const mapped: ContractResult[] = res.data.map((r: any) => ({
           contractId: `RDR-${String(r.id).slice(0, 8).toUpperCase()}`,
           entityId: r.id,
-          role: 'DELIVERY_PARTNER',
-          status: r.status === 'ACTIVE' ? 'SIGNED' : 'PENDING',
-          signedAt: r.createdAt || new Date().toISOString(),
-          otpVerified: Boolean(r.phoneVerified || r.status === 'ACTIVE'),
-          umarOsApprovalStatus: r.status === 'ACTIVE' ? 'APPROVED' : 'PENDING_REVIEW',
-          agreementHashSha256: '',
+          timestamp: r.createdAt || new Date().toISOString(),
+          documentType: 'DELIVERY_PARTNER_AGREEMENT',
+          status: r.status === 'ACTIVE' ? 'SIGNED' : 'PENDING_SIGNATURE',
+          umarOsApprovalStatus: r.status === 'ACTIVE' ? 'APPROVED' : 'PENDING',
+          contentSummary: `${r.fullName || r.name || 'Rider'} (${r.cityId || 'Assam'})`,
         }));
         setContractsList(mapped);
       })
@@ -186,7 +185,7 @@ export const GigWorkerComplianceCenter: React.FC = () => {
               </div>
               <p className="text-base font-extrabold text-purple-950">2-Tier Arbitration</p>
               <p className="text-[11px] text-purple-900 leading-relaxed">
-                Tier-1 internal Grievance Officer conciliation (15 days), followed by binding Sole Arbitrator under Arbitration and Conciliation Act, 1996.
+                Platform Grievance Officer conciliation (15 days), followed by binding Sole Arbitrator under Arbitration and Conciliation Act, 1996.
               </p>
             </div>
           </div>

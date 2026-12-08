@@ -295,7 +295,7 @@ export class OrderKingSpark {
           refundApprovedPaise: dispute.claimAmountPaise,
           status: "DECIDED",
           legalSenseRationale:
-            "Merchant kitchen prepared and packed the dish within SLA. Spillage and thermal loss occurred during rider bike transit. Under OrderKing Logistics Agreements, the delivery fleet absorbs 100% liability. Your restaurant payout is fully protected.",
+            "Merchant kitchen prepared and packed the dish within SLA. Spillage and thermal loss occurred during rider bike transit. Under OrderKing Logistics Agreements, the delivery fleet absorbs full liability. Your restaurant payout is protected.",
           suggestedMerchantAction: "No action required. Merchant payout remains untouched.",
           gstReversalPaise: 0,
         };
@@ -963,7 +963,7 @@ How can I assist your kitchen operations today?
     } else if (lower.includes("paneer")) {
       benchmarkPricePaise = Math.max(currentPricePaise, 28900);
       elasticityTier = "BALANCED_PREMIUM";
-      rationale = "Vegetarian flagship favorite. Optimizing base rate lifts cart gross GMV while remaining under popular psychological thresholds.";
+      rationale = "High-demand vegetarian staple. Adjusting base rate aligns cart gross GMV while staying under common price thresholds.";
     } else if (lower.includes("butter chicken") || lower.includes("makhani") || lower.includes("tikka masala") || lower.includes("chicken")) {
       benchmarkPricePaise = Math.max(currentPricePaise, 32900);
       elasticityTier = "HIGH_DEMAND_INELASTIC";

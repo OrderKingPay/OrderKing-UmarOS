@@ -411,10 +411,10 @@ function SettingsPage() {
                   <Building2 className="size-5 text-emerald-700" />
                   <div>
                     <h2 className="font-display text-base font-bold text-gray-900">
-                      Multi-Outlet Locations &amp; Switcher
+                      Outlets
                     </h2>
                     <p className="text-xs text-gray-500">
-                      Switch between active outlets and cloud kitchens without logging out.
+                      Switch outlets without signing out.
                     </p>
                   </div>
                 </div>
@@ -537,10 +537,10 @@ function SettingsPage() {
                     <Cpu className="size-5 text-emerald-700" />
                     <div>
                       <h2 className="font-display text-base font-bold text-gray-900">
-                        Restaurant Health &amp; Operational Readiness
+                        Outlet Health
                       </h2>
                       <p className="text-xs text-gray-500">
-                        Real-time readiness checks for your food safety license, payout bank account, and kitchen status. Reset order flow and restore kitchen bells with a single tap.
+                        FSSAI, payout bank &amp; kitchen status checks.
                       </p>
                     </div>
                   </div>
@@ -598,10 +598,10 @@ function SettingsPage() {
                     <MapPin className="size-5 text-[#E23744]" />
                     <div>
                       <h2 className="font-display text-base font-bold text-gray-900">
-                        Outlet Address &amp; Dispatch Map Pin
+                        Address &amp; Pickup Pin
                       </h2>
                       <p className="text-xs text-gray-500">
-                        Manage your kitchen entrance pin for delivery partner pickups. {isVerifiedOutlet ? "You can fine-tune your delivery pin within 1 km (1,000 m) of your registered address. For relocation beyond 1 km, contact Partner Support (partners@orderkingpay.com)." : "Set your exact outlet coordinates and address."}
+                        {isVerifiedOutlet ? "Fine-tune pickup pin within 1 km (contact partners@orderkingpay.com to relocate)." : "Set outlet coordinates and street address."}
                       </p>
                     </div>
                   </div>
@@ -694,10 +694,10 @@ function SettingsPage() {
                   <Scale className="size-5 text-emerald-700" />
                   <div>
                     <h2 className="font-display text-base font-bold text-gray-900">
-                      Partner Commission &amp; Revenue Rates
+                      Commission Rates
                     </h2>
                     <p className="text-xs text-gray-500">
-                      Configurable commercial fee schedule per outlet. The standard delivery rate is {(standardDeliveryBps / 100).toFixed(0)}%, funding logistics, rider fleet payouts, and order tracking. Dine-in and takeaway rate is {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`}, with outlet-specific rates configurable from 0% to 35% via admin settings.
+                      Standard delivery {(standardDeliveryBps / 100).toFixed(0)}% · Dine-in {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`}
                     </p>
                   </div>
                 </div>
@@ -716,7 +716,7 @@ function SettingsPage() {
                     {(standardDeliveryBps / 100).toFixed(1)}%
                   </div>
                   <div className="text-[11px] text-gray-500">
-                    Standard full-service delivery tier funding rider logistics
+                    Delivery logistics &amp; payouts
                   </div>
                 </div>
 
@@ -741,7 +741,7 @@ function SettingsPage() {
                     {(dineInBps / 100).toFixed(1)}%
                   </div>
                   <div className="text-[11px] text-gray-500">
-                    Configured rate: {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`} on in-house dining and self-pickup orders
+                    {dineInBps === 0 ? "0%" : `${(dineInBps / 100).toFixed(0)}%`} on dining &amp; pickup
                   </div>
                 </div>
               </div>
@@ -755,7 +755,7 @@ function SettingsPage() {
                   </span>
                 </div>
                 <p className="text-xs text-gray-600 leading-relaxed">
-                  Delivery orders are settled in strict accordance with your executed partner agreement. Statutory taxes are governed by Section 9(5) of the CGST Act 2017 (OrderKing directly collects and remits 5% GST to the Government on restaurant food sales; zero merchant tax liability). Withholding tax (0.1% TDS under Section 194-O and 0.5% TCS under Section 52) is deposited directly against your registered PAN and GSTIN.
+                  T+1 payouts per partner terms. Order King collects and remits 5% food GST (Sec 9(5) CGST); 0.1% TDS (Sec 194-O) &amp; 0.5% TCS (Sec 52) are deposited against your PAN/GSTIN.
                 </p>
                 <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500">
                   <span className="inline-flex items-center gap-1 font-semibold text-gray-900">
@@ -884,7 +884,7 @@ function SettingsPage() {
                       </div>
 
                       <p className="text-xs text-gray-500 leading-relaxed">
-                        Nightly closing summary sent directly to WhatsApp: gross food revenue, 5% food GST remitted by Order King, delivered order count, and estimated net payouts.
+                        23:00 IST daily sales, 5% GST &amp; net payout summary.
                       </p>
 
                       <div className="space-y-1.5 pt-1">
@@ -954,7 +954,7 @@ function SettingsPage() {
                       </div>
 
                       <p className="text-xs text-gray-500 leading-relaxed">
-                        Immediate transactional SMS alerts for critical kitchen events: rush surge buffers, emergency pauses, and 86 dish stockouts.
+                        SMS alerts for rush buffers, pauses &amp; 86 stockouts.
                       </p>
 
                       <div className="space-y-1.5 pt-1">
@@ -1024,7 +1024,7 @@ function SettingsPage() {
                       </div>
 
                       <p className="text-xs text-gray-500 leading-relaxed">
-                        Automated monthly email delivery of GST Sec 9(5) tax invoices, settlement reconciliation ledgers, and quarterly Form 16A TDS certificates.
+                        Monthly Sec 9(5) GST invoices, ledgers &amp; Form 16A TDS PDFs.
                       </p>
 
                       <div className="space-y-1.5 pt-1">

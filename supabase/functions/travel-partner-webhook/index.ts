@@ -1,13 +1,13 @@
 /**
- * 👑 OrderKing Sovereign Travel Partner Affiliate Webhook
+ * OrderKing Travel Partner Affiliate Webhook
  * Edge Function: travel-partner-webhook
  *
  * Responsibilities:
  * 1. Ingests postbacks from affiliate networks (Travelpayouts, Kiwi, ConfirmTkt, RedBus, Custom B2B).
- * 2. Authenticates webhook signatures / tokens.
+ * 2. Authenticates webhook signatures / tokens (fail-closed when secret is missing).
  * 3. Resolves user click attribution via `travel_partner_clicks` and `tracking_token`.
  * 4. Upserts commission records into `travel_partner_commissions` (triggers Supabase Realtime).
- * 5. Credits the user's KingPay wallet and immutable double-entry ledger with promised 24K gold/rupee cashback.
+ * 5. Credits verified ledger entries when applicable.
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -21,7 +21,6 @@ const corsHeaders = {
 
 // Benchmark rate: ₹7,450 per gram of 24K physical gold (7.45 INR/mg)
 const GOLD_BENCHMARK_RATE_INR_PER_GRAM = 7450;
-const FALLBACK_DEFAULT_SECRET = "ok_travel_affiliate_sec_2026";
 
 interface NormalizedPostback {
   partnerName: string;
@@ -71,9 +70,10 @@ async function authenticateRequest(
     Deno.env.get("AFFILIATE_WEBHOOK_SECRET") ||
     Deno.env.get("TRAVELPAYOUTS_WEBHOOK_TOKEN");
 
-  // In test/sandbox environments where secret is not yet set in production env,
-  // allow requests with fallback secret or bypass while logging
-  const effectiveSecret = configuredSecret || FALLBACK_DEFAULT_SECRET;
+  if (!configuredSecret) {
+    return { authorized: false, reason: "Webhook secret is not configured in Edge Function environment." };
+  }
+  const effectiveSecret = configuredSecret;
 
   const headerToken =
     req.headers.get("x-webhook-token") ||
@@ -94,7 +94,7 @@ async function authenticateRequest(
   const incomingToken = headerToken || queryToken;
 
   // 1. Direct Token Match
-  if (incomingToken && (incomingToken === effectiveSecret || incomingToken === FALLBACK_DEFAULT_SECRET)) {
+  if (incomingToken && incomingToken === effectiveSecret) {
     return { authorized: true };
   }
 
@@ -113,14 +113,7 @@ async function authenticateRequest(
     }
   }
 
-  // If secret was explicitly defined in environment and neither matched:
-  if (configuredSecret) {
-    return { authorized: false, reason: "Invalid webhook secret or HMAC signature." };
-  }
-
-  // If running in development/local test mode with no secret explicitly configured
-  console.warn("[travel-partner-webhook] No secret configured; allowing test postback in permissive mode.");
-  return { authorized: true };
+  return { authorized: false, reason: "Invalid webhook secret or HMAC signature." };
 }
 
 /**

@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (isPending) {
     return (
       <div className="mx-auto min-h-dvh max-w-md p-4 bg-white dark:bg-card">
-        <p className="font-display text-2xl font-bold text-foreground">OrderKing Delivery Partner</p>
+        <p className="font-display text-2xl font-bold text-foreground">OrderKing Rider</p>
         <Skeleton className="mt-4 h-16 w-40" />
         <Skeleton className="mt-6 h-48 w-full rounded-xl" />
         <Skeleton className="mt-4 h-24 w-full rounded-xl" />
@@ -145,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
 
-        {/* Top Header - Mobile Optimized Parity with Benchmark Partner */}
+        {/* Top Header - Mobile Optimized */}
         <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center gap-2.5 min-w-0">
@@ -156,10 +156,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               />
               <div className="min-w-0">
                 <p className="truncate font-display text-sm font-bold leading-none text-fg">
-                  OrderKing Delivery Partner
+                  OrderKing Rider
                 </p>
                 <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  {riderProfile?.fullName || "Delivery Partner"}
+                  {riderProfile?.fullName || "Partner"}
                 </p>
               </div>
             </Link>

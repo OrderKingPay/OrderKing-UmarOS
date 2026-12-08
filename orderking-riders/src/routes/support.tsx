@@ -194,7 +194,7 @@ function Page() {
           <div>
             <h1 className="font-display text-2xl font-bold">{t("support")}</h1>
             <p className="text-xs text-muted-foreground">
-              Partner assistance, order issues &amp; payouts
+              Orders, payouts &amp; safety help
             </p>
           </div>
           <Link

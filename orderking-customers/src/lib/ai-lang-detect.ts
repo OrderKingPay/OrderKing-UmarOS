@@ -4,7 +4,7 @@
 export function detectLanguage(text: string, defaultCode: string = "en"): string {
   if (!text || !text.trim()) return defaultCode;
 
-  // 1. Script-based Unicode detection (100% accurate)
+  // 1. Script-based Unicode detection
   // Assamese distinctive characters: U+09F0 (ৰ), U+09F1 (ৱ)
   if (/[\u09F0\u09F1]/.test(text)) {
     return "as"; // Assamese

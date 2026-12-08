@@ -41,8 +41,8 @@ describe("UMAR OS World Technology Registry & AI Command Hub", () => {
       expect(summary.totalTechnologies).toBe(20);
       expect(summary.totalCategories).toBe(6);
       expect(summary.totalFounderActions).toBe(4);
-      expect(summary.healthyCount).toBe(20);
-      expect(summary.productionReadyCount).toBe(20);
+      expect(summary.healthyCount).toBe(19);
+      expect(summary.productionReadyCount).toBe(19);
       expect(summary.averageLatencyMs).toBeGreaterThan(0);
       expect(summary.averageLatencyMs).toBeLessThan(500);
 
@@ -95,7 +95,7 @@ describe("UMAR OS World Technology Registry & AI Command Hub", () => {
         const item = getTechById(id);
         expect(item).toBeDefined();
         expect(item?.category).toBe("payments_banking");
-        expect(item?.isProductionReady).toBe(true);
+        expect(item?.isProductionReady).toBe(id !== "decentro_baas");
         expect(item?.endpoints.length).toBeGreaterThan(0);
       }
 

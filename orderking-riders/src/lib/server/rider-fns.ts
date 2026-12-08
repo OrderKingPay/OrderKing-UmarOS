@@ -37,6 +37,14 @@ export const getPublicConfigFn = createServerFn({ method: "GET" }).handler(async
   return e.getPublicConfig();
 });
 
+export const getServiceZonesFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const sql = await getSql();
+    const store = new PgStore(sql);
+    return store.listServiceZones();
+  });
+
 export const bootstrapRiderFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
@@ -55,9 +63,15 @@ export const getHomeFn = createServerFn({ method: "GET" })
       const e = await engine();
       await e.ensureRider({ id: context.userId });
       let home = await e.home(context.userId);
+      const pgStore = e.getStore() as PgStore;
+      if (!home.active && typeof pgStore.syncAssignedOrdersFromPostgres === "function") {
+        const synced = await pgStore.syncAssignedOrdersFromPostgres(home.rider);
+        if (synced) {
+          home = await e.home(context.userId);
+        }
+      }
       const isSuspended = FleetSafetyEngine.getInstance().isOrderPingsSuspended(home.rider.id);
       if (!isSuspended && home.rider.status === "ONLINE") {
-        const pgStore = e.getStore() as PgStore;
         let candidateOffer: DispatchOffer | null = null;
 
         if (process.env.HDMASTER_URL && process.env.ORDERKING_SERVICE_TOKEN) {
@@ -74,7 +88,10 @@ export const getHomeFn = createServerFn({ method: "GET" })
               const restId = o.restaurant_id || o.outlet_id || "live_restaurant";
               const restPhone = o.restaurant_phone || o.phone_masked || "Masked";
               const orderCode = String(o.order_number || o.order_id);
-              const parcelCode = orderCode.replace(/\D/g, "").slice(-4) || orderCode.slice(-4).padStart(4, "0");
+              const parcelCode =
+                (o.pickup_code && String(o.pickup_code).trim().slice(-4)) ||
+                orderCode.replace(/\D/g, "").slice(-4) ||
+                orderCode.slice(-4).padStart(4, "0");
               const paymentMethod = String(o.payment_method ?? "").toUpperCase();
               const isCod = paymentMethod === "COD" || o.is_cod === true;
               const codAmountPaise = isCod ? Number(o.total_paise ?? o.customer_total_paise ?? 0) || 0 : 0;
@@ -84,6 +101,10 @@ export const getHomeFn = createServerFn({ method: "GET" })
                   : o.distance_m != null
                     ? Math.round((Number(o.distance_m) / 1000) * 10) / 10
                     : 0;
+              const fallbackPayout = e.calculatePayout(distKm > 0 ? distKm : 2);
+              const expectedPayoutPaise = enforcePayoutFloor(
+                o.expected_payout_paise ?? o.rider_payout_paise ?? o.payout_paise ?? fallbackPayout,
+              );
 
               candidateOffer = {
                 id: String(o.id),
@@ -102,7 +123,7 @@ export const getHomeFn = createServerFn({ method: "GET" })
                 createdAt: o.offered_at || new Date().toISOString(),
                 expiresAt: o.expires_at || new Date(Date.now() + 45_000).toISOString(),
                 dropArea: o.zone_name ?? "Local",
-                expectedPayoutPaise: enforcePayoutFloor(o.rider_payout_paise ?? o.total_paise),
+                expectedPayoutPaise,
                 pickupLocation: { lat: restLat, lng: restLng },
                 dropLocation: { lat: custLat, lng: custLng },
                 restaurant: {

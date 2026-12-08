@@ -253,7 +253,7 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
     category: "payments_banking",
     provider: "Decentro Tech / Scheduled Bank APIs",
     tier: "Banking-as-a-Service Core & Virtual Account Stack",
-    status: "ACTIVE",
+    status: "STANDBY",
     version: "Decentro Unified BaaS v2",
     latencyMs: 110,
     uptimeSla: "Provider SLA (Unmonitored)",
@@ -265,11 +265,11 @@ export const PAYMENTS_BANKING: readonly TechRegistryItem[] = [
       "White-label prepaid wallet card infrastructure"
     ],
     endpoints: [
-      "https://in.staging.decentro.tech/v2/banking/account",
-      "https://in.staging.decentro.tech/v2/financial_services/kyc"
+      "https://in.decentro.tech/v2/banking/account",
+      "https://in.decentro.tech/v2/financial_services/kyc"
     ],
     authMethod: "Client ID, Client Secret & Module Secret API Keys",
-    isProductionReady: true,
+    isProductionReady: false,
     tags: ["baas", "kyc", "virtual-accounts", "escrow", "banking"],
     description:
       "Full-stack BaaS middleware enabling instant merchant bank validation, automated ledger segregation, and digital KYC verification."
@@ -559,7 +559,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     isProductionReady: true,
     tags: ["gemini", "multimodal", "reasoning", "deepmind", "vision"],
     description:
-      "Flagship multimodal intelligence kernel performing real-time optical quality checks, strategic decision-making, and voice-assisted ops synthesis."
+      "Multimodal AI model for quality checks, operational triage, and voice-assisted workflows."
   },
   {
     id: "deepseek_r1_v3",
@@ -626,7 +626,7 @@ export const AI_FOUNDATION_MODELS: readonly TechRegistryItem[] = [
     latencyMs: 380,
     uptimeSla: "Provider SLA (Unmonitored)",
     features: [
-      "Constitutional guardrails enforcing Zero-Human Dependency invariants",
+      "Constitutional AI safety and automated compliance checks",
       "Deep codebase architectural auditing and refactoring verification",
       "Legal & regulatory compliance review (RBI, FSSAI, GST, Consumer Protection)",
       "High-nuance dispute arbitration for customer refund claims",

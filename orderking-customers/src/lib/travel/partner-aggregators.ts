@@ -881,8 +881,9 @@ export function generateAgodaHotelLink(
     params.checkOutDate || tomorrow.toISOString().split("T")[0];
   const guests = Math.max(1, Math.floor(params.guests || 2));
   const rooms = Math.max(1, Math.floor(params.rooms || 1));
-  const cid =
-    params.affiliateId || process.env.AGODA_CID || "1894215";
+  const cid = (
+    params.affiliateId || process.env.AGODA_CID || ""
+  ).trim();
   const subId = params.subId || (params.userId ? `ok_${params.userId}` : "ok_hotels");
 
   const url = new URL("https://www.agoda.com/search");
@@ -892,7 +893,7 @@ export function generateAgodaHotelLink(
   url.searchParams.set("rooms", String(rooms));
   url.searchParams.set("adults", String(guests));
   url.searchParams.set("cur", "INR");
-  url.searchParams.set("cid", cid);
+  if (cid) url.searchParams.set("cid", cid);
   url.searchParams.set("tag", subId);
 
   const targetUrl = url.toString();

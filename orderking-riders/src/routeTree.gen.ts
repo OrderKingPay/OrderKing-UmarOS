@@ -31,7 +31,6 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TripsRouteImport } from './routes/trips'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as DeliveryIdRouteImport } from './routes/delivery.$id'
-import { Route as OrderIdRouteImport } from './routes/order.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiSyncCustomizationsLatestRouteImport } from './routes/api/sync/customizations/latest'
 
@@ -145,11 +144,6 @@ const DeliveryIdRoute = DeliveryIdRouteImport.update({
   path: '/delivery/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrderIdRoute = OrderIdRouteImport.update({
-  id: '/order/$id',
-  path: '/order/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -185,7 +179,6 @@ export interface FileRoutesByFullPath {
   '/trips': typeof TripsRoute
   '/wallet': typeof WalletRoute
   '/delivery/$id': typeof DeliveryIdRoute
-  '/order/$id': typeof OrderIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/sync/customizations/latest': typeof ApiSyncCustomizationsLatestRoute
 }
@@ -212,7 +205,6 @@ export interface FileRoutesByTo {
   '/trips': typeof TripsRoute
   '/wallet': typeof WalletRoute
   '/delivery/$id': typeof DeliveryIdRoute
-  '/order/$id': typeof OrderIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/sync/customizations/latest': typeof ApiSyncCustomizationsLatestRoute
 }
@@ -240,7 +232,6 @@ export interface FileRoutesById {
   '/trips': typeof TripsRoute
   '/wallet': typeof WalletRoute
   '/delivery/$id': typeof DeliveryIdRoute
-  '/order/$id': typeof OrderIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/sync/customizations/latest': typeof ApiSyncCustomizationsLatestRoute
 }
@@ -269,7 +260,6 @@ export interface FileRouteTypes {
     | '/trips'
     | '/wallet'
     | '/delivery/$id'
-    | '/order/$id'
     | '/api/auth/$'
     | '/api/sync/customizations/latest'
   fileRoutesByTo: FileRoutesByTo
@@ -296,7 +286,6 @@ export interface FileRouteTypes {
     | '/trips'
     | '/wallet'
     | '/delivery/$id'
-    | '/order/$id'
     | '/api/auth/$'
     | '/api/sync/customizations/latest'
   id:
@@ -323,7 +312,6 @@ export interface FileRouteTypes {
     | '/trips'
     | '/wallet'
     | '/delivery/$id'
-    | '/order/$id'
     | '/api/auth/$'
     | '/api/sync/customizations/latest'
   fileRoutesById: FileRoutesById
@@ -351,7 +339,6 @@ export interface RootRouteChildren {
   TripsRoute: typeof TripsRoute
   WalletRoute: typeof WalletRoute
   DeliveryIdRoute: typeof DeliveryIdRoute
-  OrderIdRoute: typeof OrderIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiSyncCustomizationsLatestRoute: typeof ApiSyncCustomizationsLatestRoute
 }
@@ -512,13 +499,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeliveryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/order/$id': {
-      id: '/order/$id'
-      path: '/order/$id'
-      fullPath: '/order/$id'
-      preLoaderRoute: typeof OrderIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -559,7 +539,6 @@ const rootRouteChildren: RootRouteChildren = {
   TripsRoute: TripsRoute,
   WalletRoute: WalletRoute,
   DeliveryIdRoute: DeliveryIdRoute,
-  OrderIdRoute: OrderIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiSyncCustomizationsLatestRoute: ApiSyncCustomizationsLatestRoute,
 }

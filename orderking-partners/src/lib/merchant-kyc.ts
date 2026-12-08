@@ -771,51 +771,31 @@ export function executePennyDropVerification(input: PennyDropRequest): PennyDrop
     };
   }
 
-  const bankDetails = lookupIfscDetails(ifsc)!;
+  const bankDetails = lookupIfscDetails(ifsc);
   const nameMatchResult = compareAccountHolderName(holder, [input.businessName, input.ownerName]);
-
   const masked = `••••••••${acc.slice(-4)}`;
   const beneficiaryUpper = holder.toUpperCase();
 
-  if (!nameMatchResult.match) {
-    return {
-      success: true,
-      status: "NAME_MISMATCH",
-      referenceId: refId,
-      impsRrn,
-      amountPaise: 100,
-      amountFormatted: "₹1.00",
-      beneficiaryName: beneficiaryUpper,
-      accountNumberMasked: masked,
-      ifsc,
-      bankName: bankDetails.bankName,
-      branchName: bankDetails.branchName,
-      city: bankDetails.city,
-      nameMatch: false,
-      nameMatchScore: nameMatchResult.score,
-      matchedName: nameMatchResult.matchedWith,
-      message: `₹1.00 credited via IMPS (RRN: ${impsRrn}), but beneficiary name '${beneficiaryUpper}' does not match registered owner/business name from Station 1.`,
-      timestamp,
-    };
-  }
-
+  // Fail closed: local synchronous helper never fabricates an IMPS transfer or RRN.
+  // Live ₹1.00 penny-drop verification must go through verifyBankPennyDropLive() (RazorpayX / Decentro).
   return {
-    success: true,
-    status: "VERIFIED",
+    success: false,
+    status: "FAILED",
     referenceId: refId,
-    impsRrn,
+    impsRrn: "",
     amountPaise: 100,
     amountFormatted: "₹1.00",
     beneficiaryName: beneficiaryUpper,
     accountNumberMasked: masked,
     ifsc,
-    bankName: bankDetails.bankName,
-    branchName: bankDetails.branchName,
-    city: bankDetails.city,
-    nameMatch: true,
+    bankName: bankDetails?.bankName || "",
+    branchName: bankDetails?.branchName || "",
+    city: bankDetails?.city || "",
+    nameMatch: false,
     nameMatchScore: nameMatchResult.score,
     matchedName: nameMatchResult.matchedWith,
-    message: `Penny-drop credit of ₹1.00 successfully transferred via IMPS. Verified Bank Account: ${beneficiaryUpper}`,
+    message:
+      "Banking penny-drop gateway is not configured for synchronous local verification. Use live RazorpayX or Decentro verification.",
     timestamp,
   };
 }

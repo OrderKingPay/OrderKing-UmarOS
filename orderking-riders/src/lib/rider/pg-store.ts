@@ -2,7 +2,9 @@ import type { Sql } from "@/lib/db";
 import { DEFAULT_CONFIG } from "./config.ts";
 import { parseDisciplineNotes, serializeDisciplineNotes } from "./discipline.ts";
 import { haversineKm } from "./eta.ts";
+import { nid } from "./ids.ts";
 import { calculateRiderPayout, enforcePayoutFloor } from "./money.ts";
+import { generateOtp, newOtpSecret } from "./otp.ts";
 import type { DateRange, RiderStore } from "./store.ts";
 import type {
   AuditLog,
@@ -736,13 +738,35 @@ export class PgStore implements RiderStore {
       if (cols.has("previous_state") && cols.has("new_state")) {
         await this.sql.query(
           `INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, actor, action, note, reason, created_at, at)
-           VALUES ($1, $2, $3, $4, $3, $4, $5, 'rider', $6, $7, $8, $8, now(), now())`,
+           SELECT $1::text, $2::text, $3::text, $4::text, $3::text, $4::text, $5::text, 'rider', $6::text, $7::text, $8::text, $8::text, now(), now()
+           WHERE NOT (
+             upper($4::text) = 'DELIVERED'
+             AND EXISTS (
+               SELECT 1 FROM order_events
+               WHERE order_id = $2::text AND upper(coalesce(to_status, new_state, '')) = 'DELIVERED'
+             )
+           )
+           AND coalesce(
+             (SELECT upper(coalesce(to_status, new_state, '')) FROM order_events WHERE order_id = $2::text ORDER BY created_at DESC LIMIT 1),
+             ''
+           ) <> upper($4::text)`,
           [evId, orderId, fromStatus ?? "READY", toStatus, userId, riderId, action, note],
         );
       } else {
         await this.sql.query(
           `INSERT INTO order_events (id, order_id, from_status, to_status, actor_user_id, actor_role, note, created_at)
-           VALUES ($1, $2, $3, $4, $5, 'rider', $6, now())`,
+           SELECT $1::text, $2::text, $3::text, $4::text, $5::text, 'rider', $6::text, now()
+           WHERE NOT (
+             upper($4::text) = 'DELIVERED'
+             AND EXISTS (
+               SELECT 1 FROM order_events
+               WHERE order_id = $2::text AND upper(to_status) = 'DELIVERED'
+             )
+           )
+           AND coalesce(
+             (SELECT upper(to_status) FROM order_events WHERE order_id = $2::text ORDER BY created_at DESC LIMIT 1),
+             ''
+           ) <> upper($4::text)`,
           [evId, orderId, fromStatus ?? "READY", toStatus, userId, note],
         );
       }
@@ -838,7 +862,8 @@ export class PgStore implements RiderStore {
       if (orderCols.size === 0) return;
 
       const hasStateCol = orderCols.has("state");
-      const updateOrder = async (canonicalStatus: string, extraSql = "") => {
+      const hasPayoutCol = orderCols.has("rider_payout_paise");
+      const updateOrder = async (canonicalStatus: string, extraSql = "", extraVals: unknown[] = []) => {
         const stateAssign = hasStateCol ? `state = '${canonicalStatus}', ` : "";
         await this.sql.query(
           `UPDATE orders
@@ -847,7 +872,7 @@ export class PgStore implements RiderStore {
                ${extraSql}
                updated_at = now()
            WHERE id = $1 OR public_id = $1 OR id = $2 OR public_id = $2`,
-          [d.orderId, d.orderCode],
+          [d.orderId, d.orderCode, ...extraVals],
         );
       };
 
@@ -898,9 +923,13 @@ export class PgStore implements RiderStore {
           "Rider arrived at customer doorstep",
         );
       } else if (d.state === "DELIVERED") {
+        const finalPayoutPaise =
+          d.earningsBreakdown?.totalPayoutPaise ?? enforcePayoutFloor(d.expectedPayoutPaise);
+        const payoutAssign = hasPayoutCol ? "rider_payout_paise = $3, " : "";
         await updateOrder(
           "DELIVERED",
-          "payment_status = CASE WHEN upper(coalesce(payment_method, '')) = 'COD' OR coalesce(is_cod, false) THEN 'CAPTURED' ELSE payment_status END, delivered_at = coalesce(delivered_at, now()),",
+          `${payoutAssign}payment_status = CASE WHEN upper(coalesce(payment_method, '')) = 'COD' OR coalesce(is_cod, false) THEN 'CAPTURED' ELSE payment_status END, delivered_at = coalesce(delivered_at, now()),`,
+          hasPayoutCol ? [finalPayoutPaise] : [],
         );
         await clearActiveOrder();
         await this.sql
@@ -1000,7 +1029,7 @@ export class PgStore implements RiderStore {
       salt: String(r.salt),
       attempts: num(r.attempts),
       verifiedAt: r.verified_at ? iso(r.verified_at) : null,
-      simulatedPlain: r.simulated_plain ? String(r.simulated_plain) : null,
+      simulatedPlain: null,
     } satisfies OtpRecord;
   }
 
@@ -1010,7 +1039,7 @@ export class PgStore implements RiderStore {
        values ($1,$2,$3,$4,$5,$6,$7)
        on conflict (delivery_id) do update set
          attempts = excluded.attempts, verified_at = excluded.verified_at`,
-      [rec.deliveryId, userId, rec.hash, rec.salt, rec.attempts, rec.verifiedAt, rec.simulatedPlain],
+      [rec.deliveryId, userId, rec.hash, rec.salt, rec.attempts, rec.verifiedAt, null],
     );
   }
 
@@ -1905,6 +1934,176 @@ export class PgStore implements RiderStore {
       return offers;
     } catch {
       return [];
+    }
+  }
+
+  async syncAssignedOrdersFromPostgres(rider: RiderProfile): Promise<boolean> {
+    try {
+      const orderCols = await this.tableCols("orders");
+      if (orderCols.size === 0) return false;
+      const assigned = await this.sql.query<Record<string, unknown>>(
+        `select
+           o.*,
+           r.id as rest_id,
+           r.name as rest_name,
+           r.address as rest_address,
+           r.service_area as rest_area,
+           r.phone_masked as rest_phone_masked,
+           r.phone as rest_phone,
+           r.lat as rest_lat,
+           r.lng as rest_lng,
+           ro.address_line as outlet_address,
+           ro.area as outlet_area,
+           ro.lat as outlet_lat,
+           ro.lng as outlet_lng,
+           ro.phone as outlet_phone,
+           sz.name as zone_name
+         from orders o
+         left join restaurants r on r.id = o.restaurant_id
+         left join restaurant_outlets ro on ro.id = o.outlet_id
+         left join service_zones sz on sz.id = o.zone_id
+         where o.rider_id = $1
+           and upper(coalesce(o.status, o.state, '')) in ('RIDER_ASSIGNED', 'PICKED_UP', 'ON_THE_WAY', 'OUT_FOR_DELIVERY', 'ARRIVING')
+         order by o.updated_at desc
+         limit 1`,
+        [rider.id],
+      );
+      if (assigned.length === 0) return false;
+      const o = assigned[0];
+      const orderId = String(o.id);
+      const orderNum = String(o.order_number || o.public_id || o.id);
+      const existingDel = await this.sql.query<{ id: string }>(
+        `select id from deliveries where rider_id = $1 and (order_id = $2 or order_code = $3) limit 1`,
+        [rider.id, orderId, orderNum],
+      );
+      if (existingDel.length > 0) return false;
+
+      const pickupLat = num(o.outlet_lat ?? o.rest_lat);
+      const pickupLng = num(o.outlet_lng ?? o.rest_lng);
+      const addrSnap = json<Record<string, unknown>>(o.delivery_address_json ?? o.address_snapshot, {});
+      const dropLat = num(o.delivery_lat ?? addrSnap.lat ?? pickupLat);
+      const dropLng = num(o.delivery_lng ?? addrSnap.lng ?? pickupLng);
+      const distKm =
+        pickupLat !== 0 && dropLat !== 0
+          ? Math.round(haversineKm({ lat: pickupLat, lng: pickupLng }, { lat: dropLat, lng: dropLng }) * 10) / 10
+          : 2.5;
+      const rawStatus = String(o.status ?? o.state ?? "RIDER_ASSIGNED").toUpperCase();
+      const mappedState: Delivery["state"] =
+        rawStatus === "PICKED_UP"
+          ? "PICKED_UP"
+          : rawStatus === "ON_THE_WAY" || rawStatus === "OUT_FOR_DELIVERY"
+            ? "ON_THE_WAY"
+            : rawStatus === "ARRIVING"
+              ? "ARRIVED_AT_CUSTOMER"
+              : "ACCEPTED";
+      const isCod = String(o.payment_method ?? "").toUpperCase() === "COD" || o.is_cod === true;
+      const codAmountPaise = isCod
+        ? num(o.customer_total_paise ?? o.total_paise ?? (o.total_amount ? Number(o.total_amount) * 100 : 0))
+        : 0;
+      const payoutPaise = enforcePayoutFloor(
+        num(o.rider_payout_paise) > 0 ? num(o.rider_payout_paise) : calculateRiderPayout(distKm),
+      );
+      const nowIso = new Date().toISOString();
+      const deliveryId = nid();
+      const delivery: Delivery = {
+        id: deliveryId,
+        offerId: `pg_assign_${orderId}`,
+        riderId: rider.id,
+        userId: rider.userId,
+        orderCode: orderNum,
+        orderId,
+        state: mappedState,
+        restaurant: {
+          id: String(o.rest_id ?? o.restaurant_id ?? "rest_live"),
+          name: String(o.rest_name ?? "Partner Restaurant"),
+          area: String(o.outlet_area ?? o.rest_area ?? o.zone_name ?? ""),
+          address: String(o.outlet_address ?? o.rest_address ?? ""),
+          location: { lat: pickupLat, lng: pickupLng },
+          phoneMasked: String(o.rest_phone_masked ?? o.outlet_phone ?? o.rest_phone ?? "Masked"),
+          specialPickupInstructions: null,
+          preparationStatus: "READY",
+        },
+        customer: {
+          displayName: String(o.customer_name ?? "Customer"),
+          area: String(o.customer_area ?? o.zone_name ?? addrSnap.area ?? "Local"),
+          address: String(o.shipping_address ?? addrSnap.formatted ?? addrSnap.line1 ?? ""),
+          contactMasked: null,
+          contactAllowed: mappedState === "PICKED_UP" || mappedState === "ON_THE_WAY" || mappedState === "ARRIVED_AT_CUSTOMER",
+          instructions: o.special_instructions ? String(o.special_instructions) : null,
+        },
+        pickupLocation: { lat: pickupLat, lng: pickupLng },
+        dropLocation: { lat: dropLat, lng: dropLng },
+        packageCount: 1,
+        expectedPayoutPaise: payoutPaise,
+        cod: isCod,
+        codAmountPaise,
+        pickupVerification: "ORDER_CODE",
+        pickupCode: orderNum.replace(/\D/g, "").slice(-4) || orderNum.slice(-4).toUpperCase(),
+        otpRequired: true,
+        arrivedRestaurantAt: null,
+        expectedReadyAt: null,
+        pickedUpAt: mappedState === "PICKED_UP" || mappedState === "ON_THE_WAY" || mappedState === "ARRIVED_AT_CUSTOMER" ? nowIso : null,
+        arrivedCustomerAt: mappedState === "ARRIVED_AT_CUSTOMER" ? nowIso : null,
+        deliveredAt: null,
+        waitStartedAt: null,
+        contactAttempts: 0,
+        cancelReason: null,
+        failReason: null,
+        createdAt: o.placed_at ? iso(o.placed_at) : nowIso,
+        updatedAt: nowIso,
+        dataMode: "LIVE",
+      };
+
+      await this.sql.query(
+        `insert into deliveries (id, offer_id, rider_id, user_id, order_id, order_code, state, payload, created_at, updated_at, data_mode)
+         values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11)`,
+        [
+          delivery.id,
+          delivery.offerId,
+          delivery.riderId,
+          delivery.userId,
+          delivery.orderId,
+          delivery.orderCode,
+          delivery.state,
+          JSON.stringify(delivery),
+          delivery.createdAt,
+          delivery.updatedAt,
+          delivery.dataMode,
+        ],
+      );
+
+      const plainOtp = o.delivery_otp && /^\d{4}$/.test(String(o.delivery_otp).trim())
+        ? String(o.delivery_otp).trim()
+        : generateOtp(4);
+      const secret = newOtpSecret(plainOtp);
+      await this.saveOtp(
+        {
+          deliveryId: delivery.id,
+          hash: secret.hash,
+          salt: secret.salt,
+          attempts: 0,
+          verifiedAt: null,
+          simulatedPlain: null,
+        },
+        rider.userId,
+      );
+      if (isCod) {
+        await this.saveCash(
+          {
+            deliveryId: delivery.id,
+            riderId: rider.id,
+            expectedPaise: codAmountPaise,
+            collectedPaise: null,
+            state: "EXPECTED",
+            exceptionReason: null,
+            updatedAt: nowIso,
+          },
+          rider.userId,
+        );
+      }
+      return true;
+    } catch {
+      return false;
     }
   }
 }

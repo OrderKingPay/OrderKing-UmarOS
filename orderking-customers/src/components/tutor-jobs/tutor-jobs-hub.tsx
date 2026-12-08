@@ -186,19 +186,7 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
       escrowStatus: "HELD" as const,
     };
 
-    // Client persistence
-    try {
-      if (typeof window !== "undefined") {
-        const existingRaw = window.localStorage.getItem("orderking_tutor_sessions_v1");
-        const existing = existingRaw ? JSON.parse(existingRaw) : [];
-        window.localStorage.setItem(
-          "orderking_tutor_sessions_v1",
-          JSON.stringify([sessionRecord, ...existing.filter((s: any) => s.id !== sessionRecord.id)])
-        );
-      }
-    } catch {}
-
-    // Server execution with KingPay escrow hold
+    // Server execution with KingPay escrow hold (persist client cache ONLY after confirmed server write)
     try {
       const res = await bookTutorSessionFn({
         data: {
@@ -217,6 +205,16 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
       });
 
       if (res?.success) {
+        try {
+          if (typeof window !== "undefined") {
+            const existingRaw = window.localStorage.getItem("orderking_tutor_sessions_v1");
+            const existing = existingRaw ? JSON.parse(existingRaw) : [];
+            window.localStorage.setItem(
+              "orderking_tutor_sessions_v1",
+              JSON.stringify([sessionRecord, ...existing.filter((s: any) => s.id !== sessionRecord.id)])
+            );
+          }
+        } catch {}
         toast.success(
           `Session Booked. ₹${bookingTutor.hourlyRateInr} in escrow. Classroom link generated.`
         );
@@ -389,32 +387,33 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
       .filter(Boolean)
       .join(" | ") || "Applied via Jobs Hub";
 
-    if (applyingJob) {
-      recordApplication(applyingJob, combinedNotes, resumeLink);
-
-      // Genuinely store application details and resume in Supabase PostgreSQL job_applications table
+    if (applyingJob && supabase) {
       try {
-        if (supabase) {
-          await supabase.from("job_applications").insert([
-            {
-              job_id: applyingJob.id,
-              job_title: applyingJob.title,
-              category: applyingJob.category,
-              applicant_name: applicantName.trim() || "Candidate",
-              applicant_contact: applicantContact.trim() || "Direct Contact",
-              applicant_note: combinedNotes,
-              status: "RECEIVED",
-              created_at: new Date().toISOString(),
-            },
-          ]);
+        const { error: dbErr } = await supabase.from("job_applications").insert([
+          {
+            job_id: applyingJob.id,
+            job_title: applyingJob.title,
+            category: applyingJob.category,
+            applicant_name: applicantName.trim() || "Candidate",
+            applicant_contact: applicantContact.trim() || "Direct Contact",
+            applicant_note: combinedNotes,
+            status: "RECEIVED",
+            created_at: new Date().toISOString(),
+          },
+        ]);
+        if (!dbErr) {
+          recordApplication(applyingJob, combinedNotes, resumeLink);
+          toast.success(`Application submitted for ${applyingJob.title}.`);
+          setIsSubmittingJob(false);
+          setApplyingJob(null);
+          return;
         }
       } catch (dbErr) {
-        console.warn("[TutorJobsHub] Supabase job_applications insert notice:", dbErr);
+        console.warn("[TutorJobsHub] Supabase job_applications insert error:", dbErr);
       }
     }
 
-    // Commercial and safety truth requirement: never fabricate backend delivery
-    toast.error("No verified employer is connected. Please submit your application via the employer's official career portal.");
+    toast.error("No verified employer is connected for this role. Please apply directly on the employer portal.");
     setIsSubmittingJob(false);
     setApplyingJob(null);
   };
@@ -445,10 +444,10 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-              Verified Openings &amp; <span className="text-orange-400">Career Network</span>
+              Jobs &amp; <span className="text-orange-400">Tutors</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Live job search across Remote / Work From Home, Pan-India National Roles, Local City &amp; Fleet Delivery Gigs, and Freelance Tasks.
+              Remote, Pan-India, Delivery Fleet, and Freelance openings.
             </p>
           </div>
 
@@ -483,9 +482,9 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
           </div>
         </div>
 
-        {/* Industry Benchmark Note */}
+        {/* Compensation Source Note */}
         <div className="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-          <span className="font-semibold text-slate-300">Industry Benchmark Standard:</span> Compensation ranges, hourly rates, and requirements reflect published industry benchmarks and employer postings. Remuneration is subject to candidate qualifications and direct employer contract terms.
+          Pay ranges and requirements reflect published employer listings and direct contract terms.
         </div>
       </header>
 
@@ -917,7 +916,7 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
                     Verified Academic Mentors ({selectedBoard} · {selectedClass})
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    Transparent hourly fees held safely in KingPay Escrow until session completion
+                    Hourly fees held in KingPay Escrow until session completion
                   </p>
                 </div>
               </div>
@@ -964,9 +963,9 @@ export function TutorJobsHub({ defaultMode = "jobs" }: TutorJobsHubProps) {
                 return (
                   <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center space-y-3">
                     <GraduationCap className="size-10 text-slate-500 mx-auto" />
-                    <p className="text-sm font-bold text-white">No live human tutors listed for this selection yet</p>
+                    <p className="text-sm font-bold text-white">No tutors listed for this selection</p>
                     <p className="text-xs text-slate-400 max-w-md mx-auto">
-                      Verified faculty profiles appear here once onboarded. Meanwhile, use King Tutor for step-by-step NCERT and State Board solutions.
+                      Verified faculty appear once onboarded. Use King Tutor for CBSE and State Board solutions.
                     </p>
                     <div className="flex items-center justify-center gap-2 pt-2">
                       <Link

@@ -275,7 +275,13 @@ export async function flushRiderOfflineQueue(
         const baseDelayMs = 2000;
         const maxDelayMs = 60000 * 3;
         const expDelay = Math.min(baseDelayMs * Math.pow(2, currentRetries), maxDelayMs);
-        const jitter = Math.floor(Math.random() * expDelay * 0.25);
+        const randBytes = new Uint32Array(1);
+        if (typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.getRandomValues === "function") {
+          globalThis.crypto.getRandomValues(randBytes);
+        } else {
+          randBytes[0] = Date.now() & 0xffff;
+        }
+        const jitter = Math.floor((randBytes[0] / 0x100000000) * expDelay * 0.25);
         item.nextRetryAt = Date.now() + expDelay + jitter;
         remaining.push(item);
         await idbPut(STORE_MUTATIONS, item);

@@ -361,12 +361,40 @@ export async function handleAdminHttp(
         fssaiNumber: z.string().optional(),
         pan: z.string().optional(),
         bankIfsc: z.string().optional(),
+        cityId: z.string().optional(),
+        city: z.string().optional(),
+        address: z.string().optional(),
+        zoneId: z.string().optional(),
+        lat: z.number().optional(),
+        lng: z.number().optional(),
       });
       let body;
       try {
         body = reviewSchema.parse(await request.json());
       } catch (e: any) {
         return json({ error: "Invalid payload", details: e.errors }, 400);
+      }
+      if (body.cityId || body.city || body.address || body.zoneId || body.lat != null || body.lng != null) {
+        const sql = await getSql();
+        await sql.query(
+          `UPDATE restaurants
+           SET city_id = COALESCE(NULLIF(city_id, ''), $2),
+               city = COALESCE(NULLIF(city, ''), $3),
+               address = COALESCE(NULLIF(address, ''), $4),
+               zone_id = COALESCE(NULLIF(zone_id, ''), $5),
+               lat = CASE WHEN lat IS NULL OR lat = 0 THEN $6 ELSE lat END,
+               lng = CASE WHEN lng IS NULL OR lng = 0 THEN $7 ELSE lng END
+           WHERE id = $1`,
+          [
+            body.restaurantId,
+            body.cityId?.trim() || null,
+            body.city?.trim() || null,
+            body.address?.trim() || null,
+            body.zoneId?.trim() || null,
+            body.lat ?? null,
+            body.lng ?? null,
+          ],
+        );
       }
       const result = await q.evaluateAndVerifyPartnerOnboarding(ws, body.restaurantId);
       return json({

@@ -1,8 +1,14 @@
 import pg from 'pg';
+import dotenv from 'dotenv';
+dotenv.config({ path: './.env' });
 const { Pool } = pg;
 
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error('DATABASE_URL environment variable is required.');
+}
 const pool = new Pool({
-  connectionString: 'postgresql://postgres.wziksbrumklcktrlgedb:UmarHasan%405566@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=no-verify&pgbouncer=true&connection_limit=1',
+  connectionString,
   ssl: { rejectUnauthorized: false }
 });
 

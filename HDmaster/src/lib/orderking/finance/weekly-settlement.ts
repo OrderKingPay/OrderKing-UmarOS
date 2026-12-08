@@ -1,5 +1,5 @@
 /**
- * Tier-1 Legacy Market Leader Compatible Dual Settlement Engine for OrderKing
+ * Statutory Dual Settlement Engine for OrderKing
  * 
  * Indian Food Delivery Settlement Architecture:
  * 1. Standard Weekly Cycle:
@@ -15,7 +15,7 @@
  * Strict Statutory Compliance:
  * - Section 9(5) CGST Act: 5% GST collected from customer, remitted under OrderKing GSTIN
  * - Section 52 CGST Act: 1% TCS on net food sales (0.5% CGST + 0.5% SGST)
- * - Section 194-O Income Tax Act: 1% TDS on gross sales for registered PANs
+ * - Section 194-O Income Tax Act: 0.1% TDS on gross sales for registered PANs
  * - 18% GST on platform service revenue (commissions, PG fees, early-liquidity fees)
  * 
  * SafeInteger paise arithmetic everywhere.
@@ -64,7 +64,7 @@ export type RestaurantWeeklySettlement = {
   paymentGatewayFeePaise: number;  // ~1.8% PG fee
   gstOnPgFeePaise: number;         // 18% GST on PG fee
   tcsDeductionPaise: number;       // 1% TCS (CGST Act Section 52)
-  tdsDeductionPaise: number;       // 1% TDS (Income Tax Section 194-O)
+  tdsDeductionPaise: number;       // 0.1% TDS (Income Tax Section 194-O)
   platformReimbursementsPaise: number;
   kingCoinsLiabilityFundedPaise: number;
   sec9_5FoodGstPaise?: number;     // 5% Food GST remitted by platform under OrderKing GSTIN
@@ -208,9 +208,9 @@ export function calculateRestaurantWeeklySettlement(params: {
   const pgFee = Math.round((params.grossSalesPaise * pgFeeBps) / 10000);
   const gstOnPgFee = Math.round((pgFee * 18) / 100);
 
-  // 3. Indian Statutory Tax Deductions (TCS 1% + TDS 1%)
+  // 3. Indian Statutory Tax Deductions (TCS 1% + Sec 194-O TDS 0.1%)
   const tcsDeduction = Math.round((netFoodSales * 100) / 10000); // 1% TCS
-  const tdsDeduction = Math.round((netFoodSales * 100) / 10000); // 1% TDS
+  const tdsDeduction = Math.round((netFoodSales * 10) / 10000); // 0.1% TDS (Sec 194-O)
 
   // Section 9(5) CGST Act: 5% Food GST remitted by platform under OrderKing GSTIN
   const sec9_5FoodGst = Math.round((netFoodSales * 5) / 100);

@@ -32,7 +32,6 @@ import { CustomizeDialog } from "@/components/market/customize-dialog";
 import { CookingInstructionsModal } from "@/components/market/cooking-instructions-modal";
 import { AudioVoiceNote } from "@/components/market/audio-voice-note";
 import { extractEffectiveAddonGroups } from "@/lib/modifiers/nested-modifiers";
-import { GroupOrderingModal } from "@/components/market/group-ordering-modal";
 import { DiningOutReservationModal } from "@/components/market/dining-out-reservation";
 import { NutritionAllergenDrawer } from "@/components/market/nutrition-allergen-drawer";
 import { DishDetailModal, getAppetizingDishImage } from "@/components/market/dish-detail-modal";
@@ -135,7 +134,6 @@ function RestaurantPage() {
   const [onlyBestsellers, setOnlyBestsellers] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("");
   const [isFav, setIsFav] = useState(false);
-  const [showGroupOrder, setShowGroupOrder] = useState(false);
   const [showDiningReservation, setShowDiningReservation] = useState(false);
   const [showCookingInstructions, setShowCookingInstructions] = useState(false);
   const [cookingInstructionsItem, setCookingInstructionsItem] = useState<string>("");
@@ -374,10 +372,16 @@ function RestaurantPage() {
                       isFav ? "bg-rose-600 text-white" : "bg-black/50 text-white hover:bg-black/70"
                     }`}
                     aria-label={t("account.favourites")}
-                    onClick={() => {
-                      setIsFav(!isFav);
-                      void toggleFavourite({ data: { restaurantId: restaurant.card.id } });
-                      toast.success(isFav ? "Removed from favourites" : "Saved to favourites");
+                    onClick={async () => {
+                      const nextFav = !isFav;
+                      setIsFav(nextFav);
+                      try {
+                        await toggleFavourite({ data: { restaurantId: restaurant.card.id } });
+                        toast.success(nextFav ? "Saved to favourites" : "Removed from favourites");
+                      } catch {
+                        setIsFav(!nextFav);
+                        toast.error("Please sign in to save favourites.");
+                      }
                     }}
                   >
                     <Heart className={`size-5 ${isFav ? "fill-white" : ""}`} />
@@ -503,16 +507,7 @@ function RestaurantPage() {
               )}
 
               {/* Action Ribbon */}
-              <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowGroupOrder(true)}
-                  className="flex items-center justify-center gap-1.5 rounded-2xl border border-orange-400/40 bg-gradient-to-r from-orange-500/10 to-[#B85D19]/10 hover:from-orange-500/20 hover:to-[#B85D19]/20 p-2.5 text-xs font-bold text-orange-950 dark:text-orange-100 transition shadow-2xs active:scale-95 cursor-pointer"
-                >
-                  <Users className="size-3.5 text-[#E85D04] dark:text-orange-400 shrink-0" />
-                  <span>Group Order</span>
-                </button>
-
+              <div className="mt-3 grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setShowDiningReservation(true)}
@@ -838,7 +833,7 @@ function RestaurantPage() {
               );
             })}
 
-            {/* Exact Zomato-Parity FSSAI Regulatory & Statutory Card */}
+            {/* FSSAI Regulatory & Statutory Card */}
             <div className="my-8 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 sm:p-6 text-xs text-zinc-600 dark:text-zinc-400 space-y-4 shadow-sm">
               {/* Header: Official FSSAI emblem & license */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-4">
@@ -860,7 +855,7 @@ function RestaurantPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-zinc-400 font-medium">Food Safety and Standards Authority of India · Central &amp; State FBO Registry</p>
+                    <p className="text-[11px] text-zinc-400 font-medium">FSSAI FBO Registry</p>
                   </div>
                 </div>
               </div>
@@ -907,10 +902,10 @@ function RestaurantPage() {
               {/* Statutory Intermediary Safe Harbor Declaration */}
               <div className="border-t border-zinc-100 dark:border-zinc-800 pt-3 text-[10.5px] leading-relaxed text-zinc-500 dark:text-zinc-400 space-y-1">
                 <p className="font-bold text-zinc-700 dark:text-zinc-300">
-                  Statutory Intermediary Safe Harbor & Compliance Declaration
+                  Intermediary Marketplace Notice
                 </p>
                 <p>
-                  OrderKing operates exclusively as an electronic intermediary marketplace platform under Section 79 of the Information Technology Act, 2000, Rule 3 of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, and the Consumer Protection (E-Commerce) Rules, 2020. Food preparation, culinary handling, hygienic packaging, ingredient integrity, and statutory FSSAI compliance are the sole and direct legal responsibility of the licensed Food Business Operator (FBO) named above.
+                  Listed under Section 79 IT Act, 2000 &amp; E-Commerce Rules, 2020. Food preparation, packaging, and FSSAI compliance are the responsibility of the FBO above.
                 </p>
               </div>
             </div>
@@ -973,7 +968,7 @@ function RestaurantPage() {
             }}
           />
 
-          {/* Zomato-Style Floating Menu Book FAB for Category Jump */}
+          {/* Floating Menu Book FAB for Category Jump */}
           {restaurant.categories?.length > 1 && (
             <div className="fixed right-4 bottom-36 z-40">
               {menuBookOpen && (
@@ -1024,13 +1019,6 @@ function RestaurantPage() {
           )}
 
           {/* Action Modals */}
-          <GroupOrderingModal
-            isOpen={showGroupOrder}
-            onClose={() => setShowGroupOrder(false)}
-            restaurantName={restaurant.card.name}
-            groupSessionId={`GRP-${restaurant.card.id.slice(0, 6)}`}
-          />
-
           <DiningOutReservationModal
             isOpen={showDiningReservation}
             onClose={() => setShowDiningReservation(false)}

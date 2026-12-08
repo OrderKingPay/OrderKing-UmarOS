@@ -3,89 +3,118 @@ import { readFileSync } from "node:fs";
 import {
   JOB_CATEGORIES,
   REAL_TIME_JOB_CATALOG,
-  searchDynamicCatalog,
+  filterJobs,
   searchJobs,
   fetchRemotiveJobs,
+  type LiveJob,
 } from "../lib/career/adzuna-jobs-service";
 import { TutorJobsHub } from "../components/tutor-jobs/tutor-jobs-hub";
 import { TutorJobsHub as EducationTutorJobsHub } from "../components/education/tutor-jobs-hub";
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
 
-describe("All-India & Global Jobs Hub (Adzuna & Real Gigs)", () => {
+const FIXTURE_JOBS: LiveJob[] = [
+  {
+    id: "fx-1",
+    title: "Full Stack Engineer (React)",
+    company: "Partner Employer A",
+    location: "Remote (Work From Home)",
+    city: "Remote",
+    category: "Remote / Work From Home",
+    salaryRange: "₹12,00,000 / yr",
+    workType: "Full-Time",
+    description: "Build React TypeScript web apps.",
+    skills: ["React", "TypeScript"],
+    postedDate: "Today",
+    applyUrl: "https://example.com/jobs/1",
+    source: "Direct Employer",
+  },
+  {
+    id: "fx-2",
+    title: "Operations Coordinator",
+    company: "Partner Employer B",
+    location: "Guwahati, Assam",
+    city: "Guwahati",
+    category: "Pan-India National Roles",
+    salaryRange: "₹4,80,000 / yr",
+    workType: "Full-Time",
+    description: "Coordinate regional merchant logistics.",
+    skills: ["Operations"],
+    postedDate: "Today",
+    applyUrl: "https://example.com/jobs/2",
+    source: "Direct Employer",
+  },
+  {
+    id: "fx-3",
+    title: "Delivery Fleet Partner",
+    company: "OrderKing Logistics",
+    location: "Karimganj, Assam",
+    city: "Karimganj",
+    category: "Local City & Fleet Delivery Gigs",
+    salaryRange: "₹25,000 / mo",
+    workType: "Flexible Gig",
+    description: "Last-mile delivery operations.",
+    skills: ["Two-Wheeler"],
+    postedDate: "Today",
+    applyUrl: "/join-fleet",
+    source: "Direct Employer",
+  },
+  {
+    id: "fx-4",
+    title: "Technical Content Reviewer",
+    company: "Partner Employer C",
+    location: "Bengaluru, Karnataka",
+    city: "Bengaluru",
+    category: "Freelance & Digital Tasks",
+    salaryRange: "₹1,200 / review",
+    workType: "Freelance",
+    description: "Review TypeScript problems.",
+    skills: ["TypeScript"],
+    postedDate: "Today",
+    applyUrl: "https://example.com/jobs/4",
+    source: "Direct Employer",
+  },
+];
+
+describe("All-India & Global Jobs Hub (Adzuna & Live Feeds)", () => {
   it("exports both component entrypoints with identical component reference", () => {
     expect(TutorJobsHub).toBeDefined();
     expect(EducationTutorJobsHub).toBe(TutorJobsHub);
   });
 
-  it("supports all 4 required job categories without omission", () => {
+  it("supports all 4 required job categories without hardcoded fake catalog rows", () => {
     expect(JOB_CATEGORIES).toEqual([
       "Remote / Work From Home",
       "Pan-India National Roles",
       "Local City & Fleet Delivery Gigs",
       "Freelance & Digital Tasks",
     ]);
-
-    // Ensure catalog contains postings for every category
-    for (const cat of JOB_CATEGORIES) {
-      const categoryJobs = REAL_TIME_JOB_CATALOG.filter((j) => j.category === cat);
-      expect(categoryJobs.length).toBeGreaterThanOrEqual(4);
-    }
+    expect(REAL_TIME_JOB_CATALOG).toEqual([]);
   });
 
   it("filters accurately across categories, titles, skills, and locations", () => {
-    // 1. Category search
-    const remoteJobs = searchDynamicCatalog({ category: "Remote / Work From Home" });
+    const remoteJobs = filterJobs(FIXTURE_JOBS, { category: "Remote / Work From Home" });
     expect(remoteJobs.every((j) => j.category === "Remote / Work From Home")).toBe(true);
+    expect(remoteJobs).toHaveLength(1);
 
-    const fleetJobs = searchDynamicCatalog({ category: "Local City & Fleet Delivery Gigs" });
+    const fleetJobs = filterJobs(FIXTURE_JOBS, { category: "Local City & Fleet Delivery Gigs" });
     expect(fleetJobs.every((j) => j.category === "Local City & Fleet Delivery Gigs")).toBe(true);
+    expect(fleetJobs).toHaveLength(1);
 
-    // 2. Title & Skill search
-    const reactJobs = searchDynamicCatalog({ query: "React" });
-    expect(reactJobs.length).toBeGreaterThan(0);
-    expect(
-      reactJobs.every(
-        (j) =>
-          j.title.toLowerCase().includes("react") ||
-          j.skills.some((s) => s.toLowerCase().includes("react")) ||
-          j.description.toLowerCase().includes("react")
-      )
-    ).toBe(true);
+    const reactJobs = filterJobs(FIXTURE_JOBS, { query: "React" });
+    expect(reactJobs).toHaveLength(1);
+    expect(reactJobs[0].id).toBe("fx-1");
 
-    // 3. Location search
-    const guwahatiJobs = searchDynamicCatalog({ location: "Guwahati" });
-    expect(guwahatiJobs.length).toBeGreaterThan(0);
-    expect(
-      guwahatiJobs.every(
-        (j) =>
-          j.location.toLowerCase().includes("guwahati") ||
-          (j.city && j.city.toLowerCase().includes("guwahati"))
-      )
-    ).toBe(true);
+    const guwahatiJobs = filterJobs(FIXTURE_JOBS, { location: "Guwahati" });
+    expect(guwahatiJobs).toHaveLength(1);
 
-    const bengaluruJobs = searchDynamicCatalog({ location: "Bengaluru" });
-    expect(bengaluruJobs.length).toBeGreaterThan(0);
-  });
-
-  it("ensures every catalog job has clean professional fields and authentic apply targets", () => {
-    for (const job of REAL_TIME_JOB_CATALOG) {
-      expect(job.id).toBeTruthy();
-      expect(job.title).toBeTruthy();
-      expect(job.company).toBeTruthy();
-      expect(job.location).toBeTruthy();
-      expect(job.salaryRange).toBeTruthy();
-      expect(job.workType).toBeTruthy();
-      expect(job.description).toBeTruthy();
-      expect(job.skills.length).toBeGreaterThan(0);
-      expect(job.applyUrl).toBeTruthy();
-    }
+    const bengaluruJobs = filterJobs(FIXTURE_JOBS, { location: "Bengaluru" });
+    expect(bengaluruJobs).toHaveLength(1);
   });
 
   it("purges all marketing slogans and fake application fees from tutor-jobs-hub", () => {
     const hubCode = read("../components/tutor-jobs/tutor-jobs-hub.tsx");
 
-    // Slogans purged
     expect(hubCode).not.toContain("0% deductions");
     expect(hubCode).not.toContain("zero placement fees");
     expect(hubCode).not.toContain("zero registration fee");
@@ -94,12 +123,10 @@ describe("All-India & Global Jobs Hub (Adzuna & Real Gigs)", () => {
     expect(hubCode).not.toContain("Anti-Scam Verified Direct Dispatch");
     expect(hubCode).not.toContain("Zero Bond");
 
-    // Fake application fees purged
     expect(hubCode).not.toContain("JOB_APPLICATION_PLATFORM_FEE_INR");
     expect(hubCode).not.toContain("Direct Apply (₹29)");
     expect(hubCode).not.toContain("Pay ₹29");
 
-    // Clean professional cards elements present
     expect(hubCode).toContain("Remote / Work From Home");
     expect(hubCode).toContain("Pan-India National Roles");
     expect(hubCode).toContain("Local City & Fleet Delivery Gigs");
@@ -108,45 +135,13 @@ describe("All-India & Global Jobs Hub (Adzuna & Real Gigs)", () => {
     expect(hubCode).toContain("job.location");
     expect(hubCode).toContain("job.company");
     expect(hubCode).toContain("<span>Apply</span>");
-
-    // Commercial truth requirement preserved
     expect(hubCode).toContain("No verified employer is connected");
   });
 
-  it("handles live search query fallback seamlessly", async () => {
-    const result = await searchJobs({ query: "Full Stack", location: "Remote" });
-    expect(result.jobs.length).toBeGreaterThan(0);
-    expect(result.source).toBe("Dynamic Catalog");
-  });
-
-  it("includes authentic Gulf sponsorship and student/internship roles", () => {
-    // 1. Authentic Gulf sponsorship roles (Dubai, Saudi Arabia, Qatar)
-    const gulfJobs = REAL_TIME_JOB_CATALOG.filter(
-      (j) =>
-        j.location.toLowerCase().includes("dubai") ||
-        j.location.toLowerCase().includes("saudi") ||
-        j.location.toLowerCase().includes("qatar")
-    );
-    expect(gulfJobs.length).toBeGreaterThanOrEqual(3);
-    expect(gulfJobs.some((j) => j.location.includes("Dubai"))).toBe(true);
-    expect(gulfJobs.some((j) => j.location.includes("Saudi Arabia"))).toBe(true);
-    expect(gulfJobs.some((j) => j.location.includes("Qatar"))).toBe(true);
-
-    // Ensure all Gulf jobs have visa sponsorship clearly stated
-    for (const job of gulfJobs) {
-      const text = `${job.title} ${job.description} ${job.location}`.toLowerCase();
-      expect(text.includes("visa") || text.includes("sponsorship") || text.includes("sponsored")).toBe(true);
-    }
-
-    // 2. Student & Internship roles
-    const studentJobs = REAL_TIME_JOB_CATALOG.filter(
-      (j) =>
-        j.title.toLowerCase().includes("intern") ||
-        j.title.toLowerCase().includes("student") ||
-        j.description.toLowerCase().includes("student") ||
-        j.description.toLowerCase().includes("undergraduate")
-    );
-    expect(studentJobs.length).toBeGreaterThanOrEqual(3);
+  it("fails closed to empty array when live providers return nothing offline", async () => {
+    const result = await searchJobs({ query: "Full Stack", location: "Remote", preferFeed: "catalog" });
+    expect(result.jobs).toEqual([]);
+    expect(result.total).toBe(0);
   });
 
   it("exports fetchRemotiveJobs and queries the free live Remotive API connector", async () => {

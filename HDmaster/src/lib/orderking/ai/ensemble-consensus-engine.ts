@@ -132,7 +132,7 @@ Use the async AI Command Console to execute live requests against configured pro
       unifiedSynthesis,
       modelsBreakdown: verdicts,
       auditProof,
-      executionStatus: connectedModels.length > 0 ? "MULTI_MODEL_LIVE" : "LOCAL_CORE_VERIFIED",
+      executionStatus: connectedModels.length > 0 ? "UNIFIED_CONSENSUS_REACHED" : "LOCAL_CORE_VERIFIED",
     };
   }
 }

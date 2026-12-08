@@ -3,8 +3,7 @@
 const EN_BASE = {
   brandTag: "Partner",
   verifiedBadge: "VERIFIED",
-  verifiedBanner:
-    "Verified Delivery Partner Network — Statutory Payout Protection",
+  verifiedBanner: "Verified Partner",
   signIn: "Sign in",
   signUp: "Create account",
   continueGoogle: "Continue with Google",
@@ -17,7 +16,7 @@ const EN_BASE = {
   goOffline: "Go offline",
   confirmOffline: "Go offline now?",
   confirmOfflineBody:
-    "You will stop receiving delivery offers. Any active delivery must still be finished.",
+    "Stop receiving offers. Finish any active order first.",
   cancel: "Cancel",
   confirm: "Confirm",
   offline: "Offline",
@@ -62,8 +61,7 @@ const EN_BASE = {
   verified: "Verified",
   draft: "Draft",
   connectionLost: "Connection lost",
-  connectionLostBody:
-    "Your connection was interrupted. We haven't confirmed the action yet. Please try again.",
+  connectionLostBody: "Connection interrupted. Try again.",
   locationUnavailable: "Location temporarily unavailable",
   retry: "Try again",
   today: "Today",
@@ -97,7 +95,7 @@ const EN_BASE = {
   askAssistant: "Ask about your shift",
   send: "Send",
   emergency: "Emergency services",
-  emergencyNote: "This opens a phone call. We do not dispatch emergency services automatically.",
+  emergencyNote: "Opens phone dialer.",
   shareLocation: "Share my location",
   reportUnsafe: "Report unsafe situation",
   newTicket: "New ticket",
@@ -127,10 +125,8 @@ const EN_BASE = {
   availability: "Availability notes",
   photo: "Profile photo URL",
   welcome: "Ready when you are.",
-  practiceMode:
-    "Standard Delivery Dispatch — Complete KYC verification to receive live customer orders.",
-  practiceNote:
-    "Standard Delivery Dispatch — Complete KYC verification to receive live customer orders.",
+  practiceMode: "Complete KYC to receive live orders.",
+  practiceNote: "Complete KYC to receive live orders.",
   alerts: "Alerts",
   noAlerts: "No alerts",
   performance: "Performance",
@@ -166,8 +162,7 @@ const EN_BASE = {
   statement: "Statement",
   customRange: "Custom range",
   noHistory: "No deliveries in this period.",
-  kycHint:
-    "Complete statutory KYC verification to unlock live order dispatch and weekly settlements.",
+  kycHint: "Complete KYC to start delivering.",
   legalNote: "Partner classification is operational, not a legal employment status.",
   mapsOpen: "Open in maps",
   uploadPhoto: "Add photo",

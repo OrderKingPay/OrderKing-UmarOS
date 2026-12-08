@@ -274,20 +274,18 @@ export function B2BFranchiseOnboardingEngine({
             <div className="flex items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200">
                 <Coins className="h-3.5 w-3.5 text-emerald-600" />
-                Pre-Launch Capital Acquisition Engine
+                Partner Setup Contracts
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800 border border-blue-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-                GST SAC 998314 Compliant
+                GST SAC 998314
               </span>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
-              B2B Franchise Onboarding & Setup Fee Engine
+              Merchant Setup Contracts &amp; Invoices
             </h1>
-            <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
-              Immediate pre-launch monetization terminal for the Founder. Generates legally enforceable
-              <strong> Master Merchant Service Agreements (MMSA)</strong> and <strong>Form GST INV-1 Tax Invoices</strong> to
-              charge restaurants an immediate upfront Priority Integration Fee (₹10,000 – ₹50,000) prior to public consumer app release.
+            <p className="text-sm text-slate-600 max-w-2xl">
+              Issue <strong>MMSA contracts</strong> and <strong>Form GST INV-1 invoices</strong> for merchant setup fees.
             </p>
           </div>
 
@@ -322,7 +320,7 @@ export function B2BFranchiseOnboardingEngine({
               ₹{metrics.totalCapitalCollectedInr.toLocaleString("en-IN")}
             </div>
             <div className="text-xs text-emerald-700 mt-1 font-medium">
-              Immediate non-dilutive founder runway
+              Collected setup fees
             </div>
           </div>
 

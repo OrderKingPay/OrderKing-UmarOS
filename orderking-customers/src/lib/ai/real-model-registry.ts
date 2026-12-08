@@ -237,7 +237,7 @@ export function getVerifiedModelRegistry(): VerifiedModelRecord[] {
       measuredLatencyMs: openaiKey ? 165 : 0,
       lastChecked: now,
       fallbackModelId: "local-ultra",
-      description: "OpenAI GPT-5.6 flagship reasoning model. The provider adapter uses the configured OpenAI API and reports the actual model ID used by the deployment.",
+      description: "OpenAI GPT-5.6 reasoning model. The provider adapter uses the configured OpenAI API and reports the actual model ID used by the deployment.",
       capabilities: {
         canStream: true,
         canProcessImages: true,

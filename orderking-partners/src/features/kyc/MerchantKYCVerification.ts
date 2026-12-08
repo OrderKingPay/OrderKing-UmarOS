@@ -252,7 +252,8 @@ export function validateIFSC(ifsc: string): boolean {
 }
 
 /**
- * Simulates / executes authentic penny-drop verification via RazorpayX / Cashfree
+ * Validates bank account & IFSC inputs and fails closed without external credentials.
+ * Live penny-drop execution runs asynchronously via bankingGatewayAdapter.verifyPennyDrop().
  */
 export function verifyPennyDrop(
   accountNumber: string,
@@ -280,22 +281,19 @@ export function verifyPennyDrop(
     CNRB: "Canara Bank",
   };
   const bankName = bankNames[bankPrefix] || `${bankPrefix} Bank Branch`;
-
   const masked = `XXXXXX${cleanAccount.slice(-4)}`;
-  const timestamp = new Date().toISOString();
-  const utr = `PDRP${Date.now().toString(36).toUpperCase().slice(-8)}${cleanAccount.slice(-4)}`;
 
   return {
-    success: true,
-    referenceId: `pdrp_ref_${Date.now()}`,
-    utrNumber: utr.padEnd(16, "0").slice(0, 16),
+    success: false,
+    referenceId: "",
+    utrNumber: "",
     accountNumberMasked: masked,
     ifsc: cleanIfsc,
     bankName,
     beneficiaryName: expectedLegalName.toUpperCase(),
-    nameMatchConfidence: 98,
-    amountCreditedPaise: 100, // ₹1.00 penny drop
-    timestamp,
+    nameMatchConfidence: 0,
+    amountCreditedPaise: 0,
+    timestamp: new Date().toISOString(),
   };
 }
 

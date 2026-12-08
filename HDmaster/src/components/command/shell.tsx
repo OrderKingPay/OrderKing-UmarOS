@@ -286,7 +286,7 @@ export function CommandShell() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg text-muted">
         <OrderKingMark className="size-10" />
         <p className="font-display text-xl text-fg">Umar OS</p>
-        <p className="text-xs text-emerald-400 font-mono tracking-wider">OPERATIONS COMMAND CENTER</p>
+        <p className="text-xs text-emerald-400 font-mono tracking-wider">OPERATIONS</p>
         <div className="h-24 w-72 animate-pulse rounded-[24px] bg-surface" />
       </div>
     );
@@ -507,7 +507,7 @@ export function CommandShell() {
               <OrderKingMark className="size-8" />
               <div>
                 <p className="font-display text-base font-bold leading-none">OrderKing Admin</p>
-                <p className="text-[10px] uppercase tracking-wider text-muted">Operations Hub</p>
+                <p className="text-[10px] uppercase tracking-wider text-muted">Operations</p>
               </div>
             </Link>
             <button
@@ -771,7 +771,7 @@ export function CommandShell() {
                   </h2>
                 </div>
                 <p className="mt-0.5 text-xs text-muted">
-                  Active World: <strong className="text-fg">{currentRouteWorld.label}</strong> ({currentRouteWorld.shortTitle}) · Route <code className="font-mono">{pathname}</code>
+                  Section: <strong className="text-fg">{currentRouteWorld.label}</strong> ({currentRouteWorld.shortTitle})
                 </p>
               </div>
               <button
@@ -788,7 +788,7 @@ export function CommandShell() {
               {/* Section 1: Live Page Layout & Display Controls */}
               <div className="rounded-2xl border border-border bg-elevated/40 p-4 space-y-3">
                 <h3 className="text-sm font-bold text-fg">
-                  1. Customize This Page&apos;s Layout &amp; Refresh
+                  Layout &amp; Refresh
                 </h3>
                 <div className="space-y-2.5">
                   <div>
@@ -882,7 +882,7 @@ export function CommandShell() {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-fg">
-                      2. {currentRouteWorld.label} — Categories &amp; Options
+                      {currentRouteWorld.label}
                     </h3>
                     <p className="text-[11px] text-muted">
                       {currentRouteWorld.shortTitle}

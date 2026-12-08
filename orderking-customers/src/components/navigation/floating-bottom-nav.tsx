@@ -323,7 +323,7 @@ export function CustomerFloatingBottomNav({ className, onOpenAi }: FloatingBotto
                 </span>
               </Link>
 
-              {/* 3. SEPARATE DINING PILL (Luxury Navy-Blue with Golden Text Dining, Right & Left Icons Same Size) */}
+              {/* Dining pill */}
               <Link
                 to="/dining"
                 preload="intent"

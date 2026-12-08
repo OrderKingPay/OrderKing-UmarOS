@@ -104,8 +104,6 @@ export const en = {
     received: "Received at",
     items: "Dishes",
     prepTime: "Kitchen Prep Time",
-    simulateRider: "Test Fleet Dispatch",
-    simulateRiderHint: "Available in test environments. Production orders dispatch verified delivery partners automatically.",
   },
   kitchen: {
     title: "Kitchen Display System",

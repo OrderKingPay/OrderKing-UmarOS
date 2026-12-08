@@ -342,7 +342,7 @@ export class LiveOrchestrationEngine {
           vendor: adapter.vendor,
           model: res.model,
           output: res.text,
-          confidenceScore: res.text.trim().length > 0 ? 95 : 0,
+          confidenceScore: adapter.vendor === "LocalFallback" ? 0 : res.text.trim().length > 0 ? 95 : 0,
           tokensUsed: res.tokensUsed,
           estimatedCostInr: parseFloat(costInr.toFixed(4)),
           latencyMs: res.latencyMs,
@@ -378,25 +378,27 @@ export class LiveOrchestrationEngine {
 
     // If all external failed, use local fallback notice
     if (validVerdicts.length === 0) {
-      const localAdapter = this.adapters.get("sovereign_local")!;
-      const localRes = await localAdapter.executePrompt({
-        model: "local-rule-fallback",
-        systemPrompt,
-        prompt: params.prompt,
-      });
-      validVerdicts.push({
-        providerId: localAdapter.id,
-        providerName: localAdapter.name,
-        vendor: localAdapter.vendor,
-        model: localRes.model,
-        output: localRes.text,
-        confidenceScore: 0,
-        tokensUsed: localRes.tokensUsed,
-        estimatedCostInr: 0,
-        latencyMs: localRes.latencyMs,
-        verifiedFactual: false,
-        keyInsights: ["External LLM API keys required for live AI output"],
-      });
+      const localAdapter = this.adapters.get("local_fallback");
+      if (localAdapter) {
+        const localRes = await localAdapter.executePrompt({
+          model: "local-rule-fallback",
+          systemPrompt,
+          prompt: params.prompt,
+        });
+        validVerdicts.push({
+          providerId: localAdapter.id,
+          providerName: localAdapter.name,
+          vendor: localAdapter.vendor,
+          model: localRes.model,
+          output: localRes.text,
+          confidenceScore: 0,
+          tokensUsed: localRes.tokensUsed,
+          estimatedCostInr: 0,
+          latencyMs: localRes.latencyMs,
+          verifiedFactual: false,
+          keyInsights: ["External LLM API keys required for live AI output"],
+        });
+      }
     }
 
     const totalTokens = validVerdicts.reduce((sum, v) => sum + v.tokensUsed.total, 0);

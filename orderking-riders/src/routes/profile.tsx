@@ -50,61 +50,61 @@ type LegalSection = {
 const LEGAL_SECTIONS: ReadonlyArray<LegalSection> = [
   {
     id: "agreement",
-    title: "Independent Delivery Partner Agreement",
-    subtitle: "Scope of principal-to-principal gig engagement, rate card & partner rights",
+    title: "Partner Agreement",
+    subtitle: "Rate card & partner terms",
     statuteBadge: "Code on Social Security, 2020",
     clauses: [
       {
-        heading: "1. Independent Gig Engagement",
-        body: "You engage with Orderkingpay on a non-exclusive, principal-to-principal basis as an Independent Delivery Partner. You retain full freedom to choose your online hours, book optional shift slots, and accept or decline dispatch offers.",
+        heading: "1. Independent Partner",
+        body: "You work with Orderkingpay on a principal-to-principal basis and choose your own shift hours and offers.",
       },
       {
-        heading: "2. Transparent Per-Order Rate Card",
-        body: "Every delivery offer displays the confirmed expected payout before acceptance. Payouts enforce a statutory base floor of ₹35.00 (3,500 paise) for the first 2 km, plus ₹12.00/km distance compensation beyond 2 km, and ₹1.00/minute restaurant wait-time compensation after 6 minutes past arrival.",
+        heading: "2. Per-Order Rate Card",
+        body: "Each offer shows your payout up front: ₹35.00 base (first 2 km), ₹12.00/km distance slab, and ₹1.00/min wait pay after 6 mins.",
       },
       {
-        heading: "3. Direct Customer Tip Pass-Through & Documented Dispute Review",
-        body: "Customer tips are credited in full directly to your partner ledger without platform commission. No unilateral or arbitrary monetary penalties are levied; any cash or order discrepancy is subject to documented audit and partner grievance review.",
+        heading: "3. Tips & Disputes",
+        body: "100% of customer tips go to you. Order or cash discrepancies can be disputed in Support.",
       },
     ],
   },
   {
     id: "privacy",
-    title: "Rider Privacy Policy & Location Data Usage",
-    subtitle: "Strict on-duty GPS telemetry, data minimization & retention limits",
+    title: "Privacy & GPS Usage",
+    subtitle: "On-duty location only",
     statuteBadge: "IT Act, 2000 & DPDP Act, 2023",
     clauses: [
       {
-        heading: "1. Strictly On-Duty Location Collection",
-        body: "GPS coordinates are collected only when your duty status is set to ONLINE or BUSY on an active delivery. When you switch to OFFLINE, background and foreground location tracking halts immediately.",
+        heading: "1. On-Duty Location Only",
+        body: "GPS is read only while ONLINE or on an active delivery, and stops when you go OFFLINE.",
       },
       {
-        heading: "2. Purpose of Telemetry & Customer Privacy Masking",
-        body: "Location pings are used solely for proximity dispatch matching, live order ETA calculation, route navigation, and emergency SOS response. Customer phone numbers and exact doorstep details are masked outside active delivery states.",
+        heading: "2. Dispatch & Masking",
+        body: "Coordinates are used for order matching, ETA, and SOS. Customer contacts stay masked outside active orders.",
       },
       {
-        heading: "3. Rolling Retention & KYC Document Security",
-        body: "Operational GPS breadcrumbs are automatically pruned after 24 hours (capped at the latest 40 pings). KYC records (Driving Licence, RC, Government ID, and UPI/Bank details) are encrypted and used exclusively for identity verification and statutory payouts.",
+        heading: "3. Retention & KYC Security",
+        body: "GPS breadcrumbs prune automatically after 24 hours. KYC records are stored encrypted for verification and payouts.",
       },
     ],
   },
   {
     id: "settlement",
-    title: "COD Floating Cash & Weekly Settlement Policy",
-    subtitle: "Direct bank payouts, TDS u/s 194-O & dispute resolution",
+    title: "COD & Settlement Policy",
+    subtitle: "Wednesday payouts & TDS u/s 194-O",
     statuteBadge: "Income Tax Act Sec 194-O",
     clauses: [
       {
-        heading: "1. Payout Cycles & Wednesday Settlement",
-        body: "All earnings, incentives, tips, and COD collections are recorded with complete transaction transparency to prevent discrepancies. Net payable balances are settled every Wednesday via NEFT/IMPS to your verified bank account or UPI ID.",
+        heading: "1. Weekly Settlement",
+        body: "Balances settle every Wednesday via NEFT/IMPS to your verified bank or UPI account.",
       },
       {
-        heading: "2. COD Floating Cash Limit (₹2,000 Ceiling)",
-        body: "Cash collected from Cash-on-Delivery (COD) orders is held in trust and offset against your weekly payout ledger or reconciled via instant UPI QR / gateway deposits. If unreconciled COD cash reaches ₹2,000.00, new COD dispatches pause automatically while prepaid orders remain active.",
+        heading: "2. COD Cash Limit (₹2,000)",
+        body: "COD cash is settled weekly or deposited via UPI QR. New COD offers pause once cash in hand reaches ₹2,000.",
       },
       {
-        heading: "3. Statutory TDS & Grievance Redressal Officer",
-        body: "Where applicable under Section 194-O of the Income Tax Act, 1961, statutory TDS at 1% is accounted for on gross credits. For payout or ledger disputes, raise a ticket under Support - Cash / Payment Issue or contact Orderkingpay Partner Support via in-app Help Center.",
+        heading: "3. TDS & Support",
+        body: "Statutory 1% TDS applies where mandated under Section 194-O. Raise payout queries in Support.",
       },
     ],
   },
@@ -211,8 +211,8 @@ function Page() {
                 <ShieldCheck className="size-4" />
               </span>
               <div>
-                <CardTitle className="text-base font-bold">KYC &amp; Vehicle Details</CardTitle>
-                <CardMeta>Verified driving license, RC, and ID documents</CardMeta>
+                <CardTitle className="text-base font-bold">KYC &amp; Vehicle</CardTitle>
+                <CardMeta>License, RC &amp; ID</CardMeta>
               </div>
             </div>
             <Badge tone={rider?.kycStatus === "VERIFIED" ? "online" : "busy"} className="gap-1 font-mono">
@@ -246,19 +246,23 @@ function Page() {
               <p className="text-[10px] text-muted-foreground">{rider?.vehicleRegistration ? "Vehicle registered" : "Submit RC plate in KYC"}</p>
             </div>
 
-            {/* Insulated Thermal Bag Verification */}
-            <div className="rounded-xl bg-emerald-500/10 p-3 border border-emerald-500/30 space-y-1">
-              <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-300">
+            {/* Settlement UPI Account */}
+            <div className="rounded-xl bg-muted/30 p-3 border border-border/60 space-y-1">
+              <div className="flex items-center justify-between text-muted-foreground">
                 <span className="font-semibold flex items-center gap-1">
                   <ShoppingBag className="size-3.5" />
-                  Thermal Bag
+                  Payout UPI
                 </span>
-                <span className="text-[10px] font-bold">FSSAI Norms</span>
+                <span className={`text-[10px] font-bold ${rider?.payoutUpi ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+                  {rider?.payoutUpi ? "Linked" : "Pending"}
+                </span>
               </div>
-              <p className="text-xs font-bold text-foreground">
-                {rider?.kycStatus === "VERIFIED" ? "Insulated Bag Verified" : "Pending KYC Verification"}
+              <p className="font-mono text-xs font-bold text-foreground truncate">
+                {rider?.payoutUpi || "Add UPI ID"}
               </p>
-              <p className="text-[10px] text-muted-foreground">Dual hot/cold compartments &amp; tamper-proof seal ready</p>
+              <p className="text-[10px] text-muted-foreground">
+                {rider?.payoutBankLast4 ? `Bank •••• ${rider.payoutBankLast4}` : "For Wednesday & instant payouts"}
+              </p>
             </div>
 
             {/* Govt Identity DigiLocker / Aadhaar */}
@@ -275,9 +279,9 @@ function Page() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/60 text-xs">
-            <span className="text-muted-foreground">{rider?.kycStatus === "VERIFIED" ? "Documents verified for active delivery." : "Complete KYC verification to activate dispatch."}</span>
+            <span className="text-muted-foreground">{rider?.kycStatus === "VERIFIED" ? "KYC verified" : "Complete KYC"}</span>
             <Link to="/onboarding" className="text-primary font-bold hover:underline inline-flex items-center gap-1">
-              Manage KYC Identity &amp; Vehicle Documents <ArrowRight className="size-3" />
+              Manage KYC <ArrowRight className="size-3" />
             </Link>
           </div>
         </Card>
@@ -290,9 +294,9 @@ function Page() {
                 <Gift className="size-5" />
               </span>
               <div>
-                <CardTitle className="text-sm font-bold">Partner Benefits &amp; Rewards</CardTitle>
+                <CardTitle className="text-sm font-bold">Benefits &amp; Cover</CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  Statutory ₹35 base fare, ₹10L on-duty accident cover &amp; partner hubs
+                  Rate card, Social Security cover &amp; payouts
                 </p>
               </div>
             </div>
@@ -315,10 +319,10 @@ function Page() {
               </span>
               <div>
                 <CardTitle className="text-base">
-                  Self-Service Payout, Zones &amp; Emergency Contact
+                  Payout &amp; Settings
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  Update your settlement UPI, preferred zones, and emergency contact anytime without resetting KYC verification
+                  Update UPI, zones &amp; emergency contact
                 </p>
               </div>
             </div>
@@ -468,11 +472,11 @@ function Page() {
           </div>
         </Card>
 
-        {/* Rider Partner Legal, Agreements & Compliance Center */}
+        {/* Legal & Policies */}
         <Card className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <CardTitle>Rider Partner Legal, Agreements &amp; Compliance Center</CardTitle>
+              <CardTitle>Legal &amp; Policies</CardTitle>
               <CardMeta className="mt-1">
                 {DEFAULT_BRANDING.legalCompanyName} · {DEFAULT_BRANDING.domain}
               </CardMeta>

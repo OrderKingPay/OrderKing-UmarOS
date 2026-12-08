@@ -411,7 +411,7 @@ export function OrderKingSparkModal({
     const sparkMsg: ChatMessage = {
       id: `spark-stockout-${Date.now()}`,
       sender: "spark",
-      text: "Select any dish below to mark it as Sold Out (86) or restore it to Available stock. Active on customer apps in real time.",
+      text: "Toggle dish stock status (live on customer app):",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       actionCardType: "STOCKOUT",
     };
@@ -424,7 +424,7 @@ export function OrderKingSparkModal({
     const sparkMsg: ChatMessage = {
       id: `spark-rush-${Date.now()}`,
       sender: "spark",
-      text: "Kitchen rush buffer controls: Adjust your preparation time buffer to prevent late order penalties during peak dinner or lunch hours.",
+      text: "Kitchen rush prep buffer:",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       actionCardType: "RUSH",
     };
@@ -432,7 +432,7 @@ export function OrderKingSparkModal({
     speakResponse(sparkMsg.text);
   };
 
-  // Quick Action: Daily Shift Financial Recon (100% Live PostgreSQL Data)
+  // Quick Action: Daily Shift Financial Recon (Live PostgreSQL Data)
   const triggerReconAction = () => {
     const deliveredOrders = dashQ.data?.todayDeliveredOrders ?? [];
     const commissionBps = dashQ.data?.commissionBps ?? vendor.selected?.commissionBps ?? 2500;
@@ -483,7 +483,7 @@ export function OrderKingSparkModal({
       const sparkMsg: ChatMessage = {
         id: `spark-dispute-${Date.now()}`,
         sender: "spark",
-        text: "No active customer complaints or packaging disputes. Kitchen operations running smoothly.",
+        text: "No active disputes.",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setMessages((prev) => [...prev, sparkMsg]);
@@ -522,7 +522,7 @@ export function OrderKingSparkModal({
     const sparkMsg: ChatMessage = {
       id: `spark-combos-${Date.now()}`,
       sender: "spark",
-      text: "Menu Intelligence: Here are high-converting combo pairings recommended from your active dishes to expand Average Order Value (AOV):",
+      text: "Combo ideas from active dishes:",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       actionCardType: "COMBOS",
       comboData: combos,

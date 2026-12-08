@@ -686,11 +686,11 @@ function CheckoutPage() {
                     <div>
                       <div className="flex items-center gap-1.5">
                         <span className="block font-display text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                          Donate ₹2 to Feeding India — feed a daily wage earner or child in need
+                          Donate ₹2 to Feeding India
                         </span>
                         <BillTooltip
-                          title="Feeding India Initiative"
-                          text="Your ₹2 micro-donation goes directly to Feeding India hunger relief programs supporting daily wage earners and underprivileged children."
+                          title="Feeding India"
+                          text="Optional ₹2 contribution to Feeding India."
                         />
                       </div>
                       <span className="block text-xs text-zinc-500">
@@ -1090,7 +1090,7 @@ function CheckoutPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-zinc-500">
-                        Instant gateway verification via any UPI app, NetBanking, or Credit/Debit Cards
+                        Pay via any UPI app, NetBanking, or Credit/Debit Cards
                       </p>
                     </div>
                   </label>
@@ -1142,8 +1142,8 @@ function CheckoutPage() {
                     <div className="flex items-start gap-2.5 rounded-2xl bg-orange-500/10 border border-orange-500/30 p-3.5 text-xs text-orange-950 dark:text-orange-200">
                       <Moon className="size-4 text-orange-500 shrink-0 mt-0.5" />
                       <div>
-                        <strong className="font-bold block">Late-Night Rider Safety Lockout Active (11:00 PM – 04:00 AM IST)</strong>
-                        <span>Cash on Delivery is locked at night to ensure delivery partner physical safety. Direct NPCI UPI (<strong className="font-mono font-bold text-orange-900 dark:text-orange-300">orderking@ybl</strong>) and KingPay Wallet are active and operational.</span>
+                        <strong className="font-bold block">Night COD Unavailable (11 PM – 4 AM)</strong>
+                        <span>Cash on Delivery is unavailable overnight. Pay via UPI (<strong className="font-mono font-bold text-orange-900 dark:text-orange-300">orderking@ybl</strong>) or KingPay Wallet.</span>
                       </div>
                     </div>
                   )}
@@ -1178,7 +1178,7 @@ function CheckoutPage() {
                       </div>
                       <p className="mt-1 text-xs text-zinc-500">
                         {isLateNight
-                          ? "Locked for rider safety between 11:00 PM and 4:00 AM IST. Verified NPCI UPI & prepaid rails are active."
+                          ? "Unavailable 11 PM – 4 AM. Use UPI or prepaid."
                           : isCodEligible
                             ? "Pay cash or scan rider's QR code upon delivery"
                             : `Cash on Delivery is unavailable for orders above ${formatPaise(codMaxPaise, { locale })}.`}
@@ -1267,8 +1267,8 @@ function CheckoutPage() {
                             <span>Delivery Fee</span>
                           </span>
                           <BillTooltip
-                            title="Distance Slab Delivery"
-                            text="Calculated using verified distance slabs: Base delivery 0-3km (₹25-₹35), 3-7km (+₹10/km), >7km (+₹14/km) plus any active dynamic surge."
+                            title="Delivery Fee"
+                            text="Base slab (0–3 km) + distance fee + active surge."
                           />
                           {quote.data.quote.surgeFeePaise > 0 && (
                             <span className="rounded-full bg-gradient-to-r from-[#B85D19] to-[#C2410C] text-white text-[9px] font-black uppercase px-2 py-0.5 flex items-center gap-0.5 shadow-2xs animate-pulse">
@@ -1330,7 +1330,7 @@ function CheckoutPage() {
                           <span className="text-zinc-700 dark:text-zinc-300">Small Cart Fee</span>
                           <BillTooltip
                             title="Small Cart Fee"
-                            text="Standard ₹25.00 fee applied for orders with food value under ₹149.00 to maintain logistics viability and fair rider payouts."
+                            text="Applied when food subtotal is under ₹149."
                           />
                         </div>
                         <span className="tabular-nums font-semibold text-zinc-800 dark:text-zinc-200">
@@ -1347,7 +1347,7 @@ function CheckoutPage() {
                         </span>
                         <BillTooltip
                           title="Platform Fee"
-                          text="This fee helps maintain 24/7 platform support and secure order processing."
+                          text="Covers order processing and platform maintenance."
                         />
                       </div>
                       <span className="tabular-nums font-extrabold text-orange-950 dark:text-orange-200">

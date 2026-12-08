@@ -23,7 +23,6 @@ import {
   validateBankAccount,
   lookupIfscDetails,
   compareAccountHolderName,
-  executePennyDropVerification,
   type PennyDropRequest,
   type PennyDropResponse,
 } from "@/lib/merchant-kyc";

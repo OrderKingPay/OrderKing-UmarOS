@@ -260,7 +260,7 @@ export const getUmarOSStats = createServerFn({ method: "GET" })
         sql<RestaurantRow>`SELECT id, name, status FROM restaurants ORDER BY id DESC LIMIT 10`,
         sql<RiderRow>`SELECT id, coalesce(full_name, id) as name, status FROM riders ORDER BY id DESC LIMIT 10`,
         sql<OrderRow>`SELECT id, status FROM orders ORDER BY id DESC LIMIT 10`,
-        sql<{ id: string; action: string; target_type: string | null; target_id: string | null; reason: string | null; created_at: string }>`SELECT id, action, target_type, target_id, reason, created_at FROM audit_log ORDER BY created_at DESC LIMIT 20`,
+        sql<{ id: string; action: string; target_type: string | null; target_id: string | null; reason: string | null; created_at: string }>`SELECT id, action, target_type, target_id, reason, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 20`,
       ]);
 
       const [
@@ -380,6 +380,7 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
     const updatedAt = new Date().toISOString();
     const { ensureWorkspace, appendAudit, nid } = await import("@/lib/orderking/server/workspace.server");
     const { requirePermission } = await import("@/lib/orderking/rbac");
+    const { resolveRestaurantCityAndZone } = await import("@/lib/orderking/server/queries.server");
     const ws = await ensureWorkspace(context.userId);
     requirePermission(ws.ctx, "approve_restaurants");
 
@@ -388,15 +389,17 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
       id: string;
       name: string;
       address: string;
-      city_id: string;
-      zone_id: string;
+      city: string;
+      service_area: string;
+      city_id: string | null;
+      zone_id: string | null;
       lat: number;
       lng: number;
       phone: string;
       fssai_number: string;
       commission_bps: number;
     }>`
-      SELECT id, name, address, city_id, zone_id, lat, lng, phone, fssai_number, commission_bps
+      SELECT id, name, address, city, service_area, city_id, zone_id, lat, lng, phone, fssai_number, commission_bps
       FROM restaurants
       WHERE id = ${data.restaurantId}
       LIMIT 1
@@ -408,37 +411,32 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
     const rLng = typeof rRow.lng === "number" ? rRow.lng : parseFloat(String(rRow.lng ?? ""));
     const hasValidRestCoords = !Number.isNaN(rLat) && !Number.isNaN(rLng) && rLat >= 6 && rLat <= 38 && rLng >= 68 && rLng <= 98;
 
-    const existingOutlets = await sql<{ id: string; lat: number; lng: number }>`
-      SELECT id, lat, lng FROM restaurant_outlets WHERE restaurant_id = ${data.restaurantId}
+    const existingOutlets = await sql<{ id: string; zone_id: string | null; lat: number; lng: number }>`
+      SELECT id, zone_id, lat, lng FROM restaurant_outlets WHERE restaurant_id = ${data.restaurantId}
     `;
+    const loc = await resolveRestaurantCityAndZone(
+      sql,
+      rRow,
+      existingOutlets,
+      hasValidRestCoords ? rLat : null,
+      hasValidRestCoords ? rLng : null,
+    );
 
     if (existingOutlets.length === 0) {
       if (!hasValidRestCoords) {
         throw new Error(`Cannot activate restaurant "${rRow.name || data.restaurantId}" without valid geographic coordinates (lat: 6..38, lng: 68..98).`);
       }
-      let zoneId = rRow.zone_id ? String(rRow.zone_id) : "";
-      if (zoneId) {
-        const zRows = await sql<{ id: string }>`SELECT id FROM service_zones WHERE id = ${zoneId} LIMIT 1`;
-        if (!zRows[0]) zoneId = "";
-      }
-      if (!zoneId && rRow.city_id) {
-        const zRows = await sql<{ id: string }>`SELECT id FROM service_zones WHERE city_id = ${rRow.city_id} ORDER BY active DESC LIMIT 1`;
-        if (zRows[0]) zoneId = zRows[0].id;
-      }
-      if (!zoneId) {
-        const zRows = await sql<{ id: string }>`SELECT id FROM service_zones ORDER BY active DESC LIMIT 1`;
-        if (zRows[0]) zoneId = zRows[0].id;
-      }
-      if (!zoneId) {
+      if (!loc.zoneId) {
         throw new Error("Cannot activate restaurant: no service_zones configured in system.");
       }
       const outletId = nid("outl");
+      const areaLabel = rRow.city || loc.cityName || loc.cityId || "Main Area";
       await sql`
         INSERT INTO restaurant_outlets (
           id, restaurant_id, zone_id, name, address_line, area, lat, lng, phone, fssai_number, data_label, open_override, active, commission_bps
         ) VALUES (
-          ${outletId}, ${data.restaurantId}, ${zoneId}, ${rRow.name || "Main Outlet"},
-          ${rRow.address || "Main Road"}, ${rRow.city_id || "Main Area"}, ${rLat}, ${rLng},
+          ${outletId}, ${data.restaurantId}, ${loc.zoneId}, ${rRow.name || "Main Outlet"},
+          ${rRow.address || "Main Road"}, ${areaLabel}, ${rLat}, ${rLng},
           ${rRow.phone || null}, ${rRow.fssai_number || null}, 'REAL', true, true, ${rRow.commission_bps ?? 1500}
         )
       `;
@@ -459,7 +457,9 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
       }
       await sql`
         UPDATE restaurant_outlets
-        SET active = true, data_label = 'REAL'
+        SET active = true,
+            data_label = 'REAL',
+            zone_id = COALESCE(NULLIF(zone_id, ''), ${loc.zoneId || null})
         WHERE restaurant_id = ${data.restaurantId}
       `;
     }
@@ -469,7 +469,11 @@ export const approveRestaurantFn = createServerFn({ method: "POST" })
       SET status = 'ACTIVE',
           verification_status = 'VERIFIED',
           active = true,
-          data_label = 'REAL'
+          kyc_status = 'VERIFIED',
+          data_label = 'REAL',
+          data_mode = 'LIVE',
+          city_id = COALESCE(NULLIF(city_id, ''), ${loc.cityId || null}),
+          zone_id = COALESCE(NULLIF(zone_id, ''), ${loc.zoneId || null})
       WHERE id = ${data.restaurantId}
     `;
 
@@ -1063,6 +1067,7 @@ export const Route = createFileRoute("/")({
         recentRestaurants: [] as RestaurantRow[],
         recentRiders: [] as RiderRow[],
         recentOrders: [] as OrderRow[],
+        recentAuditLogs: [] as { id: string; text: string; time: string }[],
         savedSettings: {} as Record<string, Record<string, any>>,
       };
     }
@@ -1291,10 +1296,10 @@ const TEN_WORLDS: WorldDefinition[] = [
       },
       {
         key: "instantT0Payouts",
-        label: "Instant Same-Day (T+0) Partner Payouts",
+        label: "Same-Day (T+0) Partner Payouts",
         type: "toggle",
         description:
-          "Settle restaurant and rider earnings immediately upon order delivery.",
+          "Settle restaurant and rider earnings on order delivery.",
         defaultValue: true,
       },
       {
@@ -1421,12 +1426,12 @@ const TEN_WORLDS: WorldDefinition[] = [
   {
     id: "umarai",
     number: 6,
-    navLabel: "Umar AI",
+    navLabel: "AI Ops",
     emoji: "AI",
     icon: Bot,
-    title: "Umar AI Command Center",
+    title: "AI Operations",
     explanation:
-      "Executive natural language assistant, automated tool calls, and model benchmarks.",
+      "Operational queries, automated tools, and approvals.",
     tabs: [
       { id: "dashboard", label: "Overview" },
       { id: "ask-ai", label: "AI Console" },
@@ -1651,7 +1656,7 @@ const TEN_WORLDS: WorldDefinition[] = [
         label: "Emergency Alert Response Target (Minutes)",
         type: "number",
         unit: "min",
-        description: "Target response time for Tier-1 Emergency alerts.",
+        description: "Target response time for Priority Emergency alerts.",
         defaultValue: 5,
       },
       {
@@ -1882,7 +1887,7 @@ const SIXTEEN_SPECIALIST_TEAMS = [
   {
     id: "team-04",
     name: "Team 4: King Pay T+0 Split Payouts & Wallet",
-    role: "Instant split settlement to restaurants and riders upon delivery.",
+    role: "Split settlement to restaurants and riders upon delivery.",
     worldId: "kingpay" as WorldId,
     tabId: "profit",
   },
@@ -1895,8 +1900,8 @@ const SIXTEEN_SPECIALIST_TEAMS = [
   },
   {
     id: "team-06",
-    name: "Team 6: UMAR OS Operations Command Center",
-    role: "Central operations console, live dashboards, and PostgreSQL settings.",
+    name: "Team 6: Operations Console",
+    role: "Central operations console, live metrics, and PostgreSQL settings.",
     worldId: "home" as WorldId,
     tabId: "dashboard",
   },
@@ -2193,7 +2198,7 @@ function UmarOSDashboard() {
         setWorldSettings((prev) => {
           const next = { ...prev };
           for (const w of TEN_WORLDS) {
-            if (parsed[w.id]) {
+            if (parsed[w.id] && !loaderData?.savedSettings?.[`world_${w.id}`]) {
               next[w.id] = { ...next[w.id], ...parsed[w.id] };
             }
           }
@@ -3240,9 +3245,9 @@ function UmarOSDashboard() {
               {activeWorldId === "umarai" && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   <ResultMetricCard
-                    label="Specialist AI Teams"
-                    value="16 Teams"
-                    sub="All 16 platform modules active"
+                    label="Operations Modules"
+                    value="16"
+                    sub="Active platform routes"
                   />
                   <ResultMetricCard
                     label="AI Commands Run"
@@ -3358,9 +3363,9 @@ function UmarOSDashboard() {
               {activeWorldId === "settings" && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   <ResultMetricCard
-                    label="Total Separated Worlds"
-                    value="10 Worlds"
-                    sub="All customizable & persisted"
+                    label="Configured Modules"
+                    value="10 Modules"
+                    sub="Saved in PostgreSQL"
                   />
                   <ResultMetricCard
                     label="Supported Languages"
@@ -3623,9 +3628,9 @@ function UmarOSDashboard() {
                 {activeWorldId === "settings" && (
                   <>
                     <ActionCard
-                      title="Edit All 10 Worlds in One Place"
-                      description="Review and save customizations for every World from the Master Controls tab."
-                      buttonLabel="Open All 10 Worlds Controls"
+                      title="Module Controls"
+                      description="Review and save configuration across all platform modules."
+                      buttonLabel="Open All Controls"
                       onClick={() => selectSubTab("all-worlds")}
                     />
                     <ActionCard
@@ -4121,7 +4126,7 @@ function UmarOSDashboard() {
                   {
                     mode: "Intercity Buses",
                     partner: "AC Sleeper & State Bus Aggregator",
-                    share: "Instant Seat Confirmation",
+                    share: "Live Seat Confirmation",
                   },
                 ].map((item) => (
                   <div
@@ -4276,10 +4281,7 @@ function UmarOSDashboard() {
 
                     <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between gap-2">
                       <a
-                        href={`https://www.google.com/search?q=${encodeURIComponent(String(
-// @ts-ignore
-                          trip.pnr + " live status"
-                         ?? ""))}`}
+                        href={trip.mode === "Train" ? "https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html" : "https://www.airindia.com/in/en/manage/booking.html"}
                         target="_blank"
                         rel="noreferrer"
                         className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
@@ -4309,7 +4311,7 @@ function UmarOSDashboard() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold uppercase text-indigo-600">EDU</span>
                   <h2 className="text-base font-black text-slate-900">
-                    10-Language AI Tutor & Voice Lessons
+                    3-Language Voice Tutor & Lessons (English, Hindi, Bengali)
                   </h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                     {completedLessons.length}/4 Completed

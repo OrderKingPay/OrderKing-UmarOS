@@ -14,7 +14,13 @@ import {
 } from "@/lib/rider/money";
 import { useI18n } from "@/lib/rider/i18n-context";
 import type { Delivery } from "@/lib/rider/types";
-import { createTicketFn, getHistoryFn, getPerformanceFn } from "@/lib/server/rider-fns";
+import {
+  bootstrapRiderFn,
+  createTicketFn,
+  getHistoryFn,
+  getPerformanceFn,
+  saveProfileFn,
+} from "@/lib/server/rider-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -29,7 +35,7 @@ import {
   Route as RouteIcon,
   Search,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   OPERATIONAL_SHIFT_SLOTS,
   BOOKED_GIGS_STORAGE_KEY,
@@ -44,6 +50,34 @@ export const Route = createFileRoute("/history")({
 });
 
 const formatINR = formatPaise;
+
+const SHIFTS_TAG_RE = /\[SHIFTS:([^\]]*)\]/;
+
+function parseShiftsFromNotes(notes?: string | null): Record<string, string[]> {
+  const m = notes?.match(SHIFTS_TAG_RE);
+  if (!m?.[1]) return {};
+  const out: Record<string, string[]> = {};
+  for (const entry of m[1].split("|")) {
+    const [dateKey, slotsRaw] = entry.split("=");
+    if (dateKey && slotsRaw) {
+      const slots = slotsRaw.split(",").map((s) => s.trim()).filter(Boolean);
+      if (slots.length > 0) out[dateKey.trim()] = slots;
+    }
+  }
+  return out;
+}
+
+function mergeShiftsIntoNotes(notes: string, shifts: Record<string, string[]>): string {
+  const cleaned = notes.replace(SHIFTS_TAG_RE, "").trim().replace(/\s*\|\s*$/, "");
+  const encoded = Object.entries(shifts)
+    .filter(([, slots]) => slots.length > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([d, slots]) => `${d}=${slots.join(",")}`)
+    .join("|");
+  if (!encoded) return cleaned;
+  return cleaned ? `${cleaned} | [SHIFTS:${encoded}]` : `[SHIFTS:${encoded}]`;
+}
 
 type HistoryRow = Awaited<ReturnType<typeof getHistoryFn>>[number];
 type StatusFilter = "ALL" | "DELIVERED" | "CANCELLED" | "COD";
@@ -86,6 +120,7 @@ export function Page() {
 
   const [selectedShiftDay, setSelectedShiftDay] = useState<"today" | "tomorrow">("today");
   const [bookedSlotsByDay, setBookedSlotsByDay] = useState<Record<string, string[]>>({});
+  const riderNotesRef = useRef("");
 
   const todayIso = getIsoDateOffset(0);
   const tomorrowIso = getIsoDateOffset(1);
@@ -110,11 +145,27 @@ export function Page() {
     }
   }, [todayIso, tomorrowIso]);
 
+  useEffect(() => {
+    void bootstrapRiderFn()
+      .then((r) => {
+        riderNotesRef.current = r?.availabilityNotes ?? "";
+        const remote = parseShiftsFromNotes(riderNotesRef.current);
+        if (Object.keys(remote).length > 0) {
+          setBookedSlotsByDay((prev) => ({ ...remote, ...prev }));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   function toggleSlotBooking(slotId: string) {
     const current = bookedSlotsByDay[activeShiftDateIso] ?? [];
     const exists = current.includes(slotId);
     const updated = exists ? current.filter((x) => x !== slotId) : [...current, slotId];
-    setBookedSlotsByDay((prev) => ({ ...prev, [activeShiftDateIso]: updated }));
+    const nextByDay = { ...bookedSlotsByDay, [activeShiftDateIso]: updated };
+    setBookedSlotsByDay(nextByDay);
+    const mergedNotes = mergeShiftsIntoNotes(riderNotesRef.current, nextByDay);
+    riderNotesRef.current = mergedNotes;
+    void saveProfileFn({ data: { availabilityNotes: mergedNotes } }).catch(() => undefined);
     try {
       window.localStorage.setItem(
         `${BOOKED_GIGS_STORAGE_KEY}_${activeShiftDateIso}`,
@@ -126,10 +177,10 @@ export function Page() {
     const slot = OPERATIONAL_SHIFT_SLOTS.find((s) => s.id === slotId);
     if (!exists) {
       toast.success(
-        `Gig Booked: ${slot?.label || slotId} (${slot?.window || activeShiftDateIso}).`,
+        `Shift booked: ${slot?.label || slotId} (${slot?.window || activeShiftDateIso}).`,
       );
     } else {
-      toast.info(`Gig Cancelled: ${slot?.label || slotId} slot released.`);
+      toast.info(`Shift cancelled: ${slot?.label || slotId}.`);
     }
   }
 
@@ -156,7 +207,7 @@ export function Page() {
     void getHistoryFn({ data: { preset } })
       .then(setTrips)
       .catch((e: unknown) => setError(errorMessage(e, t("connectionLostBody"))));
-    void getPerformanceFn().then(setPerf).catch(() => undefined);
+    void getPerformanceFn().then(setPerf).catch((e: unknown) => setError((prev) => prev ?? errorMessage(e, t("connectionLostBody"))));
   }, [preset, t]);
 
   const tripSummary = useMemo(() => {
@@ -374,7 +425,7 @@ export function Page() {
                   <CalendarClock className="size-5" />
                 </span>
                 <div>
-                  <CardTitle className="text-base font-bold">Shift Slot Planner</CardTitle>
+                  <CardTitle className="text-base font-bold">Shift Slots</CardTitle>
                   <p className="text-xs text-muted-foreground">
                     Available shifts for {activeShiftDateIso} · {activeDayBookedSlots.length} slot
                     {activeDayBookedSlots.length === 1 ? "" : "s"} ({bookedHoursTotal} hrs) booked
@@ -446,9 +497,9 @@ export function Page() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h1 className="font-display text-3xl">Order History</h1>
+                <h1 className="font-display text-3xl">History</h1>
                 <p className="text-xs text-muted-foreground">
-                  Completed and past delivery orders
+                  Completed &amp; past orders
                 </p>
               </div>
               <Button
@@ -458,7 +509,7 @@ export function Page() {
                 onClick={exportTripsCsv}
               >
                 <Download className="size-3.5" />
-                Export Trip Statement (CSV)
+                Export CSV
               </Button>
             </div>
 
@@ -485,7 +536,7 @@ export function Page() {
             {/* Real Trips Summary KPIs */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Card className="space-y-1 p-3.5">
-                <p className="text-xs font-medium text-muted-foreground">Total Completed Trips</p>
+                <p className="text-xs font-medium text-muted-foreground">Completed</p>
                 <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
                   {tripSummary.completedCount}
                 </p>
@@ -496,19 +547,19 @@ export function Page() {
               </Card>
 
               <Card className="space-y-1 p-3.5">
-                <p className="text-xs font-medium text-muted-foreground">Total Distance Covered</p>
+                <p className="text-xs font-medium text-muted-foreground">Distance</p>
                 <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
                   {tripSummary.totalDistanceKm.toFixed(1)} km
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Rate card: {formatINR(STATUTORY_BASE_FARE_PAISE)} first {STATUTORY_BASE_DISTANCE_KM} km +{" "}
-                  {formatINR(STATUTORY_DISTANCE_RATE_PER_KM_PAISE)}/km
+                  {formatINR(STATUTORY_BASE_FARE_PAISE)} / {STATUTORY_BASE_DISTANCE_KM} km + {formatINR(STATUTORY_DISTANCE_RATE_PER_KM_PAISE)}/km
+                  {""}
                 </p>
               </Card>
 
               <Card className="space-y-1 p-3.5">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Total Base + Distance + Tip Earnings
+                  Total Earnings
                 </p>
                 <p className="font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                   {formatINR(tripSummary.totalEarningsPaise)}
@@ -567,7 +618,7 @@ export function Page() {
                   ))}
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  Showing {filteredRows.length} of {trips.length} trip{trips.length === 1 ? "" : "s"}
+                  {filteredRows.length} / {trips.length}
                 </span>
               </div>
             </Card>

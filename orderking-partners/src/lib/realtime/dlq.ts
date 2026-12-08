@@ -50,7 +50,10 @@ export function calculateDlqBackoff(
   );
 
   const jitterRange = exponentialDelay * jitterFactor;
-  const jitter = Math.floor((Math.random() * 2 - 1) * jitterRange);
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  const randUnit = buf[0] / 0xffffffff;
+  const jitter = Math.floor((randUnit * 2 - 1) * jitterRange);
 
   return Math.max(baseDelayMs, exponentialDelay + jitter);
 }

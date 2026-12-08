@@ -21,14 +21,13 @@ describe("Production NPCI Direct UPI & BharatQR Integration Engine", () => {
       assert.equal(isValidVPA(PRIMARY_FOUNDER_VPA), true);
     });
 
-    it("binds secondary founder VPA to 9395065587@ybl", () => {
-      assert.equal(SECONDARY_FOUNDER_VPA, "9395065587@ybl");
+    it("binds secondary founder VPA cleanly without exposing hardcoded phone PII", () => {
+      assert.equal(SECONDARY_FOUNDER_VPA, "orderking@ybl");
       assert.equal(isValidVPA(SECONDARY_FOUNDER_VPA), true);
     });
 
-    it("contains both active founder VPAs in supported list", () => {
+    it("contains active founder VPAs in supported list", () => {
       assert.equal(SUPPORTED_FOUNDER_VPAS.includes("orderking@ybl"), true);
-      assert.equal(SUPPORTED_FOUNDER_VPAS.includes("9395065587@ybl"), true);
     });
   });
 
@@ -61,7 +60,7 @@ describe("Production NPCI Direct UPI & BharatQR Integration Engine", () => {
 
       assert.equal(qr.amountPaise, 125000);
       assert.equal(qr.amount, "1250.00");
-      assert.equal(qr.vpa, "9395065587@ybl");
+      assert.equal(qr.vpa, SECONDARY_FOUNDER_VPA);
       assert.equal(verifyBharatQRChecksum(qr.emvcoPayload), true);
     });
 

@@ -470,7 +470,7 @@ export class MilestoneEscrowEngine {
       throw new Error(`Invalid beneficiary payout UPI ID: '${params.freelancerPayoutUpi}'`);
     }
 
-    const milestoneId = `mls-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const milestoneId = `mls-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
     const platformFeeBps = params.platformFeeBps ?? 500; // 5% default
     const platformFeePaise = Math.round(params.amountPaise * (platformFeeBps / 10000));
     const gstOnFeePaise = Math.round(platformFeePaise * 0.18); // 18% GST

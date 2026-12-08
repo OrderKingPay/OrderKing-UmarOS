@@ -192,10 +192,10 @@ export function KingpaySoundboxSettingsPanel({
           </div>
           <div>
             <h2 className="font-display text-base font-bold text-gray-900 flex items-center gap-2">
-              Voice Announcements &amp; Soundbox
+              Voice Alerts &amp; Soundbox
             </h2>
             <p className="text-xs text-gray-500">
-              Clear voice alerts for new orders and payments in your kitchen's preferred language.
+              Order &amp; payout voice alerts
             </p>
           </div>
         </div>
@@ -219,10 +219,6 @@ export function KingpaySoundboxSettingsPanel({
                 </span>
               </div>
             </div>
-
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Select the language used for live voice announcements:
-            </p>
 
             {/* Quick Select Buttons */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -271,10 +267,6 @@ export function KingpaySoundboxSettingsPanel({
                 Level {volumeLevel} of 5
               </span>
             </div>
-
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Set the voice announcement volume level for your kitchen environment:
-            </p>
 
             {/* Volume Slider: Level 1 to 5 */}
             <div className="space-y-2 pt-1">

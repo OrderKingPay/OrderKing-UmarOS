@@ -1,9 +1,9 @@
 import { TravelOrchestrator } from '../src/lib/orderking/travel/orchestrator.ts';
 import { travelRegistry } from '../src/lib/orderking/travel/provider-registry.ts';
 
-// Dummy provider for load testing
+// Synthetic load benchmark provider (non-production script)
 travelRegistry.register({
-  id: "dummy-load-provider",
+  id: "bench-load-provider",
   name: "Load Test Provider",
   supportedModes: ["flight"],
   isAvailable: () => true,
@@ -13,7 +13,7 @@ travelRegistry.register({
     return [
       {
         id: `load-flight-${Math.random()}`,
-        providerId: "dummy-load-provider",
+        providerId: "bench-load-provider",
         mode: "flight",
         departure: { location: query.origin, time: new Date().toISOString() },
         arrival: { location: query.destination, time: new Date().toISOString() },

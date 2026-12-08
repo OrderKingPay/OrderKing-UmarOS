@@ -2,8 +2,7 @@ import { Plane } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * TravelSkeleton - Instant loading skeleton for Travel, Transit & Stays
- * Guaranteed to paint in <16ms without waiting for network pings or server responses.
+ * TravelSkeleton - Loading skeleton for Travel, Transit & Stays
  */
 export function TravelSkeleton({ className }: { className?: string }) {
   return (
@@ -15,7 +14,7 @@ export function TravelSkeleton({ className }: { className?: string }) {
       aria-busy="true"
       aria-label="Loading OrderKing Travel Hub"
     >
-      {/* ─── Luxury Sapphire Travel Header ─── */}
+      {/* Travel Header Skeleton */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-sky-900/10 bg-white/90 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <div className="size-9 rounded-2xl bg-gradient-to-tr from-sky-500/20 to-blue-600/30 flex items-center justify-center">

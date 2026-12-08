@@ -116,12 +116,12 @@ class ResilientOutletBoundary extends Component<
     if (hasError) {
       const isChunk = isChunkLoadError(error);
 
-      // If actively retrying in the background with backoff, show the ultra-luxurious skeleton
+      // If actively retrying in the background with backoff, show the skeleton
       if (isRetrying || (isChunk && retryAttempt < 3)) {
         return fallback || <WorldSkeleton />;
       }
 
-      // If max retries reached or non-recoverable error, show luxury zero-white-screen recovery card
+      // If max retries reached or non-recoverable error, show zero-white-screen recovery card
       return (
         <div className="relative min-h-[70vh] w-full flex items-center justify-center p-6 bg-zinc-50 dark:bg-zinc-950 select-none">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-8 text-center shadow-2xl space-y-5">

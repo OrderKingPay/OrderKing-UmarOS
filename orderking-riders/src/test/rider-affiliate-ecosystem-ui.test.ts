@@ -107,7 +107,7 @@ describe("OrderKing Rider App: Benefits Hub & Polite Dynamic Floating Cash", () 
         "Prepaid online deliveries remain active and unpaused",
       );
       expect(msg.upiIntentUrl).toContain("upi://pay");
-      expect(msg.qrCodeUrl).toContain("api.qrserver.com");
+      expect(msg.qrCodeUrl).toContain("data:image/svg+xml");
       verifyNoPunitiveLanguage(msg.headline + " " + msg.greetingAndStatus + " " + msg.suggestedAction);
     });
 
@@ -127,41 +127,16 @@ describe("OrderKing Rider App: Benefits Hub & Polite Dynamic Floating Cash", () 
   });
 
   describe("3. Rider Benefits & Affiliate Partner Catalog", () => {
-    it("includes Yulu, Zypp, and Battery Smart with 15% discount and promo codes", () => {
-      const evs = RIDER_AFFILIATE_PARTNERS.evPartners;
-      expect(evs).toHaveLength(3);
-
-      const yulu = evs.find((e) => e.id === "yulu");
-      expect(yulu?.discount).toContain("15%");
-      expect(yulu?.promoCode).toBe("OKYULU15");
-      expect(yulu?.deepLink).toContain("yulu.bike");
-
-      const zypp = evs.find((e) => e.id === "zypp");
-      expect(zypp?.discount).toContain("15%");
-      expect(zypp?.promoCode).toBe("OKZYPP15");
-
-      const smart = evs.find((e) => e.id === "battery_smart");
-      expect(smart?.discount).toContain("15%");
-      expect(smart?.promoCode).toBe("OKSMART15");
+    it("keeps affiliate fleet/fuel catalogs empty unless live verified partner programs exist", () => {
+      expect(RIDER_AFFILIATE_PARTNERS.evPartners).toHaveLength(0);
+      expect(RIDER_AFFILIATE_PARTNERS.fuelPartners).toHaveLength(0);
     });
 
-    it("includes HPCL and IOCL petrocards offering ₹2.50/L cashback", () => {
-      const fuels = RIDER_AFFILIATE_PARTNERS.fuelPartners;
-      expect(fuels).toHaveLength(2);
-
-      const hpcl = fuels.find((f) => f.id === "hpcl");
-      expect(hpcl?.discount).toBe("₹2.50 / Liter Direct Cashback");
-
-      const iocl = fuels.find((f) => f.id === "iocl");
-      expect(iocl?.discount).toBe("₹2.50 / Liter Direct Cashback");
-    });
-
-    it("verifies Code on Social Security 2020 compliance with ₹10 Lakh accidental cover & OPD", () => {
+    it("verifies Code on Social Security 2020 compliance without unverified policy figures", () => {
       const ins = RIDER_AFFILIATE_PARTNERS.insurance;
       expect(ins.statute).toContain("Code on Social Security, 2020");
-      expect(ins.accidentalDeathCover).toContain("10,00,000");
-      expect(ins.opdHealthCard).toContain("₹5/week");
-      expect(ins.opdPartners).toContain("MediBuddy");
+      expect(ins.accidentalDeathCover).toContain("subject to active enrollment");
+      expect(ins.opdPartners).toContain("Fleet Welfare Desk");
     });
 
     it("specifies Instant Cashout with ₹10 flat fee and scheduled Wednesday payout at ₹0", () => {

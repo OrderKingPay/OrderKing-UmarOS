@@ -155,6 +155,12 @@ export const requestExpressDailyPayout = createServerFn({ method: "POST" })
         narration: `OrderKing Express Pay: ${(rest[0].name || "Partner").slice(0, 15)}`,
       });
 
+      if (!payoutResult.success) {
+        throw new Error(
+          payoutResult.error || "Express payout failed: banking gateway is unconfigured or rejected the transfer.",
+        );
+      }
+
       const initialStatus = payoutResult.status === "processed" ? "PAID" : "PROCESSING";
 
       await sql`
@@ -177,7 +183,7 @@ export const requestExpressDailyPayout = createServerFn({ method: "POST" })
           other_deductions_paise, refund_adjustment_paise, restaurant_payable_paise
         )
         select
-          'stl_line_' || substr(md5(random()::text), 1, 12),
+          'stl_line_' || ${crypto.randomUUID().replace(/-/g, "").slice(0, 8)} || '_' || o.id,
           ${batchId},
           ${ctx.restaurantId},
           o.id,
@@ -348,8 +354,8 @@ export const getAdCampaign = createServerFn({ method: "GET" })
         hasCampaign: Boolean(c),
         isActive: c ? (c.is_active === true || (c.is_active as unknown) === "t") : false,
         dailyBudgetPaise: budget,
-        estimatedImpressions: Math.round((budget / 100) * 12),
-        estimatedClicks: Math.round((budget / 100) * 1.5),
+        estimatedImpressions: null as number | null,
+        estimatedClicks: null as number | null,
       };
     });
   });

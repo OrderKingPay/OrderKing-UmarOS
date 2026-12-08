@@ -80,8 +80,7 @@ export const bn: MessageTree = {
     saveAddress: "ঠিকানা সেভ",
     outside: "এই জায়গা এখনকার সার্ভিস এলাকার বাইরে। তালিকার একটি এলাকা বেছে নিতে পারেন।",
     geoDenied: "লোকেশন অনুমতি দেওয়া হয়নি। একটি এলাকা বেছে নিন।",
-    simulatedPin: "লাইভ GPS লোকেশন পিন।",
-  },
+    },
   restaurant: {
     minOrder: "সর্বনিম্ন {amount}",
     delivery: "ডেলিভারি {fee}",
@@ -179,8 +178,6 @@ export const bn: MessageTree = {
     deliveryFailed: "ডেলিভারি হয়নি",
     otp: "ডেলিভারি পিন {code}",
     otpHint: "এই পিন শুধু দরজায় রাইডারকে বলুন।",
-    simulate: "অর্ডার ট্র্যাকিং স্ট্যাটাস",
-    simulateHint: "কিচেনের রিয়েল-টাইম অর্ডার অগ্রগতি।",
     noGps: "লাইভ রাইডার জিপিএস টেলিমেট্রির সাথে সংযুক্ত হচ্ছে।",
     cancelOrder: "অর্ডার বাতিল",
     cancelPolicy: "কিচেন রান্না শুরু করার আগে বাতিল করতে পারেন।",

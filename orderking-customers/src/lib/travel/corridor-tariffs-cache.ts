@@ -22,7 +22,7 @@ export interface CompetitorTariffBreakdown {
 export interface OrderKingOfficialTariff {
   tboNetRatePaise: number;       // TBO B2B wholesale net price
   publishedAirlineMrpPaise: number; // Airline published retail price
-  convenienceFeePaise: number;   // Guaranteed 0 paise
+  convenienceFeePaise: number;   // 0 paise platform fee
   customerRebateBps: number;     // 200 bps = 2% cash/gold rebate
   customerRebatePaise: number;   // 2% of base
   goldMilligramsEarned: number;  // 24K gold reward (7500 INR/g = 750000 paise/g)
@@ -926,7 +926,7 @@ export function resolveKvNamespace(env?: CloudflareEdgeEnv): CloudflareKvNamespa
 
 /**
  * Retrieves a corridor tariff with Cloudflare KV & In-Memory Stale-While-Revalidate Edge Cache.
- * Executes in <50ms guaranteed (typically 1-5ms).
+ * Executes from edge KV / memory cache with low-latency fallback.
  */
 export async function getCorridorTariff(
   origin: string,

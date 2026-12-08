@@ -345,12 +345,12 @@ export function RiderEmergencySafetySheet({
           toast.success("GPS Coordinates copied to clipboard.");
           setTimeout(() => setCopied(false), 2500);
         })
-        .catch(() => {});
+        .catch(() => { toast.error("Could not copy coordinates to clipboard."); });
     }
   };
 
   const currentPayload = createEmergencyDistressPayload({
-    incidentId: incidentId || "SOS-000000",
+    incidentId: incidentId || "PENDING-SOS",
     lat: gpsLocation?.lat ?? defaultGps?.lat ?? 0,
     lng: gpsLocation?.lng ?? defaultGps?.lng ?? 0,
     accuracyM: gpsLocation?.accuracyM ?? 0,
@@ -381,7 +381,7 @@ export function RiderEmergencySafetySheet({
             </span>
             <div>
               <h2 className="text-sm font-black uppercase tracking-wider text-red-400 flex items-center gap-1.5">
-                <span>OrderKing 24x7 Safety Guard</span>
+                <span>OrderKing Safety Guard</span>
                 <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[9px] font-mono text-red-200">
                   {incidentId || "SOS"}
                 </span>
@@ -493,7 +493,7 @@ export function RiderEmergencySafetySheet({
                   </a>
                 </div>
 
-                {/* 24x7 OrderKing Helpline */}
+                {/* OrderKing Helpline */}
                 <a
                   href="tel:112"
                   className="flex items-center justify-center gap-2 rounded-xl border border-border bg-muted p-2.5 text-xs font-semibold text-foreground hover:bg-muted/80 transition"

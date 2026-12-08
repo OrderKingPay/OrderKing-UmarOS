@@ -331,7 +331,7 @@ function SettingsPage() {
     payout_rail: "NPCI IMPS / NEFT Batch",
   });
 
-  // Sub-Category 2D State: Tier-1 Rider Discipline, Penalties & Floating Cash Architecture
+  // Sub-Category 2D State: Rider Discipline, Penalties & Floating Cash Architecture
   const [disciplineState, setDisciplineState] = useState<RiderDisciplineSettings>(
     DEFAULT_RIDER_DISCIPLINE_SETTINGS,
   );
@@ -655,7 +655,7 @@ function SettingsPage() {
         nextBrand.primaryColor = "#0D3B2E";
         nextBrand.accentColor = "#D97706";
         appliedChanges.push("Theme Preset -> OrderKing Emerald & Gold");
-      } else if (lower.includes("crimson") || lower.includes("tier-1 red")) {
+      } else if (lower.includes("crimson") || lower.includes("crimson")) {
         nextBrand.primaryColor = "#E23744";
         nextBrand.accentColor = "#F59E0B";
         appliedChanges.push("Theme Preset -> Coral & Slate");
@@ -1654,7 +1654,7 @@ function SettingsPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                         <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600" />
-                        Central Master Controls · Commission Rate Tiers (0%, 3%, 5%, 8%, 12%, 18%)
+                        Commission Tiers (0% – 18%)
                       </span>
                       <span className="text-[10px] font-mono text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded font-bold">
                         Active: {econState.restaurant_commission_pct}%
@@ -2133,7 +2133,7 @@ function SettingsPage() {
                         KingPay UPI Bill Split
                       </div>
                       <p className="text-[10px] text-slate-500 leading-snug">
-                        Instant restaurant bill split via dynamic UPI QR with zero licensing friction.
+                        Restaurant bill split via dynamic UPI QR.
                       </p>
                     </div>
 
@@ -2205,11 +2205,11 @@ function SettingsPage() {
                           max_delivery_radius_km: masterControlsState.delivery_radius_km,
                           surge_multiplier_cap: masterControlsState.rush_hour_surge_multiplier,
                         },
-                        "Saved Master Operational Controls",
+                        "Saved Operational Controls",
                       )
                     }
                     saving={saving}
-                    label="Save Master Controls"
+                    label="Save Controls"
                   />
                 </div>
               </div>
@@ -2471,13 +2471,13 @@ function SettingsPage() {
                 )}
               </div>
 
-              {/* Sub-Category 2D: Tier-1 Rider Discipline, Penalties & Floating Cash ("Pocket Balance") Architecture */}
+              {/* Sub-Category 2D: Rider Discipline, Penalties & Floating Cash ("Pocket Balance") Architecture */}
               <div className="rounded-xl border border-slate-200 p-4 space-y-4">
                 <div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                       <Wallet className="h-4 w-4 text-emerald-600" />
-                      Sub-Category 2D · Tier-1 Rider Discipline, Penalties &amp; Floating Cash ("Pocket Balance") Architecture
+                      Sub-Category 2D · Rider Discipline, Penalties &amp; Floating Cash ("Pocket Balance") Architecture
                     </h3>
                     <p className="text-xs text-slate-500">
                       Configure COD floating cash limit, pre/post-pickup cancellation deductions, consecutive rejection cooling-off freeze, and UPI deposit VPA.
@@ -2520,7 +2520,7 @@ function SettingsPage() {
                     />
                     <div className="flex justify-between text-[10px] font-mono text-slate-400">
                       <span>₹500 Strict</span>
-                      <span>₹2,000 (Tier-1 Benchmark)</span>
+                      <span>₹2,000</span>
                       <span>₹10,000 High</span>
                     </div>
                   </div>
@@ -2546,7 +2546,7 @@ function SettingsPage() {
                     />
                     <div className="flex justify-between text-[10px] font-mono text-slate-400">
                       <span>₹0 Grace</span>
-                      <span>₹25 Tier-1 Standard</span>
+                      <span>₹25 Standard</span>
                       <span>₹100 Max</span>
                     </div>
                   </div>
@@ -2566,7 +2566,7 @@ function SettingsPage() {
                       }
                       className="w-full border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50 text-slate-900 text-xs font-mono"
                     >
-                      <option value="FULL_ORDER">Full Order Value Deduction (Tier-1 Benchmark)</option>
+                      <option value="FULL_ORDER">Full Order Value Deduction</option>
                       <option value="CUSTOM_FLAT">Custom Flat Fee Deduction</option>
                       <option value="NONE">Dispute Hold Only (No Penalty)</option>
                     </select>
@@ -2593,7 +2593,7 @@ function SettingsPage() {
                     />
                     <div className="flex justify-between text-[10px] font-mono text-slate-400">
                       <span>2 Declines</span>
-                      <span>3 (Tier-1 Rule)</span>
+                      <span>3</span>
                       <span>8 Lenient</span>
                     </div>
                   </div>
@@ -2681,7 +2681,7 @@ function SettingsPage() {
                           ...econState,
                           rider_discipline: disciplineState,
                         },
-                        "Saved Sub-Category 2D: Tier-1 Rider Discipline, Penalties & Floating Cash Architecture",
+                        "Saved Sub-Category 2D: Rider Discipline, Penalties & Floating Cash Architecture",
                       )
                     }
                     saving={saving}

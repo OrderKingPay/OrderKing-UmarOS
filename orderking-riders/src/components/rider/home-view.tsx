@@ -212,7 +212,7 @@ export function HelmetVerificationModal({
           </div>
           <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
             <CheckCircle2 className="size-3.5" />
-            <span>OrderKing Thermal Bag on Shoulders</span>
+            <span>Delivery Bag Ready</span>
           </div>
           <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
             <CheckCircle2 className="size-3.5" />
@@ -319,7 +319,7 @@ export function HomeView() {
         JSON.stringify({ photo: photoUrl, verifiedAt: verifiedTime }),
       );
     } catch {
-      // Ignore
+      toast.error("Could not cache helmet check on this device; proceeding online.");
     }
     void go("ONLINE");
   }
@@ -693,7 +693,7 @@ export function HomeView() {
               ) : (
                 <Camera className="size-4 text-primary" />
               )}
-              Mandatory Pre-Shift Verification
+              Helmet Check
             </span>
             <span className="text-[11px] font-semibold">
               {allReady ? (
@@ -702,7 +702,7 @@ export function HomeView() {
                 </span>
               ) : (
                 <span className="rounded bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-600 dark:text-orange-400">
-                  Required to Go Online
+                  Required
                 </span>
               )}
             </span>
@@ -718,10 +718,10 @@ export function HomeView() {
                 />
                 <div className="space-y-0.5 text-xs">
                   <p className="font-bold text-emerald-900 dark:text-emerald-200">
-                    Helmet &amp; Bag Selfie Verified
+                    Helmet Verified
                   </p>
                   <p className="text-[11px] text-muted-foreground font-mono">
-                    Verified at {helmetVerifiedAt} · Ready to deliver
+                    {helmetVerifiedAt}
                   </p>
                 </div>
               </div>
@@ -737,8 +737,8 @@ export function HomeView() {
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3 pt-0.5">
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Take a selfie wearing your helmet and delivery bag to start receiving orders.
+              <p className="text-xs text-muted-foreground">
+                Selfie with helmet &amp; bag required.
               </p>
               <Button
                 type="button"
@@ -772,16 +772,9 @@ export function HomeView() {
                   return go("ONLINE");
                 }}
               />
-              <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1.5 text-rose-500 font-semibold">
-                  <span className="size-2 rounded-full bg-rose-500" />
-                  Offline
-                </span>
-                <span>
-                  {allReady
-                    ? "Swipe to go online"
-                    : "Verify helmet to go online"}
-                </span>
+              <div className="flex items-center gap-1.5 px-1 text-[11px] text-rose-500 font-semibold">
+                <span className="size-2 rounded-full bg-rose-500" />
+                Offline
               </div>
             </div>
           ) : status === "ONLINE" ? (
@@ -793,12 +786,9 @@ export function HomeView() {
                 loading={pending}
                 onComplete={() => setOfflineModalOpen(true)}
               />
-              <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Online · Ready for orders
-                </span>
-                <span>Swipe to go offline</span>
+              <div className="flex items-center gap-1.5 px-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                Online
               </div>
             </div>
           ) : (
@@ -829,14 +819,14 @@ export function HomeView() {
                 {nextSlot ? (
                   <>
                     <p className="font-semibold text-foreground truncate">
-                      Booked Shift: {nextSlot.label} ({nextSlot.window})
+                      Shift: {nextSlot.label} ({nextSlot.window})
                     </p>
                     <p className="text-[11px] text-muted-foreground truncate">{nextSlot.tag}</p>
                   </>
                 ) : (
                   <>
-                    <p className="font-semibold text-foreground truncate">No Shifts Booked Today</p>
-                    <p className="text-[11px] text-muted-foreground truncate">Book slots for your preferred hours</p>
+                    <p className="font-semibold text-foreground truncate">No Shifts</p>
+                    <p className="text-[11px] text-muted-foreground truncate">Tap to book</p>
                   </>
                 )}
               </div>
@@ -890,21 +880,6 @@ export function HomeView() {
               </div>
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              {surge.isMonsoonActive && (
-                <Badge tone="busy" className="font-mono text-xs">
-                  {surge.badges.monsoonText}
-                </Badge>
-              )}
-              {surge.isPeakDinnerActive && (
-                <Badge tone="busy" className="font-mono text-xs">
-                  {surge.badges.peakDinnerText}
-                </Badge>
-              )}
-              {surge.isWeatherAllowanceActive && (
-                <Badge tone="busy" className="font-mono text-xs bg-sky-500/20 text-sky-400 border-sky-500/30">
-                  {surge.badges.weatherAllowanceText}
-                </Badge>
-              )}
               <Badge tone="online" className="font-mono text-xs">
                 Radar Active
               </Badge>
@@ -921,10 +896,10 @@ export function HomeView() {
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
             <CardTitle>{t("offers")}</CardTitle>
-            <Badge tone="offline">Duty Offline</Badge>
+            <Badge tone="offline">Offline</Badge>
           </div>
           <CardMeta className="mt-1">
-            You are currently offline. Complete your safety check and tap <strong>{t("goOnline")}</strong> above to start receiving orders.
+            Go online to receive orders.
           </CardMeta>
           <div className="pt-1">
             <MapPane
@@ -983,10 +958,10 @@ export function HomeView() {
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h3 className="font-display text-base font-bold text-foreground">
-                  Going Offline · Reason Mandatory
+                  Go Offline
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Select your operational reason to update dispatch status
+                  Select a reason
                 </p>
               </div>
               <button
@@ -1181,16 +1156,6 @@ function OfferCard({
           <span className="font-mono text-xs font-bold tracking-wider">
             Order #{offer.orderCode}
           </span>
-          {surge.isMonsoonActive && (
-            <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400">
-              {surge.badges.monsoonText}
-            </span>
-          )}
-          {surge.isPeakDinnerActive && (
-            <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:text-orange-400">
-              {surge.badges.peakDinnerText}
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -1235,11 +1200,11 @@ function OfferCard({
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold text-muted-foreground">Pickup Distance</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">Pickup</p>
             <p className="font-mono text-lg font-bold text-amber-600 dark:text-amber-400">
               {offer.approxDistanceKm.toFixed(1)} km
             </p>
-            <p className="text-[10px] text-muted-foreground">Total Route: {routeKm.toFixed(1)} km</p>
+            <p className="text-[10px] text-muted-foreground">{routeKm.toFixed(1)} km total</p>
           </div>
         </div>
       </div>
@@ -1254,7 +1219,11 @@ function OfferCard({
               Pickup · {offer.approxDistanceKm.toFixed(1)} km away
             </span>
             <Badge tone="busy" className="text-[10px] font-bold">
-              {offer.restaurant.preparationStatus === "READY" ? "Ready" : "Prep ~8-10m"}
+              {offer.restaurant.preparationStatus === "READY"
+                ? "Ready"
+                : offer.restaurant.preparationStatus === "DELAYED"
+                  ? "Delayed"
+                  : "Preparing"}
             </Badge>
           </div>
           <p className="font-display text-sm font-bold text-foreground">{offer.restaurant.name}</p>
@@ -1289,7 +1258,7 @@ function OfferCard({
           onClick={onAccept}
           className="rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3.5 font-sans text-base font-bold text-white shadow-md active:scale-[0.98] transition-all"
         >
-          {t("accept")} Order
+          {t("accept")}
         </Button>
         <Button
           size="lg"

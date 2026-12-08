@@ -311,8 +311,8 @@ function Page() {
                 <HelpCircle className="size-5" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-foreground">Need help with this order?</p>
-                <p className="text-[11px] text-muted-foreground">Kitchen delay, customer unreachable, cash dispute</p>
+                <p className="text-sm font-semibold text-foreground">Order Help</p>
+                <p className="text-[11px] text-muted-foreground">Delay, unreachable or cash issue</p>
               </div>
             </div>
             <Link

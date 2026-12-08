@@ -20,13 +20,13 @@ export const APIRoute = createAPIFileRoute('/api/v1/integrations/travel')({
         conciergeDesk: {
           whatsappDesk: waNum ? `https://wa.me/${waNum}` : null,
           directPhone: directPhone || null,
-          responseWindow: "Within 15 minutes by Senior Flight & Charter Specialist",
+          responseWindow: "Business hours support desk",
           supportedCategories: [
-            "Private Aviation & Jet Charters",
-            "Helicopter Charters & Himalayan Heli-tours",
-            "Luxury Heritage Stays (Taj, Oberoi, ITC, Marriott)",
-            "Executive Chauffeur & Armored Fleet",
-            "Superfast Rail (Palace on Wheels, Vande Bharat Executive)"
+            "Domestic & International Flights",
+            "Rail Assistance & PNR Links",
+            "Intercity Bus Tickets",
+            "Hotel Stays",
+            "Airport & City Transfers"
           ]
         },
         disclaimer: TRAVEL_CONCIERGE_DISCLAIMER,

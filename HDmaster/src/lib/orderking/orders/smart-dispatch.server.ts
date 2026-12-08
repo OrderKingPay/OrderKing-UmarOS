@@ -1,3 +1,4 @@
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { Sql } from "../../db.ts";
 
 export type DispatchCandidate = {
@@ -36,6 +37,288 @@ export function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lo
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Math.round(R * c * 100) / 100;
+}
+
+export const STATUTORY_RIDER_MIN_PAYOUT_PAISE = 3500;
+
+export function computeStatutoryRiderPayoutPaise(params: {
+  distanceKm: number;
+  baseFarePaise?: number;
+  distanceRatePaise?: number;
+  bountyPaise?: number;
+  existingOrderPayoutPaise?: number;
+  deliveryExpectedPayoutPaise?: number;
+  waitPayPaise?: number;
+  tipPaise?: number;
+}): number {
+  const distKm = Number.isFinite(params.distanceKm) && params.distanceKm > 0 ? params.distanceKm : 0;
+  const baseFare = Math.max(STATUTORY_RIDER_MIN_PAYOUT_PAISE, Math.round(params.baseFarePaise ?? STATUTORY_RIDER_MIN_PAYOUT_PAISE));
+  const ratePerKm = Math.max(700, Math.round(params.distanceRatePaise ?? 1200));
+  const extraKm = Math.max(0, distKm - 2);
+  const bounty = Math.max(0, Math.round(params.bountyPaise ?? 0));
+  const waitPay = Math.max(0, Math.round(params.waitPayPaise ?? 0));
+  const tip = Math.max(0, Math.round(params.tipPaise ?? 0));
+  const calculated = baseFare + Math.round(extraKm * ratePerKm) + bounty + waitPay + tip;
+  const existing = Math.max(0, Math.round(params.existingOrderPayoutPaise ?? 0));
+  const deliveryExpected = Math.max(0, Math.round(params.deliveryExpectedPayoutPaise ?? 0)) + waitPay + tip;
+  return Math.max(STATUTORY_RIDER_MIN_PAYOUT_PAISE, existing, deliveryExpected, calculated);
+}
+
+export function extractDropCoordinates(
+  deliveryLat: unknown,
+  deliveryLng: unknown,
+  deliveryAddressJson: unknown,
+  addressSnapshot: unknown,
+  fallbackLat: number,
+  fallbackLng: number,
+): { lat: number; lng: number; area: string; formatted: string } {
+  const parseSnap = (raw: unknown): Record<string, unknown> => {
+    if (raw && typeof raw === "object") return raw as Record<string, unknown>;
+    if (typeof raw === "string" && raw.trim()) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+      } catch {}
+    }
+    return {};
+  };
+  const snap = { ...parseSnap(addressSnapshot), ...parseSnap(deliveryAddressJson) };
+  const nLat = Number(deliveryLat ?? snap.lat ?? 0);
+  const nLng = Number(deliveryLng ?? snap.lng ?? 0);
+  const lat = Number.isFinite(nLat) && nLat !== 0 ? nLat : fallbackLat;
+  const lng = Number.isFinite(nLng) && nLng !== 0 ? nLng : fallbackLng;
+  const area = String(snap.area || snap.locality || "Local Zone");
+  const formatted = String(snap.formatted || snap.line1 || snap.address || area);
+  return { lat, lng, area, formatted };
+}
+
+export async function syncAcceptedDeliveryAndOtp(
+  tx: Sql,
+  params: {
+    orgId: string;
+    orderId: string;
+    offerId: string;
+    riderId: string;
+    riderUserId: string;
+    baseFarePaise?: number;
+    distanceRatePaise?: number;
+  },
+): Promise<{ deliveryId: string; otp: string; payoutPaise: number; dataMode: "LIVE" | "SIMULATED" }> {
+  const oRows = await tx.query<{
+    id: string;
+    public_id: string | null;
+    order_number: string | null;
+    status: string | null;
+    state: string | null;
+    restaurant_id: string | null;
+    zone_id: string | null;
+    payment_method: string | null;
+    is_cod: boolean | null;
+    total_paise: number | null;
+    customer_total_paise: number | null;
+    rider_payout_paise: number | null;
+    delivery_otp: string | null;
+    delivery_lat: number | null;
+    delivery_lng: number | null;
+    delivery_address_json: string | null;
+    address_snapshot: string | null;
+    customer_name: string | null;
+    customer_area: string | null;
+    shipping_address: string | null;
+    special_instructions: string | null;
+    data_mode: string | null;
+  }>(
+    `select id, public_id, order_number, status, state, restaurant_id, zone_id,
+            payment_method, is_cod, total_paise, customer_total_paise, rider_payout_paise,
+            delivery_otp, delivery_lat, delivery_lng, delivery_address_json, address_snapshot,
+            customer_name, customer_area, shipping_address, special_instructions, data_mode
+     from orders where id = $1 and org_id = $2 limit 1`,
+    [params.orderId, params.orgId],
+  );
+  const o = oRows[0];
+  if (!o) throw new Error(`Order ${params.orderId} not found for delivery sync`);
+
+  const restRows = o.restaurant_id
+    ? await tx.query<{
+        id: string;
+        name: string | null;
+        address: string | null;
+        service_area: string | null;
+        phone_masked: string | null;
+        phone: string | null;
+        lat: number | null;
+        lng: number | null;
+        outlet_area: string | null;
+        outlet_address: string | null;
+        outlet_phone: string | null;
+        outlet_lat: number | null;
+        outlet_lng: number | null;
+      }>(
+        `select r.id, r.name, r.address, r.service_area, r.phone_masked, r.phone, r.lat, r.lng,
+                ro.area as outlet_area, ro.address_line as outlet_address, ro.phone as outlet_phone,
+                ro.lat as outlet_lat, ro.lng as outlet_lng
+         from restaurants r
+         left join restaurant_outlets ro on ro.restaurant_id = r.id and ro.active = true
+         where r.id = $1
+         limit 1`,
+        [o.restaurant_id],
+      )
+    : [];
+  const rest = restRows[0];
+  const pickupLat = Number(rest?.outlet_lat ?? rest?.lat ?? 0);
+  const pickupLng = Number(rest?.outlet_lng ?? rest?.lng ?? 0);
+  const drop = extractDropCoordinates(
+    o.delivery_lat,
+    o.delivery_lng,
+    o.delivery_address_json,
+    o.address_snapshot,
+    pickupLat,
+    pickupLng,
+  );
+
+  const daRows = await tx.query<{
+    distance_km: number | null;
+    distance_m: number | null;
+    bounty_paise: number | null;
+  }>(
+    `select distance_km, distance_m, bounty_paise
+     from dispatch_assignments
+     where id = $1 or (order_id = $2 and rider_id = $3)
+     order by offered_at desc
+     limit 1`,
+    [params.offerId, params.orderId, params.riderId],
+  );
+  const da = daRows[0];
+  const distKm =
+    da?.distance_km != null && Number(da.distance_km) > 0
+      ? Number(da.distance_km)
+      : da?.distance_m != null && Number(da.distance_m) > 0
+        ? Number(da.distance_m) / 1000
+        : pickupLat !== 0 && pickupLng !== 0 && (drop.lat !== pickupLat || drop.lng !== pickupLng)
+          ? Math.max(0.5, calculateDistanceKm(pickupLat, pickupLng, drop.lat, drop.lng))
+          : 2.5;
+
+  const payoutPaise = computeStatutoryRiderPayoutPaise({
+    distanceKm: distKm,
+    baseFarePaise: params.baseFarePaise,
+    distanceRatePaise: params.distanceRatePaise,
+    bountyPaise: Number(da?.bounty_paise ?? 0),
+    existingOrderPayoutPaise: Number(o.rider_payout_paise ?? 0),
+  });
+
+  const existingOtp = o.delivery_otp && /^\d{4}$/.test(o.delivery_otp.trim()) ? o.delivery_otp.trim() : "";
+  const finalOtp = existingOtp || String(randomInt(1000, 10000));
+  if (!existingOtp || Number(o.rider_payout_paise ?? 0) <= 0) {
+    await tx.query(
+      `update orders
+       set delivery_otp = coalesce(nullif(trim(delivery_otp), ''), $2),
+           rider_payout_paise = case when coalesce(rider_payout_paise, 0) <= 0 then $3 else rider_payout_paise end,
+           updated_at = now()
+       where id = $1`,
+      [params.orderId, finalOtp, payoutPaise],
+    );
+  }
+
+  const rawMode = String(o.data_mode || "").trim().toUpperCase();
+  const normalizedDataMode: "LIVE" | "SIMULATED" =
+    rawMode === "SIMULATED" || rawMode === "SANDBOX" || rawMode === "TEST" ? "SIMULATED" : "LIVE";
+  const orderCode = String(o.public_id || o.order_number || o.id);
+  const pickupCode = orderCode.replace(/\D/g, "").slice(-4) || orderCode.slice(-4).toUpperCase();
+  const paymentMethod = String(o.payment_method || "").toUpperCase();
+  const isCod = paymentMethod === "COD" || o.is_cod === true;
+  const codAmountPaise = isCod ? Math.max(0, Number(o.customer_total_paise ?? o.total_paise ?? 0)) : 0;
+  const orderStateUpper = String(o.status || o.state || "READY").toUpperCase();
+  const prepStatus = orderStateUpper === "READY" ? "READY" : "PREPARING";
+  const nowIso = new Date().toISOString();
+
+  const existingDel = await tx.query<{ id: string }>(
+    `select id from deliveries where order_id = $1 and rider_id = $2 order by created_at desc limit 1`,
+    [params.orderId, params.riderId],
+  );
+  const deliveryId = existingDel[0]?.id || `del_${params.orderId}`;
+
+  const deliveryPayload = {
+    id: deliveryId,
+    offerId: params.offerId,
+    riderId: params.riderId,
+    userId: params.riderUserId,
+    orderCode,
+    orderId: params.orderId,
+    state: "ACCEPTED",
+    restaurant: {
+      id: String(rest?.id || o.restaurant_id || "rest_live"),
+      name: String(rest?.name || "Partner Restaurant"),
+      area: String(rest?.outlet_area || rest?.service_area || drop.area),
+      address: String(rest?.outlet_address || rest?.address || ""),
+      location: { lat: pickupLat, lng: pickupLng },
+      phoneMasked: String(rest?.phone_masked || rest?.outlet_phone || rest?.phone || "Masked"),
+      specialPickupInstructions: null,
+      preparationStatus: prepStatus,
+    },
+    customer: {
+      displayName: String(o.customer_name || "Customer"),
+      area: String(o.customer_area || drop.area),
+      address: String(o.shipping_address || drop.formatted),
+      contactMasked: null,
+      contactAllowed: false,
+      instructions: o.special_instructions || null,
+    },
+    pickupLocation: { lat: pickupLat, lng: pickupLng },
+    dropLocation: { lat: drop.lat, lng: drop.lng },
+    packageCount: 1,
+    expectedPayoutPaise: payoutPaise,
+    cod: isCod,
+    codAmountPaise,
+    pickupVerification: "ORDER_CODE",
+    pickupCode,
+    otpRequired: true,
+    arrivedRestaurantAt: null,
+    expectedReadyAt: null,
+    pickedUpAt: null,
+    arrivedCustomerAt: null,
+    deliveredAt: null,
+    waitStartedAt: null,
+    contactAttempts: 0,
+    cancelReason: null,
+    failReason: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    dataMode: normalizedDataMode,
+  };
+
+  if (existingDel[0]) {
+    await tx.query(
+      `update deliveries
+       set offer_id = $2, user_id = $3, order_code = $4, state = 'ACCEPTED',
+           payload = $5::jsonb, data_mode = $6, updated_at = now()
+       where id = $1`,
+      [deliveryId, params.offerId, params.riderUserId, orderCode, JSON.stringify(deliveryPayload), normalizedDataMode],
+    );
+  } else {
+    await tx.query(
+      `insert into deliveries (
+         id, offer_id, rider_id, user_id, order_id, order_code, state, payload, created_at, updated_at, data_mode
+       ) values ($1, $2, $3, $4, $5, $6, 'ACCEPTED', $7::jsonb, now(), now(), $8)`,
+      [deliveryId, params.offerId, params.riderId, params.riderUserId, params.orderId, orderCode, JSON.stringify(deliveryPayload), normalizedDataMode],
+    );
+  }
+
+  const salt = randomBytes(16).toString("hex");
+  const hash = createHash("sha256").update(`${salt}:${finalOtp}`).digest("hex");
+  await tx.query(
+    `insert into delivery_otps (delivery_id, user_id, hash, salt, attempts, verified_at, simulated_plain)
+     values ($1, $2, $3, $4, 0, null, $5)
+     on conflict (delivery_id) do update set
+       user_id = excluded.user_id,
+       hash = excluded.hash,
+       salt = excluded.salt,
+       attempts = 0,
+       verified_at = null
+     where delivery_otps.verified_at is null`,
+    [deliveryId, params.riderUserId, hash, salt, normalizedDataMode === "SIMULATED" ? finalOtp : null],
+  );
+
+  return { deliveryId, otp: finalOtp, payoutPaise, dataMode: normalizedDataMode };
 }
 
 export async function getRealDistanceMatrix(

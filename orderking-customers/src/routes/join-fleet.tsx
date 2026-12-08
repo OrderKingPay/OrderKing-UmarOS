@@ -159,7 +159,7 @@ export function JoinFleetPage() {
                 Join Our Delivery Fleet
               </h1>
               <p className="max-w-2xl text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                Deliver with your EV scooter, motorcycle, or bicycle on OrderKing. Scheduled UPI payout settlements, itemized trip earnings, and social security onboarding under the Code on Social Security 2020.
+                Deliver with your EV scooter, motorcycle, or bicycle. UPI payouts, trip earnings breakdown, and Code on Social Security 2020 onboarding.
               </p>
               <div className="flex flex-wrap gap-2 pt-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 text-[11px] font-bold text-zinc-300">
@@ -189,7 +189,7 @@ export function JoinFleetPage() {
                   </div>
                   <h2 className="text-xl font-black text-white">Onboarding Application Submitted!</h2>
                   <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
-                    Thank you, <strong>{fullName}</strong>. Your rider partner profile has been registered in the OrderKing Fleet database with status <strong>RECEIVED</strong>.
+                    Registered, <strong>{fullName}</strong>. Application status: <strong>RECEIVED</strong>.
                   </p>
                   {applicationId && (
                     <p className="text-[11px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 rounded-xl py-2 px-3 inline-block">
@@ -393,7 +393,7 @@ export function JoinFleetPage() {
                   </button>
 
                   <p className="text-[11px] text-zinc-500 text-center">
-                    Your application is saved directly for review by our fleet onboarding team.
+                    Submitted for fleet onboarding review.
                   </p>
                 </form>
               )}
@@ -432,7 +432,7 @@ export function JoinFleetPage() {
                   <h4 className="text-xs font-black uppercase tracking-wider text-white">OrderKing Rider Portal</h4>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Already registered? Open the OrderKing Rider Portal to go online and accept deliveries.
+                  Open the Rider Portal to go online and accept trips.
                 </p>
                 <div className="pt-2">
                   <a

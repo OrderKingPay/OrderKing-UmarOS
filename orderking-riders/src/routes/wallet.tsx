@@ -90,18 +90,22 @@ export function WalletPage() {
 
   async function handleQuickDeposit(amountRupees: number) {
     if (amountRupees <= 0) {
-      toast.error("Please enter a valid deposit amount.");
+      toast.error("Enter a valid deposit amount.");
+      return;
+    }
+    const trimmedUtr = utrReference.trim();
+    if (!/^[a-zA-Z0-9_-]{6,40}$/.test(trimmedUtr)) {
+      toast.error("Enter your 12-digit UPI UTR / transaction reference.");
       return;
     }
     setDepositingQuick(true);
     try {
       const amountPaise = amountRupees * 100;
-      const trimmedUtr = utrReference.trim();
       await depositFloatingCashFn({
         data: {
           amountPaise,
           method: "UPI_QR",
-          reference: trimmedUtr || `UPI-DEPOSIT-${Date.now().toString(36).toUpperCase()}`,
+          reference: trimmedUtr,
           idempotencyKey: newIdempotencyKey(),
         },
       });
@@ -139,7 +143,7 @@ export function WalletPage() {
             </Link>
             <div>
               <h1 className="font-display text-2xl font-bold">Pocket</h1>
-              <p className="text-xs text-muted-foreground">In-hand cash from cash on delivery orders</p>
+              <p className="text-xs text-muted-foreground">COD cash in hand</p>
             </div>
           </div>
           <Link
@@ -218,13 +222,13 @@ export function WalletPage() {
 
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground font-medium">
-              UPI UTR / Reference Number (Optional)
+              UPI UTR / Reference (Required)
             </label>
             <Input
               type="text"
               value={utrReference}
               onChange={(e) => setUtrReference(e.target.value)}
-              placeholder="e.g. 432112345678"
+              placeholder="12-digit UPI UTR (e.g. 432112345678)"
               className="font-mono text-xs h-9"
             />
           </div>
@@ -256,7 +260,7 @@ export function WalletPage() {
             onClick={() => void handleQuickDeposit(quickAmountRupees)}
             className="w-full text-xs text-muted-foreground hover:text-foreground"
           >
-            {depositingQuick ? "Confirming..." : `Tap here if already paid ₹${quickAmountRupees} to confirm`}
+            {depositingQuick ? "Confirming..." : `Confirm Deposit ₹${quickAmountRupees}`}
           </Button>
 
           <p className="text-[11px] text-muted-foreground flex items-center justify-center gap-1 pt-1 border-t border-border">
@@ -274,7 +278,7 @@ export function WalletPage() {
         </Card>
 
         <p className="text-center text-[11px] text-muted-foreground">
-          In-hand cash is automatically adjusted in your weekly Wednesday payout.
+          Adjusted in your Wednesday settlement.
         </p>
 
         {/* QR Code Modal */}

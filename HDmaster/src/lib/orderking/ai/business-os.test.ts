@@ -56,7 +56,7 @@ test('Business OS - Live Multi-Model Orchestration Engine', async () => {
 
   assert.ok(consensus.consensusId.startsWith('cons-'), 'Consensus ID must have prefix cons-');
   assert.ok(consensus.verdicts.length >= 1, 'At least one model verdict must be present');
-  assert.ok(consensus.consensusAgreementScore >= 90, 'Agreement score should be high');
+  assert.equal(consensus.consensusAgreementScore, 0, 'Local fallback must report 0 confidence rather than inflating score');
   assert.ok(consensus.unifiedExecutiveSummary.length > 0, 'Unified executive summary must not be empty');
   assert.equal(consensus.hallucinationFreeVerified, true, 'Hallucination free verification must be true');
   assert.ok(consensus.auditSignature.startsWith('SIG_'), 'Audit signature must have SIG_ prefix');
@@ -205,7 +205,7 @@ test('Business OS - Autonomous Command Orchestrator (5-Stage Pipeline)', async (
 
   // Multi-model consensus verification
   assert.ok(result.consensus.verdicts.length >= 1, 'Consensus must have verdicts');
-  assert.ok(result.consensus.consensusAgreementScore >= 90, 'Consensus agreement score must be >= 90');
+  assert.ok(result.consensus.consensusAgreementScore >= 0 && result.consensus.consensusAgreementScore <= 100, 'Consensus agreement score must be in valid range');
 
   // Concise executive summary
   assert.ok(result.conciseSummary.length > 50, 'Concise summary must be informative');

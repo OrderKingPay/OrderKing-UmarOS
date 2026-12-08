@@ -601,7 +601,7 @@ export function CentralPricingSwitch() {
               </div>
             </div>
 
-            {/* Sub-Section 2: Tier-1 Indian City Tier Base Floors */}
+            {/* Sub-Section 2: Indian City Tier Base Floors */}
             <div className="space-y-3 pt-2 border-t border-slate-200">
               <h4 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-emerald-600" />
@@ -637,16 +637,16 @@ export function CentralPricingSwitch() {
                     }}
                     className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold bg-white"
                   >
-                    <option value="TIER_1">Tier 1 Metros (Floor: ₹{customRates.tier1FloorInr})</option>
-                    <option value="TIER_2">Tier 2 Growth (Floor: ₹{customRates.tier2FloorInr})</option>
-                    <option value="TIER_3">Tier 3 Towns (Floor: ₹{customRates.tier3FloorInr})</option>
+                    <option value="TIER_1">Metro Cities (Floor: ₹{customRates.tier1FloorInr})</option>
+                    <option value="TIER_2">City Centers (Floor: ₹{customRates.tier2FloorInr})</option>
+                    <option value="TIER_3">District Towns (Floor: ₹{customRates.tier3FloorInr})</option>
                   </select>
                 </div>
 
                 <div className="bg-white p-3.5 rounded-lg border border-slate-200">
                   <div className="flex justify-between items-center mb-1">
                     <label className="block text-xs font-bold text-slate-800">
-                      Tier 1 Metro Floor (₹)
+                      Metro City Base Floor (₹)
                     </label>
                     <span className="font-mono text-xs font-bold text-emerald-700">₹{customRates.tier1FloorInr}</span>
                   </div>

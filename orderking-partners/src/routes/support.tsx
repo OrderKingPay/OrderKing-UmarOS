@@ -289,7 +289,7 @@ function SupportPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-gray-900">
-                  Storefront Status &amp; Order Diagnostics
+                  Storefront &amp; Order Check
                 </span>
                 {diag && (
                   <span
@@ -306,7 +306,7 @@ function SupportPage() {
                 )}
               </div>
               <p className="text-xs text-gray-500">
-                Live diagnosis of storefront readiness, operating shifts, menu inventory, and delivery connectivity.
+                Storefront, shifts, menu &amp; dispatch check
               </p>
             </div>
           </div>
@@ -332,7 +332,7 @@ function SupportPage() {
                     <div className="flex items-center gap-2">
                       <XCircle className="size-4 text-rose-600 shrink-0" />
                       <span>
-                        <strong>Storefront is currently PAUSED.</strong> Live customer orders cannot be received until you resume.
+                        <strong>Storefront PAUSED.</strong> Resume to receive orders.
                       </span>
                     </div>
                     <Button
@@ -348,13 +348,13 @@ function SupportPage() {
                   <div className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs text-orange-950 font-medium">
                     <Clock className="size-4 text-orange-600 shrink-0" />
                     <span>
-                      <strong>Outside Operating Shift.</strong> Current time is {diag.currentTimeIst}. Today&apos;s shift: {diag.currentShiftLabel}. Orders resume during shift hours.
+                      <strong>Outside Shift.</strong> Now: {diag.currentTimeIst} · Shift: {diag.currentShiftLabel}
                     </span>
                   </div>
                 ) : diag.totalItems === 0 ? (
                   <div className="flex items-center justify-between rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs text-orange-950 font-medium">
                     <span>
-                      <strong>No Active Dishes.</strong> All items are inactive. Add dishes in the Menu section to start receiving orders.
+                      <strong>No Active Dishes.</strong> Add dishes in Menu to receive orders.
                     </span>
                     <Link to="/menu" className="font-bold underline text-orange-950">
                       Go to Menu
@@ -364,7 +364,7 @@ function SupportPage() {
                   <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-900 font-medium">
                     <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                     <span>
-                      <strong>Storefront is Healthy and Online.</strong> Orders from nearby customers within your delivery radius in {diag.city} will ring directly on your Kitchen Desk.
+                      <strong>Storefront Online</strong> in {diag.city}.
                     </span>
                   </div>
                 )}

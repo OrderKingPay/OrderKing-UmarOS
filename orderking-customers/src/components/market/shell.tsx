@@ -298,7 +298,7 @@ export function CustomerShell({
               )}
             </div>
 
-            {/* Row 1 Center: Zomato Food Delivery Navigation: Delivery | Dining Out | Offers */}
+            {/* Row 1 Center: Food Delivery Navigation: Delivery | Dining Out | Offers */}
             <nav aria-label="Food Delivery Navigation" className="flex items-center gap-1.5 sm:gap-2 shrink-0 py-0.5">
               {/* Delivery Tab */}
               <Link
@@ -547,11 +547,11 @@ export function CustomerShell({
             </div>
           </div>
 
-          {/* ROW 2: Zomato 1:1 Search Bar + Voice Mic + VEG MODE Switch */}
+          {/* ROW 2: Search Bar + Voice Mic + VEG MODE Switch */}
           {hasSearchRow && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                {/* Luxury Center Search (Glassmorphism, rounded pill) */}
+                {/* Center Search */}
                 <button
                   type="button"
                   onClick={() => (onSearch ? onSearch() : void navigate({ to: "/search" }))}
@@ -581,7 +581,7 @@ export function CustomerShell({
                   <Mic className="size-4" />
                 </button>
 
-                {/* VEG MODE Toggle Switch (1:1 with Zomato live screenshot) */}
+                {/* VEG MODE Toggle Switch */}
                 <div
                   role="group"
                   aria-label="Food preference"

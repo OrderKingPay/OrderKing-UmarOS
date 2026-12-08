@@ -10,7 +10,7 @@ export interface WorldSkeletonProps {
  * (Home, Operations, King Pay, Travel & Work, B2B & Growth, UMAR AI, Media & Studio,
  * Global Tech & Connections, Alerts & Governance, Enterprise Settings).
  *
- * Guaranteed to paint in <16ms without waiting for network pings or server functions.
+ * Paints immediately in client memory without waiting for network pings or server functions.
  */
 export function WorldSkeleton({ world = "general", className }: WorldSkeletonProps) {
   return (
