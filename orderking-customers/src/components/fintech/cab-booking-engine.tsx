@@ -218,7 +218,7 @@ export function CabBookingEngine({
                 On-Demand Airport &amp; City Cabs
               </h2>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-300">
-                Book on OrderKing or compare with Uber &amp; Ola
+                Airport, City &amp; Intercity Cab Dispatch
               </div>
             </div>
           </div>

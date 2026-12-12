@@ -14,7 +14,7 @@ function failCustomerHttp(err: unknown): Response {
 function serviceUserId(request: Request): string { const authorization = request.headers.get("authorization")?.trim(); const token = process.env.ORDERKING_SERVICE_TOKEN?.trim(); const userId = process.env.ORDERKING_SERVICE_USER_ID?.trim(); if (!token || !userId || authorization !== `Bearer ${token}`) throw new Error("Unauthorized"); return userId; }
 
 type CustomerOrderInput = {
-  customerRef: string; restaurantId: string; cityId: string; zoneId: string; paymentMethod: "COD" | "UPI_SANDBOX" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI";
+  customerRef: string; restaurantId: string; cityId: string; zoneId: string; paymentMethod: "COD" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI";
   foodPaise: number; restaurantDiscountPaise: number; platformDiscountPaise: number; deliveryFeePaise: number; serviceFeePaise: number; taxPaise: number; totalPaise: number; commissionPaise: number;
   address: { line1: string; area: string; landmark?: string; instructions?: string; label?: string; lat?: number; lng?: number }; notes?: string;
   lines: { itemId: string; name: string; qty: number; unitPaise: number }[];
@@ -39,7 +39,7 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
       restaurantId: z.string().min(1),
       cityId: z.string().min(1),
       zoneId: z.string().min(1),
-      paymentMethod: z.enum(["COD", "UPI_SANDBOX", "KING_PAY", "RAZORPAY_ONLINE", "DIRECT_UPI"]),
+      paymentMethod: z.enum(["COD", "KING_PAY", "RAZORPAY_ONLINE", "DIRECT_UPI"]),
       foodPaise: z.number().min(0),
       restaurantDiscountPaise: z.number().min(0),
       platformDiscountPaise: z.number().min(0),
@@ -73,7 +73,9 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
       return json({ error: "Invalid request payload", details: e.errors, code: "INVALID_REQUEST" }, 400);
     }
     
-    if (input.paymentMethod === "UPI_SANDBOX" && ws.dataMode === "PRODUCTION") return json({ error: "Sandbox payment is not permitted in PRODUCTION", code: "PAYMENT_MODE_INVALID" }, 409);
+    if (ws.dataMode === "SANDBOX") {
+      return json({ error: "Sandbox workspace mode is disabled on live customer order endpoint", code: "SANDBOX_MODE_BLOCKED" }, 403);
+    }
     if (input.paymentMethod === "COD") {
       const nowIst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
       const hour = nowIst.getHours();
@@ -159,9 +161,6 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
         }
         if (entryStatus === "BLOCKED_AML") return json({ error: "Payment blocked by AML policy", code: "AML_BLOCKED" }, 403);
       }
-    if (process.env.VERCEL_ENV === "production" && input.paymentMethod === "UPI_SANDBOX") {
-      return json({ error: "Sandbox UPI is not available in production.", code: "SANDBOX_PAYMENT_BLOCKED" }, 400);
-    }
     const paymentStatus =
       input.paymentMethod === "COD"
         ? "PENDING"
@@ -169,9 +168,7 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
           ? "PAID_WALLET"
           : input.paymentMethod === "DIRECT_UPI"
             ? "DIRECT_UPI_SETTLED"
-            : input.paymentMethod === "RAZORPAY_ONLINE"
-              ? "PAID"
-              : "AUTHORIZED_SANDBOX";
+            : "PAID";
     const resolvedCommissionBps =
       restaurant[0].commission_bps != null && Number.isFinite(Number(restaurant[0].commission_bps))
         ? Math.round(Number(restaurant[0].commission_bps))
@@ -179,7 +176,7 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
           ? Math.round((input.commissionPaise * 10000) / input.foodPaise)
           : Math.round(Number(ws.settings.commissionBps ?? 1000));
     const restaurantPayablePaise = Math.max(0, input.foodPaise - input.restaurantDiscountPaise - input.commissionPaise);
-    const dataLabel = ws.dataMode === "SANDBOX" ? "SIMULATED" : "REAL";
+    const dataLabel = "REAL";
     const addressJsonStr = JSON.stringify(input.address);
     const result = { orderId, publicId: publicCode, deliveryOtp, status: "PENDING", paymentStatus, totalPaise: input.totalPaise, dataMode: ws.dataMode };
 

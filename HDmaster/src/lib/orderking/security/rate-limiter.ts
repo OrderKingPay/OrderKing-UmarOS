@@ -1,4 +1,6 @@
 const store = new Map<string, { count: number; windowStart: number }>();
+const MAX_STORE_ENTRIES = 10_000;
+let lastSweepAt = 0;
 
 export function checkRateLimit(
   identifier: string,
@@ -6,6 +8,16 @@ export function checkRateLimit(
   windowMs: number
 ): { allowed: boolean; remaining: number; retryAfterMs?: number } {
   const now = Date.now();
+  if (now - lastSweepAt > 60_000 || store.size >= MAX_STORE_ENTRIES) {
+    lastSweepAt = now;
+    for (const [k, v] of store.entries()) {
+      if (now - v.windowStart >= windowMs) store.delete(k);
+    }
+    if (store.size >= MAX_STORE_ENTRIES) {
+      const oldestKey = store.keys().next().value;
+      if (oldestKey) store.delete(oldestKey);
+    }
+  }
   let record = store.get(identifier);
 
   if (!record) {

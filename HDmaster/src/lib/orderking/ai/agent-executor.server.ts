@@ -44,22 +44,46 @@ globalToolFabric.register({
 export class AgentExecutorEngine {
   private isRunning = false;
 
-  async start() {
+  async start(options?: {
+    maxBatches?: number;
+    maxRuntimeMs?: number;
+    pollIntervalMs?: number;
+  }): Promise<{ processedCount: number; stoppedReason: "idle" | "stopped" | "budget_exhausted" }> {
+    const maxBatches = Math.min(Math.max(1, Math.floor(options?.maxBatches ?? 20)), 100);
+    const maxRuntimeMs = Math.min(Math.max(1_000, Math.floor(options?.maxRuntimeMs ?? 25_000)), 55_000);
+    const pollIntervalMs = Math.min(Math.max(0, Math.floor(options?.pollIntervalMs ?? 250)), 2_000);
+    const startedAt = Date.now();
     this.isRunning = true;
-    console.log('[AgentExecutorEngine] Engine started.');
-    
-    while (this.isRunning) {
-      try {
+    console.log('[AgentExecutorEngine] Bounded batch execution started.');
+
+    let processedCount = 0;
+    let stoppedReason: "idle" | "stopped" | "budget_exhausted" = "budget_exhausted";
+
+    try {
+      for (let batch = 0; batch < maxBatches; batch++) {
+        if (!this.isRunning) {
+          stoppedReason = "stopped";
+          break;
+        }
+        if (Date.now() - startedAt >= maxRuntimeMs) {
+          stoppedReason = "budget_exhausted";
+          break;
+        }
         const processed = await this.processNextPendingTask();
         if (!processed) {
-          // Backoff if no tasks found
-          await new Promise(res => setTimeout(res, 5000));
+          stoppedReason = "idle";
+          break;
         }
-      } catch (e) {
-        console.error('[AgentExecutorEngine] Unhandled loop error:', e);
-        await new Promise(res => setTimeout(res, 5000));
+        processedCount++;
+        if (pollIntervalMs > 0 && batch + 1 < maxBatches && Date.now() - startedAt + pollIntervalMs < maxRuntimeMs) {
+          await new Promise((res) => setTimeout(res, pollIntervalMs));
+        }
       }
+    } finally {
+      this.isRunning = false;
     }
+
+    return { processedCount, stoppedReason };
   }
 
   stop() {

@@ -7,7 +7,10 @@ export const Route = createFileRoute("/api/v1/catalog")({
       GET: async () => {
         const body = await fetchPublicCatalog();
         return new Response(JSON.stringify(body), {
-          headers: { "content-type": "application/json; charset=utf-8" },
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "public, max-age=15, stale-while-revalidate=60",
+          },
         });
       },
     },

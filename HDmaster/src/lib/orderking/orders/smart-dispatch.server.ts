@@ -318,6 +318,23 @@ export async function syncAcceptedDeliveryAndOtp(
     [deliveryId, params.riderUserId, hash, salt, normalizedDataMode === "SIMULATED" ? finalOtp : null],
   );
 
+  if (isCod && codAmountPaise > 0) {
+    await tx.query(
+      `insert into cash_reconciliation (
+         delivery_id, rider_id, user_id, expected_paise, collected_paise, state, exception_reason, updated_at
+       ) values ($1, $2, $3, $4, null, 'EXPECTED', null, now())
+       on conflict (delivery_id) do update set
+         rider_id = excluded.rider_id,
+         user_id = excluded.user_id,
+         expected_paise = case
+           when cash_reconciliation.state in ('COLLECTED', 'RECONCILED') then cash_reconciliation.expected_paise
+           else excluded.expected_paise
+         end,
+         updated_at = now()`,
+      [deliveryId, params.riderId, params.riderUserId, codAmountPaise],
+    );
+  }
+
   return { deliveryId, otp: finalOtp, payoutPaise, dataMode: normalizedDataMode };
 }
 

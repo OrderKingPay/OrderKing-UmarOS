@@ -33,27 +33,20 @@ export const APIRoute = createAPIFileRoute('/api/v1/admin/agent-cron')({
       console.log("[CRON] Awaking AgentExecutorEngine for queue processing...");
       
       const engine = new AgentExecutorEngine();
-      let processedCount = 0;
-      let hasMore = true;
-      
-      // We process a finite batch to prevent serverless function timeouts.
-      // E.g., Vercel hobby limits to 10s or 60s, Pro limits to 5m.
-      const MAX_TASKS_PER_CRON = 20;
+      const { processedCount, stoppedReason } = await engine.start({
+        maxBatches: 20,
+        maxRuntimeMs: 25_000,
+        pollIntervalMs: 0,
+      });
 
-      while (hasMore && processedCount < MAX_TASKS_PER_CRON) {
-        hasMore = await engine.processNextPendingTask();
-        if (hasMore) {
-          processedCount++;
-        }
-      }
-
-      console.log(`[CRON SUCCESS] Agent executor processed ${processedCount} tasks.`);
+      console.log(`[CRON SUCCESS] Agent executor processed ${processedCount} tasks (${stoppedReason}).`);
       
       return new Response(JSON.stringify({ 
         success: true, 
         message: 'Agent queue processed successfully', 
         processedCount,
-        hasMorePending: hasMore
+        hasMorePending: stoppedReason === "budget_exhausted" || (stoppedReason !== "idle" && processedCount >= 20),
+        stoppedReason,
       }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }

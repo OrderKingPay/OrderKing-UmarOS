@@ -1,43 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
 import { loadConfig } from "@/lib/server/load-config";
+import { num, deliveryFee, loadHours } from "@/lib/server/catalog-helpers";
 import { queryRestaurantOutletsBySlugOrAlias } from "@/lib/server/restaurant-slug";
 import { distanceKm, travelMinutes } from "@/lib/geo";
-import { isOpenNow, localMinutesNow, type HourWindow } from "@/lib/hours";
+import { isOpenNow, localMinutesNow } from "@/lib/hours";
 import type { RestaurantDetail, MenuCategoryView, RestaurantCard } from "@/lib/market-types";
-
-function num(v: string | number | null | undefined): number | null {
-  if (v == null) return null;
-  const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-function deliveryFee(distance: number, base: number, perKm: number, freeOver: number | null): number {
-  if (freeOver != null && freeOver <= 0) return 0;
-  const raw = Math.max(0, base + Math.round(distance * perKm));
-  return Math.round(raw / 100) * 100;
-}
-
-async function loadHours(): Promise<Map<string, HourWindow[]>> {
-  const map = new Map<string, HourWindow[]>();
-  try {
-    const sql = await getSql();
-    const rows = await sql<{
-      outlet_id: string;
-      weekday: number;
-      open_minute: number;
-      close_minute: number;
-    }>`select outlet_id, weekday, open_minute, close_minute from restaurant_hours`;
-    for (const row of rows) {
-      const list = map.get(row.outlet_id) ?? [];
-      list.push({ weekday: row.weekday, openMinute: row.open_minute, closeMinute: row.close_minute });
-      map.set(row.outlet_id, list);
-    }
-  } catch (err) {
-    console.warn("loadHours fallback to open:", err);
-  }
-  return map;
-}
 
 
 export const Route = createFileRoute("/api/restaurant")({
@@ -73,13 +41,33 @@ export const Route = createFileRoute("/api/restaurant")({
           }
           if (!row) return new Response(JSON.stringify({ restaurant: null }), { status: 200, headers: { "content-type": "application/json" } });
 
-          const hours = await loadHours();
-          let promos: { name_en: string; restaurant_id: string | null }[] = [];
-          try {
-            promos = await sql<{ name_en: string; restaurant_id: string | null }>`
+          const [hours, promos, cats, items] = await Promise.all([
+            loadHours(row.outlet_id ? [row.outlet_id] : undefined),
+            sql<{ name_en: string; restaurant_id: string | null }>`
               select name_en, restaurant_id from promotions where active = true
-            `;
-          } catch (_) {}
+            `.catch((err) => {
+              console.warn("[api/restaurant] promotions query failed:", err);
+              return [];
+            }),
+            sql<{ id: string; name_en: string; name_bn: string }>`
+              select id, name_en, name_bn from menu_categories where restaurant_id = ${row.id} order by sort_order
+            `.catch((err) => {
+              console.warn("[api/restaurant] menu_categories query failed:", err);
+              return [];
+            }),
+            sql<{
+              id: string; category_id: string; name_en: string; name_bn: string; description_en: string;
+              description_bn: string; image_url: string | null; veg: boolean; spicy_level: number;
+              bestseller: boolean; available: boolean; base_price_paise: number;
+            }>`
+              select id, category_id, name_en, name_bn, description_en, description_bn, image_url, veg, spicy_level,
+                     bestseller, available, base_price_paise
+              from menu_items where restaurant_id = ${row.id} order by sort_order
+            `.catch((err) => {
+              console.warn("[api/restaurant] menu_items query failed:", err);
+              return [];
+            }),
+          ]);
           const offer = promos.find((p) => !p.restaurant_id || p.restaurant_id === row.id);
           
           const dist = hasUserCoords ? distanceKm({ lat, lng }, { lat: row.lat, lng: row.lng }) : 0;
@@ -108,63 +96,31 @@ export const Route = createFileRoute("/api/restaurant")({
             fssaiLicenseNumber: row.fssai_license_number || undefined,
           };
 
-          let cats: { id: string; name_en: string; name_bn: string }[] = [];
-          try {
-            cats = await sql<{ id: string; name_en: string; name_bn: string }>`
-              select id, name_en, name_bn from menu_categories where restaurant_id = ${row.id} order by sort_order
-            `;
-          } catch (_) {}
-
-          let items: {
-            id: string; category_id: string; name_en: string; name_bn: string; description_en: string;
-            description_bn: string; image_url: string | null; veg: boolean; spicy_level: number;
-            bestseller: boolean; available: boolean; base_price_paise: number;
-          }[] = [];
-          try {
-            items = await sql<{
-              id: string; category_id: string; name_en: string; name_bn: string; description_en: string;
-              description_bn: string; image_url: string | null; veg: boolean; spicy_level: number;
-              bestseller: boolean; available: boolean; base_price_paise: number;
-            }>`
-              select id, category_id, name_en, name_bn, description_en, description_bn, image_url, veg, spicy_level,
-                     bestseller, available, base_price_paise
-              from menu_items where restaurant_id = ${row.id} order by sort_order
-            `;
-          } catch (_) {}
-
           const itemIds = items.map((i) => i.id);
-
-          let variants: {
-            id: string; item_id: string; name_en: string; name_bn: string; price_paise: number;
-            is_default: boolean; available: boolean;
-          }[] = [];
-          if (itemIds.length > 0) {
-            try {
-              variants = await sql.query<{
-                id: string; item_id: string; name_en: string; name_bn: string; price_paise: number;
-                is_default: boolean; available: boolean;
-              }>(
-                `select id, item_id, name_en, name_bn, price_paise, is_default, available from menu_variants where item_id = any($1) order by sort_order`,
-                [itemIds],
-              );
-            } catch (_) {}
-          }
-
-          let groups: {
-            id: string; item_id: string; name_en: string; name_bn: string; required: boolean;
-            min_select: number; max_select: number;
-          }[] = [];
-          if (itemIds.length > 0) {
-            try {
-              groups = await sql.query<{
-                id: string; item_id: string; name_en: string; name_bn: string; required: boolean;
-                min_select: number; max_select: number;
-              }>(
-                `select id, item_id, name_en, name_bn, required, min_select, max_select from addon_groups where item_id = any($1)`,
-                [itemIds],
-              );
-            } catch (_) {}
-          }
+          const [variants, groups] = itemIds.length > 0
+            ? await Promise.all([
+                sql.query<{
+                  id: string; item_id: string; name_en: string; name_bn: string; price_paise: number;
+                  is_default: boolean; available: boolean;
+                }>(
+                  `select id, item_id, name_en, name_bn, price_paise, is_default, available from menu_variants where item_id = any($1) order by sort_order`,
+                  [itemIds],
+                ).catch((err) => {
+                  console.warn("[api/restaurant] menu_variants query failed:", err);
+                  return [];
+                }),
+                sql.query<{
+                  id: string; item_id: string; name_en: string; name_bn: string; required: boolean;
+                  min_select: number; max_select: number;
+                }>(
+                  `select id, item_id, name_en, name_bn, required, min_select, max_select from addon_groups where item_id = any($1)`,
+                  [itemIds],
+                ).catch((err) => {
+                  console.warn("[api/restaurant] addon_groups query failed:", err);
+                  return [];
+                }),
+              ])
+            : [[], []];
 
           let addons: {
             id: string; group_id: string; name_en: string; name_bn: string; price_paise: number; available: boolean;
@@ -178,7 +134,9 @@ export const Route = createFileRoute("/api/restaurant")({
                 `select id, group_id, name_en, name_bn, price_paise, available from addons where group_id = any($1)`,
                 [groupIds],
               );
-            } catch (_) {}
+            } catch (err) {
+              console.warn("[api/restaurant] addons query failed:", err);
+            }
           }
 
           const windows = hours.get(row.outlet_id) ?? [];
@@ -246,7 +204,13 @@ export const Route = createFileRoute("/api/restaurant")({
             gstin: row.gstin || undefined,
             legalEntity: row.legal_name || row.name,
           };
-          return new Response(JSON.stringify({ restaurant: detail }), { status: 200, headers: { "content-type": "application/json" } });
+          return new Response(JSON.stringify({ restaurant: detail }), {
+            status: 200,
+            headers: {
+              "content-type": "application/json",
+              "cache-control": "public, max-age=15, stale-while-revalidate=60",
+            },
+          });
         } catch (error) {
           console.error("GET /api/restaurant error:", error);
           const msg = error instanceof Error ? error.message : "Internal error";

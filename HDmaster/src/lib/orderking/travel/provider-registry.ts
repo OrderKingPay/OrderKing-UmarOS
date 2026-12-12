@@ -2,7 +2,7 @@ import type { TravelMode, TravelSearchQuery, NormalizedTravelResult, TravelBooki
 import { AmadeusFlightProvider } from "./providers/amadeus-flight-provider.ts";
 import { IrctcTrainProvider } from "./providers/irctc-train-provider.ts";
 import { RedBusProvider } from "./providers/redbus-bus-provider.ts";
-import { UberCabProvider } from "./providers/uber-cab-provider.ts";
+import { LicensedCabProvider } from "./providers/uber-cab-provider.ts";
 
 export interface TravelProvider {
   id: string;
@@ -37,4 +37,4 @@ export const travelRegistry = new TravelProviderRegistry();
 travelRegistry.register(new AmadeusFlightProvider());
 travelRegistry.register(new IrctcTrainProvider());
 travelRegistry.register(new RedBusProvider());
-travelRegistry.register(new UberCabProvider());
+travelRegistry.register(new LicensedCabProvider());

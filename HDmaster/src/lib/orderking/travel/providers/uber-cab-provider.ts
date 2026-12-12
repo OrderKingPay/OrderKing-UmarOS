@@ -6,9 +6,9 @@ import {
   TravelSearchQuery,
 } from "../schemas/travel-schemas.ts";
 
-export class UberCabProvider implements TravelProvider {
-  id = "uber_ola";
-  name = "Uber/Ola Aggregator (Live)";
+export class LicensedCabProvider implements TravelProvider {
+  id = "licensed_cab";
+  name = "Licensed Cab Dispatch (Live)";
   supportedModes = ["CAB"] as ("FLIGHT" | "TRAIN" | "BUS" | "HOTEL" | "CAB")[];
 
   isAvailable(): boolean {
@@ -27,6 +27,7 @@ export class UberCabProvider implements TravelProvider {
 
     const response = await fetch(process.env.CAB_PROVIDER_API_URL!, {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Authorization: `Bearer ${process.env.CAB_PROVIDER_API_TOKEN!}`,
         "Content-Type": "application/json",
@@ -52,6 +53,7 @@ export class UberCabProvider implements TravelProvider {
 
     const response = await fetch(process.env.CAB_PROVIDER_API_URL!, {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Authorization: `Bearer ${process.env.CAB_PROVIDER_API_TOKEN!}`,
         "Content-Type": "application/json",

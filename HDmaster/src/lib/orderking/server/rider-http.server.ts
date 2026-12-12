@@ -36,8 +36,8 @@ export async function handleRiderOrderTransition(request: Request, input: { orde
     const riderId = rider.id;
     assertCanonicalTransition({ contractVersion: ORDER_CONTRACT_VERSION, orderId: input.orderId, from: input.from, to: input.to, actor: "rider", idempotencyKey: input.idempotencyKey, reason: input.reason, correlationId: input.correlationId });
     const existing = await sql.query<{ response_json: string }>(`select response_json from idempotency_keys where key=$1 and org_id=$2 limit 1`, [input.idempotencyKey, ws.ctx.orgId]); if (existing[0]) return json({ data: JSON.parse(existing[0].response_json) });
-    const rows = await sql.query<{ id: string; status: CanonicalOrderStatus; state: string | null; restaurant_id: string | null; city_id: string | null; data_mode: string; rider_id: string | null; customer_id: string | null; payment_method: string | null; payment_status: string | null; total_paise: number | null; delivery_fee_paise: number | null; rider_payout_paise: number | null; delivery_lat: number | null; delivery_lng: number | null; delivery_address_json: string | null; address_snapshot: string | null }>(
-      `select id, upper(coalesce(status, state)) as status, state, restaurant_id, city_id, data_mode, rider_id, customer_id, payment_method, payment_status, total_paise, delivery_fee_paise, rider_payout_paise, delivery_lat, delivery_lng, delivery_address_json, address_snapshot
+    const rows = await sql.query<{ id: string; status: CanonicalOrderStatus; state: string | null; restaurant_id: string | null; city_id: string | null; data_mode: string; rider_id: string | null; customer_id: string | null; payment_method: string | null; is_cod: boolean | null; payment_status: string | null; total_paise: number | null; customer_total_paise: number | null; delivery_fee_paise: number | null; rider_payout_paise: number | null; delivery_lat: number | null; delivery_lng: number | null; delivery_address_json: string | null; address_snapshot: string | null }>(
+      `select id, upper(coalesce(status, state)) as status, state, restaurant_id, city_id, data_mode, rider_id, customer_id, payment_method, is_cod, payment_status, total_paise, customer_total_paise, delivery_fee_paise, rider_payout_paise, delivery_lat, delivery_lng, delivery_address_json, address_snapshot
        from orders
        where id=$1 and org_id=$2 ${ws.ctx.cityId ? "and city_id=$3" : ""}
        limit 1`,
@@ -133,7 +133,7 @@ export async function handleRiderOrderTransition(request: Request, input: { orde
              state=$3::text,
              rider_id=case when $3::text='RIDER_ASSIGNED' then $5::text else rider_id end,
              delivered_at=case when $3::text='DELIVERED' then coalesce(delivered_at, now()) else delivered_at end,
-             payment_status=case when $3::text='DELIVERED' and upper(coalesce(payment_method,''))='COD' then 'CAPTURED' else payment_status end,
+             payment_status=case when $3::text='DELIVERED' and (coalesce(is_cod, false) or upper(coalesce(payment_method,''))='COD') then 'CAPTURED' else payment_status end,
              rider_payout_paise=case when $3::text='DELIVERED' then greatest(coalesce(rider_payout_paise, 0), $6::int) else rider_payout_paise end,
              updated_at=now()
          where id=$1 and org_id=$2 and upper(coalesce(status, state))=$4::text
@@ -181,6 +181,17 @@ export async function handleRiderOrderTransition(request: Request, input: { orde
              where delivery_id in (select id from deliveries where order_id = $1 and rider_id = $2)`,
             [input.orderId, riderId],
           );
+          if (order.is_cod === true || String(order.payment_method || "").toUpperCase() === "COD") {
+            await tx.query(
+              `update cash_reconciliation
+               set state = 'COLLECTED',
+                   collected_paise = coalesce(collected_paise, expected_paise),
+                   updated_at = now()
+               where delivery_id in (select id from deliveries where order_id = $1 and rider_id = $2)
+                 and state = 'EXPECTED'`,
+              [input.orderId, riderId],
+            );
+          }
           const rdqCheck = await tx.query<{ tbl: string | null }>(`select to_regclass('public.rider_dispatch_queue')::text as tbl`);
           if (rdqCheck[0]?.tbl) {
             await tx.query(`update rider_dispatch_queue set status='completed' where order_id=$1`, [input.orderId]);
@@ -190,9 +201,9 @@ export async function handleRiderOrderTransition(request: Request, input: { orde
         if (input.to === "DELIVERED" || input.to === "CANCELLED" || input.to === "RIDER_CANCELLED" || input.to === "CUSTOMER_UNAVAILABLE" || input.to === "DELIVERY_FAILED") {
           const isCodCapture =
             input.to === "DELIVERED" &&
-            String(order.payment_method || "").toUpperCase() === "COD" &&
+            (order.is_cod === true || String(order.payment_method || "").toUpperCase() === "COD") &&
             String(order.payment_status || "").toUpperCase() !== "CAPTURED";
-          const codIncrementPaise = isCodCapture ? Math.max(0, Number(order.total_paise || 0)) : 0;
+          const codIncrementPaise = isCodCapture ? Math.max(0, Number(order.customer_total_paise ?? order.total_paise ?? 0)) : 0;
           await tx.query(
             `update riders
              set active_order_id=null,

@@ -1,49 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
 import { loadConfig } from "@/lib/server/load-config";
+import { num, deliveryFee, loadHours } from "@/lib/server/catalog-helpers";
 import { distanceKm, travelMinutes } from "@/lib/geo";
-import { isOpenNow, type HourWindow } from "@/lib/hours";
+import { isOpenNow } from "@/lib/hours";
 import { getMarketContext } from "@/lib/server/dynamic-sort";
 import type { RestaurantCard } from "@/lib/market-types";
 import { searchLimiter } from "@/lib/security/rate-limiter";
 
 import { isDeliveryActiveInLocation } from "@/lib/geo/geofence-guard";
 import { getActiveDeliveryRadius, checkHazardZone } from "@/lib/geo/dynamic-radius";
-
-
-// Helper functions (same logic as catalog.ts)
-function num(v: string | number | null | undefined): number | null {
-  if (v == null) return null;
-  const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-function deliveryFee(distance: number, base: number, perKm: number, freeOver: number | null): number {
-  if (freeOver != null && freeOver <= 0) return 0;
-  const raw = Math.max(0, base + Math.round(distance * perKm));
-  return Math.round(raw / 100) * 100;
-}
-
-async function loadHours(): Promise<Map<string, HourWindow[]>> {
-  const map = new Map<string, HourWindow[]>();
-  try {
-    const sql = await getSql();
-    const rows = await sql<{
-      outlet_id: string;
-      weekday: number;
-      open_minute: number;
-      close_minute: number;
-    }>`select outlet_id, weekday, open_minute, close_minute from restaurant_hours`;
-    for (const row of rows) {
-      const list = map.get(row.outlet_id) ?? [];
-      list.push({ weekday: row.weekday, openMinute: row.open_minute, closeMinute: row.close_minute });
-      map.set(row.outlet_id, list);
-    }
-  } catch {
-    // If DB hours fail, return empty map
-  }
-  return map;
-}
 
 export const Route = createFileRoute("/api/search")({
   server: {
@@ -243,17 +209,16 @@ export const Route = createFileRoute("/api/search")({
           query += ` ORDER BY r.promoted DESC, r.name`;
 
           const origin = { lat, lng };
-          const rows = await sql.query<any>(query, params);
-          
-          let promos: { id: string; restaurant_id: string | null; name_en: string }[] = [];
-          try {
-            promos = await sql<{ id: string; restaurant_id: string | null; name_en: string }>`
+          const [rows, promos, hours] = await Promise.all([
+            sql.query<any>(query, params),
+            sql<{ id: string; restaurant_id: string | null; name_en: string }>`
               select id, restaurant_id, name_en from promotions where active = true
-            `;
-          } catch {
-            // Non-blocking promo lookup
-          }
-          const hours = await loadHours();
+            `.catch((err) => {
+              console.warn("[api/search] promotions query failed:", err);
+              return [];
+            }),
+            loadHours(),
+          ]);
           const cards: RestaurantCard[] = [];
           for (const row of rows) {
             const offer = promos.find((p) => !p.restaurant_id || p.restaurant_id === row.id);
@@ -429,7 +394,10 @@ export const Route = createFileRoute("/api/search")({
             },
            }), {
             status: 200,
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              "cache-control": "public, max-age=10, stale-while-revalidate=30",
+            },
           });
         } catch (error) {
           console.error("GET /api/search: live catalog unavailable", error);

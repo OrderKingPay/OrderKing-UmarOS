@@ -815,10 +815,7 @@ export function computeCorridorTariff(cfg: RawCorridorConfig, source: "CLOUDFLAR
   const mrpPaise = cfg.mrpPaise;
   const tboNetPaise = cfg.tboNetPaise;
 
-  // Competitor convenience fee benchmarks (in paise):
-  // MakeMyTrip (MMT): standard ₹449 convenience fee
-  // EaseMyTrip (EMT): standard ₹299 convenience fee
-  // Cleartrip: standard ₹399 convenience fee
+  // Reference aggregator convenience fee benchmarks (in paise)
   const mmtFeePaise = 44900;
   const emtFeePaise = 29900;
   const cleartripFeePaise = 39900;

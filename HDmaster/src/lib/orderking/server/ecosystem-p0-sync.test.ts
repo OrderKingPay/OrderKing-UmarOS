@@ -20,10 +20,13 @@ describe("Ecosystem P0 Blocker Verification (Order, PriceLines, Rider Offers/OTP
   const riderId = `rdr_p0sync_${ts}`;
   const riderUserId = `rusr_p0sync_${ts}`;
   const offerId = `off_p0sync_${ts}`;
+  const codOrderId = `ord_p0cod_${ts}`;
+  const codOfferId = `off_p0cod_${ts}`;
   const customerRef = `cus_ref_p0sync_${ts}`;
 
   let createdOrderId = "";
   let createdDeliveryId = "";
+  let codDeliveryId = "";
   let deliveryOtp = "";
   let ws: Awaited<ReturnType<typeof ensureWorkspace>>;
   let origToken: string | undefined;
@@ -67,17 +70,25 @@ describe("Ecosystem P0 Blocker Verification (Order, PriceLines, Rider Offers/OTP
   afterAll(async () => {
     const sql = await getSql();
     if (createdDeliveryId) {
+      await sql`DELETE FROM cash_reconciliation WHERE delivery_id = ${createdDeliveryId}`;
       await sql`DELETE FROM delivery_otps WHERE delivery_id = ${createdDeliveryId}`;
       await sql`DELETE FROM deliveries WHERE id = ${createdDeliveryId}`;
     }
-    if (createdOrderId) {
-      await sql`DELETE FROM deliveries WHERE order_id = ${createdOrderId}`;
-      await sql`DELETE FROM king_coins_ledger WHERE order_id = ${createdOrderId}`;
-      await sql`DELETE FROM order_events WHERE order_id = ${createdOrderId}`;
-      await sql`DELETE FROM order_price_lines WHERE order_id = ${createdOrderId}`;
-      await sql`DELETE FROM order_items WHERE order_id = ${createdOrderId}`;
-      await sql`DELETE FROM dispatch_assignments WHERE order_id = ${createdOrderId}`;
-      await sql`DELETE FROM orders WHERE id = ${createdOrderId}`;
+    if (codDeliveryId) {
+      await sql`DELETE FROM cash_reconciliation WHERE delivery_id = ${codDeliveryId}`;
+      await sql`DELETE FROM delivery_otps WHERE delivery_id = ${codDeliveryId}`;
+      await sql`DELETE FROM deliveries WHERE id = ${codDeliveryId}`;
+    }
+    for (const cleanupOrderId of [createdOrderId, codOrderId].filter(Boolean)) {
+      await sql`DELETE FROM cash_reconciliation WHERE delivery_id IN (SELECT id FROM deliveries WHERE order_id = ${cleanupOrderId})`;
+      await sql`DELETE FROM delivery_otps WHERE delivery_id IN (SELECT id FROM deliveries WHERE order_id = ${cleanupOrderId})`;
+      await sql`DELETE FROM deliveries WHERE order_id = ${cleanupOrderId}`;
+      await sql`DELETE FROM king_coins_ledger WHERE order_id = ${cleanupOrderId}`;
+      await sql`DELETE FROM order_events WHERE order_id = ${cleanupOrderId}`;
+      await sql`DELETE FROM order_price_lines WHERE order_id = ${cleanupOrderId}`;
+      await sql`DELETE FROM order_items WHERE order_id = ${cleanupOrderId}`;
+      await sql`DELETE FROM dispatch_assignments WHERE order_id = ${cleanupOrderId}`;
+      await sql`DELETE FROM orders WHERE id = ${cleanupOrderId}`;
     }
     await sql`DELETE FROM idempotency_keys WHERE key LIKE ${`p0sync_${ts}%`}`;
     await sql`DELETE FROM customers WHERE display_ref = ${customerRef}`;
@@ -250,6 +261,122 @@ describe("Ecosystem P0 Blocker Verification (Order, PriceLines, Rider Offers/OTP
       SELECT id FROM order_events WHERE order_id = ${createdOrderId} AND upper(coalesce(to_status, new_state, '')) = 'DELIVERED'
     `;
     expect(deliveredEvents.length).toBe(1);
+  }, 120_000);
+
+  it("inserts EXPECTED cash_reconciliation on COD offer accept and reconciles cleanly to COLLECTED on delivery", async () => {
+    const sql = await getSql();
+    const codTotalPaise = 42000;
+    const codPublicId = `OK-${String(ts).slice(-6)}`;
+
+    await sql`
+      UPDATE riders
+      SET active_order_id = null, status = 'ONLINE', online = 1, is_online = true, updated_at = now()
+      WHERE id = ${riderId}
+    `;
+    await sql`
+      INSERT INTO orders (
+        id, public_id, order_number, org_id, city_id, zone_id, restaurant_id, outlet_id,
+        user_id, customer_ref, customer_area, status, state, payment_method, payment_status, is_cod,
+        food_paise, food_subtotal_paise, food_value_paise,
+        restaurant_discount_paise, platform_discount_paise,
+        delivery_fee_paise, service_fee_paise, tax_paise, packaging_paise,
+        total_paise, customer_total_paise, commission_bps, commission_paise, restaurant_payable_paise,
+        rider_payout_paise, refund_paise, payment_fee_paise,
+        idempotency_key, address_snapshot, delivery_address_json,
+        delivery_lat, delivery_lng, delivery_otp, data_label, data_mode, placed_at, updated_at
+      ) VALUES (
+        ${codOrderId}, ${codPublicId}, ${codPublicId}, ${ws.ctx.orgId}, ${cityId}, ${zoneId}, ${restId}, ${outletId},
+        ${customerRef}, ${customerRef}, 'Silchar', 'READY', 'READY', 'COD', 'PENDING', true,
+        38000, 38000, 38000,
+        0, 0,
+        3000, 1000, 0, 0,
+        ${codTotalPaise}, ${codTotalPaise}, 1800, 6840, 31160,
+        0, 0, 0,
+        ${`p0sync_${ts}_cod_ord`}, '{"line1":"Premtala, Silchar","area":"Silchar","lat":24.855,"lng":92.798}',
+        '{"line1":"Premtala, Silchar","area":"Silchar","lat":24.855,"lng":92.798}',
+        24.855, 92.798, '4829', 'REAL', 'LIVE', now(), now()
+      )
+    `;
+    await sql`
+      INSERT INTO dispatch_assignments (id, org_id, order_id, rider_id, score, distance_km, distance_m, eta_seconds, status, offered_at, bounty_paise)
+      VALUES (${codOfferId}, ${ws.ctx.orgId}, ${codOrderId}, ${riderId}, 94, 4.2, 4200, 540, 'OFFERED', now(), 0)
+    `;
+
+    const acceptReq = new Request("https://admin.orderkingpay.com/v1/admin/rider-offers", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${testToken}`,
+        "Idempotency-Key": `p0sync_${ts}_cod_accept`,
+        "X-Order-King-Rider-User-Id": riderUserId,
+      },
+      body: JSON.stringify({ offerId: codOfferId, decision: "ACCEPT" }),
+    });
+    const acceptRes = await handleRiderOffersHttp(acceptReq);
+    expect(acceptRes.status).toBe(200);
+    const acceptJson = (await acceptRes.json()) as { data: { deliveryId: string; status: string } };
+    codDeliveryId = acceptJson.data.deliveryId;
+    expect(codDeliveryId).toBeTruthy();
+    expect(acceptJson.data.status).toBe("ACCEPTED");
+
+    const delRows = await sql<{ state: string; payload: { cod?: boolean; codAmountPaise?: number } }>`
+      SELECT state, payload FROM deliveries WHERE id = ${codDeliveryId}
+    `;
+    expect(delRows[0]?.state).toBe("ACCEPTED");
+    expect(delRows[0]?.payload?.cod).toBe(true);
+    expect(delRows[0]?.payload?.codAmountPaise).toBe(codTotalPaise);
+
+    const cashRows = await sql<{
+      delivery_id: string;
+      rider_id: string;
+      user_id: string;
+      expected_paise: number;
+      collected_paise: number | null;
+      state: string;
+    }>`
+      SELECT delivery_id, rider_id, user_id, expected_paise, collected_paise, state
+      FROM cash_reconciliation
+      WHERE delivery_id = ${codDeliveryId}
+    `;
+    expect(cashRows.length).toBe(1);
+    expect(cashRows[0]?.rider_id).toBe(riderId);
+    expect(cashRows[0]?.user_id).toBe(riderUserId);
+    expect(cashRows[0]?.expected_paise).toBe(codTotalPaise);
+    expect(cashRows[0]?.collected_paise).toBeNull();
+    expect(cashRows[0]?.state).toBe("EXPECTED");
+
+    const makeCodTransitionReq = (keySuffix: string) =>
+      new Request(`https://admin.orderkingpay.com/v1/admin/orders/${codOrderId}/rider-transition`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${testToken}`,
+          "X-Order-King-Rider-User-Id": riderUserId,
+          "Idempotency-Key": `p0sync_${ts}_cod_${keySuffix}`,
+        },
+      });
+
+    for (const [step, from, to] of [
+      ["pickup", "RIDER_ASSIGNED", "PICKED_UP"],
+      ["otw", "PICKED_UP", "ON_THE_WAY"],
+      ["arrive", "ON_THE_WAY", "ARRIVING"],
+      ["deliver", "ARRIVING", "DELIVERED"],
+    ] as const) {
+      const trRes = await handleRiderOrderTransition(makeCodTransitionReq(step), {
+        orderId: codOrderId,
+        riderId,
+        from,
+        to,
+        idempotencyKey: `p0sync_${ts}_cod_${step}`,
+      });
+      expect(trRes.status).toBe(200);
+    }
+
+    const cashDone = await sql<{ state: string; collected_paise: number | null }>`
+      SELECT state, collected_paise FROM cash_reconciliation WHERE delivery_id = ${codDeliveryId}
+    `;
+    expect(cashDone[0]?.state).toBe("COLLECTED");
+    expect(cashDone[0]?.collected_paise).toBe(codTotalPaise);
   }, 120_000);
 
   it("enforces statutory minimum floor on rider payout helper and verifies login CSP headers", () => {

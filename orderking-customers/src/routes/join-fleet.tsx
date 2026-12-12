@@ -81,7 +81,7 @@ export const Route = createFileRoute("/join-fleet")({
   errorComponent: AppErrorComponent,
 });
 
-export function JoinFleetPage() {
+function JoinFleetPage() {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [city, setCity] = useState("Karimganj");

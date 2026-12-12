@@ -240,6 +240,13 @@ async function runLiveVerification() {
   console.log(` Record ID: ${orderId} | OTP: ${deliveryOtp} | Code: ${publicId}`);
   console.log("================================================================================");
 
+  if (!process.argv.includes("--keep")) {
+    await sql`DELETE FROM order_events WHERE order_id = ${orderId}`;
+    await sql`DELETE FROM order_items WHERE order_id = ${orderId}`;
+    await sql`DELETE FROM orders WHERE id = ${orderId}`;
+    console.log(` [Cleanup] Removed temporary verification order ${orderId} (pass --keep to retain).`);
+  }
+
   process.exit(0);
 }
 
