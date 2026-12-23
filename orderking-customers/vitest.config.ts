@@ -82,6 +82,7 @@ export default defineConfig({
       "src/test/customer-concierge-resolver.test.ts",
       "src/test/customer-concierge-luxury-voice.test.ts",
       "src/test/customer-blockers-e2e.test.ts",
+      "src/test/auth-client-proxy.test.ts",
     ],
     environment: "node",
   },

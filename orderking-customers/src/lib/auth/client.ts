@@ -312,8 +312,11 @@ export function setPhoneSession(
   } catch {}
 }
 export function useOrderKingSession(...args: any[]) {
-  const origFn = (_rawAuthClient as any).useSession;
-  const res = origFn ? origFn.apply(_rawAuthClient, args) : { data: null, isPending: false, error: null };
+  const useRawSession = (_rawAuthClient as any).useSession;
+  const res =
+    typeof useRawSession === "function"
+      ? (_rawAuthClient as any).useSession(...args)
+      : { data: null, isPending: false, error: null };
   if (res?.data?.user) {
     const meta = getPhoneSession();
     if (meta?.user && meta.user.id === res.data.user.id) {
@@ -334,19 +337,20 @@ export function useOrderKingSession(...args: any[]) {
 }
 export async function getOrderKingSession(...args: any[]) {
   try {
-    const origFn = (_rawAuthClient as any).getSession;
-    const res = origFn ? await origFn.apply(_rawAuthClient, args) : null;
+    // Call directly on _rawAuthClient rather than .apply so Better Auth's path proxy does not treat "apply" as a route segment.
+    const res = await (_rawAuthClient as any).getSession(...args);
     if (res && (res as any).data && (res as any).data.user) {
       return res;
     }
   } catch {}
   return { data: null, error: null };
 }
+
 export const authClient: typeof _rawAuthClient = new Proxy(_rawAuthClient, {
-  get(target, prop, receiver) {
+  get(target, prop) {
     if (prop === "useSession") return useOrderKingSession;
     if (prop === "getSession") return getOrderKingSession;
-    const value = Reflect.get(target, prop, receiver);
-    return typeof value === "function" ? value.bind(target) : value;
+    // Return target property directly without .bind(target) so Better Auth's path-proxy chain stays intact.
+    return Reflect.get(target, prop, target);
   },
 });

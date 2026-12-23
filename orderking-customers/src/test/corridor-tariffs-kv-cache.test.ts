@@ -56,13 +56,8 @@ describe("Cloudflare KV Edge Caching for Domestic Corridors (Mandate 183f728c)",
       expect(Number.isInteger(tariff.sovereign.founderMarginPaise)).toBe(true);
       expect(Number.isInteger(tariff.sovereign.founderNetRetainedPaise)).toBe(true);
       expect(Number.isInteger(tariff.sovereign.effectiveCustomerPricePaise)).toBe(true);
-      expect(Number.isInteger(tariff.sovereign.totalSavingsVersusMmtPaise)).toBe(true);
-
-      // Competitors integer paise
-      expect(Number.isInteger(tariff.competitors.makeMyTripPaise)).toBe(true);
-      expect(Number.isInteger(tariff.competitors.easeMyTripPaise)).toBe(true);
-      expect(Number.isInteger(tariff.competitors.cleartripPaise)).toBe(true);
-      expect(Number.isInteger(tariff.competitors.competitorAveragePaise)).toBe(true);
+      expect(Number.isInteger(tariff.sovereign.memberSavingsFromMrpPaise)).toBe(true);
+      expect((tariff as any).competitors).toBeUndefined();
 
       // Business logic assertions
       expect(tariff.sovereign.tboNetRatePaise).toBeLessThan(tariff.sovereign.publishedAirlineMrpPaise);
@@ -74,7 +69,10 @@ describe("Cloudflare KV Edge Caching for Domestic Corridors (Mandate 183f728c)",
         Math.round((tariff.sovereign.publishedAirlineMrpPaise * 200) / 10000)
       );
       expect(tariff.sovereign.goldMilligramsEarned).toBeGreaterThan(0);
-      expect(tariff.sovereign.totalSavingsVersusMmtPaise).toBeGreaterThan(0);
+      expect(tariff.sovereign.memberSavingsFromMrpPaise).toBe(
+        tariff.sovereign.publishedAirlineMrpPaise - tariff.sovereign.effectiveCustomerPricePaise
+      );
+      expect(tariff.sovereign.memberSavingsFromMrpPaise).toBeGreaterThan(0);
     }
   });
 
@@ -91,7 +89,8 @@ describe("Cloudflare KV Edge Caching for Domestic Corridors (Mandate 183f728c)",
     expect(result.tariff.origin.code).toBe("DEL");
     expect(result.tariff.destination.code).toBe("BOM");
     expect(result.tariff.sovereign.tboNetRatePaise).toBe(384900);
-    expect(result.tariff.competitors.makeMyTripPaise).toBe(419900 + 44900);
+    expect(result.tariff.sovereign.publishedAirlineMrpPaise).toBe(419900);
+    expect(result.tariff.sovereign.convenienceFeePaise).toBe(0);
   });
 
   it("should batch-serve all 50 domestic corridors under 50ms from cache", async () => {

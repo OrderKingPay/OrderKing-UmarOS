@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Car,
@@ -10,21 +10,20 @@ import {
   CheckCircle2,
   Navigation,
   ArrowLeftRight,
-  RotateCcw,
+  RefreshCw,
   X,
   Phone,
   CreditCard,
   Banknote,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { toast } from "sonner";
+import { type CabQuote } from "@/lib/travel/in-app-booking-service";
 import {
-  searchCabQuotes,
-  type CabQuote,
-} from "@/lib/travel/in-app-booking-service";
-import {
+  getLiveCabTariffs,
   prepareCabRazorpayOrder,
   submitCabRideOrder,
   type CabVehicleTier,
@@ -85,9 +84,30 @@ export function CabBookingEngine({
   const [ridePaymentMethod, setRidePaymentMethod] = useState<"RAZORPAY_ONLINE" | "COD">("COD");
   const [isBookingRide, setIsBookingRide] = useState(false);
   const [confirmedRide, setConfirmedRide] = useState<CabRideResult | null>(null);
+  const [quotes, setQuotes] = useState<CabQuote[]>([]);
+  const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
 
-  // Cab quotes for entered pickup/drop
-  const quotes = searchCabQuotes(pickup.trim() || "Pickup Point", drop.trim() || "Drop Destination", category);
+  const loadLiveCabs = useCallback(async () => {
+    setIsLoadingQuotes(true);
+    try {
+      const res = await getLiveCabTariffs({
+        data: {
+          category,
+          pickup: pickup.trim() || "Pickup Location",
+          drop: drop.trim() || "Drop Location",
+        },
+      });
+      setQuotes(Array.isArray(res?.quotes) ? (res.quotes as CabQuote[]) : []);
+    } catch {
+      setQuotes([]);
+    } finally {
+      setIsLoadingQuotes(false);
+    }
+  }, [category, pickup, drop]);
+
+  useEffect(() => {
+    void loadLiveCabs();
+  }, [loadLiveCabs]);
 
   const handleSwapLocations = () => {
     const temp = pickup;
@@ -326,25 +346,28 @@ export function CabBookingEngine({
           </span>
         </div>
 
-        {quotes.length === 0 && (
+        {isLoadingQuotes && (
+          <div className="rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center space-y-2">
+            <Loader2 className="size-6 animate-spin text-orange-500 mx-auto" />
+            <p className="text-xs font-bold text-slate-600">Checking online cab fleet availability...</p>
+          </div>
+        )}
+
+        {!isLoadingQuotes && quotes.length === 0 && (
           <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center space-y-3">
             <div className="size-12 rounded-2xl bg-orange-100 text-orange-700 flex items-center justify-center mx-auto">
               <Car className="size-6" />
             </div>
-            <h4 className="text-base font-bold text-slate-900">No cabs available for this category right now</h4>
+            <h4 className="text-base font-bold text-slate-900">No cabs online for {category} right now</h4>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Try switching your service category or resetting to Delhi Airport Transfer.
+              Verified cab vehicles appear here as soon as fleet drivers go online in your service zone.
             </p>
             <Button
               type="button"
-              onClick={() => {
-                setPickup("Terminal 3, IGI Airport (DEL)");
-                setDrop("Connaught Place, New Delhi");
-                setCategory("Airport Transfer");
-              }}
+              onClick={() => void loadLiveCabs()}
               className="rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold text-xs"
             >
-              <RotateCcw className="size-3.5 mr-1" /> Reset to Airport Transfer
+              <RefreshCw className="size-3.5 mr-1" /> Check Live Availability
             </Button>
           </div>
         )}

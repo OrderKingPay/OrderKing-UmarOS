@@ -25,6 +25,7 @@ import {
   type BusQuote,
   type CabQuote,
 } from "../lib/travel/in-app-booking-service";
+import { buildOfficialAirlineDeepLink } from "../lib/travel/airline-deep-links";
 
 describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", () => {
   describe("Mathematical Zero Convenience Fee & Rebate Calculations", () => {
@@ -141,24 +142,9 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
   });
 
   describe("Live Carrier Quote Engine & Carrier Data Integrity", () => {
-    it("retrieves live flight quotes across top Indian airlines with zero desk fees", () => {
+    it("fails closed on synchronous flight lookup until live GDS/airline offer is loaded", () => {
       const quotes = searchFlightQuotes("New Delhi (DEL)", "Mumbai (BOM)");
-      expect(quotes.length).toBeGreaterThanOrEqual(4);
-
-      const carriers = quotes.map((q) => q.carrierName);
-      expect(carriers).toContain("IndiGo Airlines");
-      expect(carriers).toContain("Air India");
-      expect(carriers).toContain("Akasa Air");
-      expect(carriers).toContain("SpiceJet");
-
-      quotes.forEach((q) => {
-        expect(q.orderKingDeskFeePaise).toBe(0);
-        expect(q.baseFarePaise).toBeGreaterThan(0);
-        expect(q.carrierTaxesPaise).toBeGreaterThan(0);
-        expect(q.seatsAvailable).toBeGreaterThan(0);
-        expect(q.terminal).toBeDefined();
-        expect(q.baggageAllowance).toBeDefined();
-      });
+      expect(quotes).toEqual([]);
     });
 
     it("strictly forbids fabricated train inventory and provides genuine official IRCTC direct search parameters", () => {
@@ -175,34 +161,81 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
       expect(result.inventoryNotice).toContain("Indian Railways PRS");
     });
 
-    it("retrieves bus quotes with multi-axle luxury sleepers and interactive berth layouts", () => {
+    it("fails closed on synchronous bus lookup when live bus API inventory is not queried", () => {
       const quotes = searchBusQuotes("Bengaluru (Kempegowda)", "Goa (Panaji)");
-      expect(quotes.length).toBeGreaterThanOrEqual(4);
-
-      quotes.forEach((q) => {
-        expect(q.orderKingDeskFeePaise).toBe(0);
-        expect(q.seats.length).toBe(24); // 12 lower + 12 upper berths
-        expect(q.seats.some((s) => s.deck === "lower")).toBe(true);
-        expect(q.seats.some((s) => s.deck === "upper")).toBe(true);
-        expect(q.seats.some((s) => s.isWindow)).toBe(true);
-      });
+      expect(quotes).toEqual([]);
     });
 
-    it("retrieves cab quotes with verified chauffeur details, vehicle models, and live ETA", () => {
+    it("fails closed on client cab lookup unless loaded from PostgreSQL live fleet state", () => {
       const quotes = searchCabQuotes("Terminal 3, IGI Airport (DEL)", "Connaught Place, New Delhi", "Airport Transfer");
-      expect(quotes.length).toBeGreaterThanOrEqual(4);
-
-      quotes.forEach((q) => {
-        expect(q.orderKingDeskFeePaise).toBe(0);
-        expect(q.driverName).toBeDefined();
-        expect(q.driverRating).toBeGreaterThanOrEqual(4.5);
-        expect(q.vehiclePlate).toBeDefined();
-        expect(q.etaMinutes).toBeGreaterThan(0);
-      });
+      expect(quotes).toEqual([]);
     });
   });
 
   describe("Sovereign PNR & Sovereign Digital E-Ticket Generation", () => {
+    const sampleFlightFixture: FlightQuote = {
+      id: "fl-test-6e-205",
+      mode: "flight",
+      carrierCode: "6E",
+      carrierName: "IndiGo Airlines",
+      serviceNumber: "6E-205",
+      title: "IndiGo 6E-205",
+      fromCity: "New Delhi (DEL)",
+      fromCode: "DEL",
+      toCity: "Mumbai (BOM)",
+      toCode: "BOM",
+      departureTime: "06:00",
+      arrivalTime: "08:15",
+      duration: "2h 15m",
+      cabinClass: "Economy",
+      stopsDisplay: "Non-Stop",
+      aircraftType: "Airbus A321neo",
+      terminal: "Terminal 3 (T3)",
+      baggageAllowance: "15 kg Check-in",
+      seatsAvailable: 9,
+      baseFarePaise: 419900,
+      carrierTaxesPaise: 65000,
+      orderKingDeskFeePaise: 0,
+      otaBenchmarkFeePaise: 0,
+      partnerRebateBps: 200,
+      officialBookingUrl: buildOfficialAirlineDeepLink({
+        carrierCode: "6E",
+        from: "New Delhi (DEL)",
+        to: "Mumbai (BOM)",
+        departureDate: "2026-12-20",
+        cabinClass: "Economy",
+      }).bookingUrl,
+      providerSource: "TBO_GDS",
+    };
+
+    const sampleCabFixture: CabQuote = {
+      id: "cb-test-sedan",
+      mode: "cab",
+      carrierCode: "OK-CAB",
+      carrierName: "OrderKing Fleet Dispatch",
+      serviceNumber: "SEDAN-01",
+      title: "Prime Sedan",
+      category: "Airport Transfer",
+      fromCity: "Terminal 3, IGI Airport (DEL)",
+      toCity: "Connaught Place, New Delhi",
+      departureTime: "On-demand dispatch",
+      arrivalTime: "Assigned on dispatch",
+      duration: "Estimated by route",
+      vehicleModel: "Maruti Suzuki Dzire AC",
+      vehicleType: "Sedan",
+      seatingCapacity: 4,
+      driverName: "Assigned on dispatch",
+      driverRating: 0,
+      vehiclePlate: "Assigned on dispatch",
+      etaMinutes: 4,
+      seatsAvailable: 4,
+      baseFarePaise: 95000,
+      carrierTaxesPaise: 4750,
+      orderKingDeskFeePaise: 0,
+      otaBenchmarkFeePaise: 0,
+      partnerRebateBps: 0,
+    };
+
     it("generates mode-specific Sovereign PNR codes adhering to OrderKing format and blocks synthetic train PNRs", () => {
       expect(generateCarrierPnr("flight")).toMatch(/^OK-FL-[A-Z0-9]{6}\d{4}$/);
       expect(() => generateCarrierPnr("train")).toThrow(/CRIS\/IRCTC/);
@@ -219,13 +252,27 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
     });
 
     it("refuses unverified travel ticket issuance", () => {
-      const quote=searchFlightQuotes()[0];
-      expect(()=>issueCarrierETicket({quote,passengers:[{id:"p1",fullName:"Test Passenger",age:30,gender:"male",seatPreference:"Window"}],contact:{phone:"9876543210",email:"test@example.com"},paymentMethod:"kingpay_wallet",rebateDestination:"food_wallet"})).toThrow(/supplier reservation|verified payment/i);
+      expect(() =>
+        issueCarrierETicket({
+          quote: sampleFlightFixture,
+          passengers: [{ id: "p1", fullName: "Test Passenger", age: 30, gender: "male", seatPreference: "Window" }],
+          contact: { phone: "9876543210", email: "test@example.com" },
+          paymentMethod: "kingpay_wallet",
+          rebateDestination: "food_wallet",
+        })
+      ).toThrow(/supplier reservation|verified payment/i);
     });
 
     it("does not mint a fake cab PNR or driver dispatch", () => {
-      const quote=searchCabQuotes()[0];
-      expect(()=>issueCarrierETicket({quote,passengers:[{id:"p1",fullName:"Test Passenger",age:30,gender:"female",seatPreference:"Window"}],contact:{phone:"9876543210",email:"test@example.com"},paymentMethod:"razorpay_upi",rebateDestination:"food_wallet"})).toThrow(/supplier reservation|verified payment/i);
+      expect(() =>
+        issueCarrierETicket({
+          quote: sampleCabFixture,
+          passengers: [{ id: "p1", fullName: "Test Passenger", age: 30, gender: "female", seatPreference: "Window" }],
+          contact: { phone: "9876543210", email: "test@example.com" },
+          paymentMethod: "razorpay_upi",
+          rebateDestination: "food_wallet",
+        })
+      ).toThrow(/supplier reservation|verified payment/i);
     });
   });
 
@@ -243,26 +290,135 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
     });
 
     it("does not persist any fake ticket without supplier confirmation", () => {
-      const mockStorage:Record<string,string>={};
-      vi.stubGlobal("window",{localStorage:{getItem:(key:string)=>mockStorage[key]||null,setItem:(key:string,val:string)=>{mockStorage[key]=val;},clear:()=>{}}});
-      const quote=searchFlightQuotes()[0];
-      expect(()=>issueCarrierETicket({quote,passengers:[{id:"p1",fullName:"Test",age:30,gender:"male",seatPreference:"Window"}],contact:{phone:"9876543210",email:"test@example.com"},paymentMethod:"kingpay_wallet",rebateDestination:"food_wallet"})).toThrow();
+      const mockStorage: Record<string, string> = {};
+      vi.stubGlobal("window", { localStorage: { getItem: (key: string) => mockStorage[key] || null, setItem: (key: string, val: string) => { mockStorage[key] = val; }, clear: () => {} } });
+      const quote: FlightQuote = {
+        id: "fl-test-storage",
+        mode: "flight",
+        carrierCode: "6E",
+        carrierName: "IndiGo Airlines",
+        serviceNumber: "6E-205",
+        title: "IndiGo 6E-205",
+        fromCity: "New Delhi (DEL)",
+        fromCode: "DEL",
+        toCity: "Mumbai (BOM)",
+        toCode: "BOM",
+        departureTime: "06:00",
+        arrivalTime: "08:15",
+        duration: "2h 15m",
+        cabinClass: "Economy",
+        stopsDisplay: "Non-Stop",
+        aircraftType: "Airbus A321neo",
+        terminal: "Terminal 3 (T3)",
+        baggageAllowance: "15 kg Check-in",
+        seatsAvailable: 9,
+        baseFarePaise: 419900,
+        carrierTaxesPaise: 65000,
+        orderKingDeskFeePaise: 0,
+        otaBenchmarkFeePaise: 0,
+        partnerRebateBps: 200,
+        officialBookingUrl: "https://www.goindigo.in",
+        providerSource: "TBO_GDS",
+      };
+      expect(() => issueCarrierETicket({ quote, passengers: [{ id: "p1", fullName: "Test", age: 30, gender: "male", seatPreference: "Window" }], contact: { phone: "9876543210", email: "test@example.com" }, paymentMethod: "kingpay_wallet", rebateDestination: "food_wallet" })).toThrow();
       expect(getStoredETickets()).toHaveLength(0);
       vi.unstubAllGlobals();
     });
   });
 
   describe("Fail-Closed Supplier Gating (Carrier Auth, Connectivity & Rate Limiting)", () => {
+    const gatingFlightQuote: FlightQuote = {
+      id: "fl-gating-test",
+      mode: "flight",
+      carrierCode: "6E",
+      carrierName: "IndiGo Airlines",
+      serviceNumber: "6E-205",
+      title: "IndiGo 6E-205",
+      fromCity: "New Delhi (DEL)",
+      fromCode: "DEL",
+      toCity: "Mumbai (BOM)",
+      toCode: "BOM",
+      departureTime: "06:00",
+      arrivalTime: "08:15",
+      duration: "2h 15m",
+      cabinClass: "Economy",
+      stopsDisplay: "Non-Stop",
+      aircraftType: "Airbus A321neo",
+      terminal: "Terminal 3 (T3)",
+      baggageAllowance: "15 kg Check-in",
+      seatsAvailable: 9,
+      baseFarePaise: 419900,
+      carrierTaxesPaise: 65000,
+      orderKingDeskFeePaise: 0,
+      otaBenchmarkFeePaise: 0,
+      partnerRebateBps: 200,
+      officialBookingUrl: "https://www.goindigo.in",
+      providerSource: "TBO_GDS",
+    };
+
+    const gatingBusQuote: BusQuote = {
+      id: "bs-gating-test",
+      mode: "bus",
+      carrierCode: "INTR",
+      carrierName: "IntrCity SmartBus",
+      serviceNumber: "KA-01-TEST",
+      title: "IntrCity Coach",
+      fromCity: "Bengaluru",
+      toCity: "Goa",
+      departureTime: "20:30",
+      arrivalTime: "06:45",
+      duration: "10h 15m",
+      busType: "AC Sleeper",
+      operatorName: "IntrCity SmartBus",
+      boardingPoint: "Majestic",
+      droppingPoint: "Panaji",
+      amenities: ["AC"],
+      seatsAvailable: 5,
+      seats: [],
+      baseFarePaise: 135000,
+      carrierTaxesPaise: 6750,
+      orderKingDeskFeePaise: 0,
+      otaBenchmarkFeePaise: 0,
+      partnerRebateBps: 300,
+    };
+
+    const gatingCabQuote: CabQuote = {
+      id: "cb-gating-test",
+      mode: "cab",
+      carrierCode: "OK-CAB",
+      carrierName: "OrderKing Fleet Dispatch",
+      serviceNumber: "SEDAN-01",
+      title: "Prime Sedan",
+      category: "Airport Transfer",
+      fromCity: "DEL",
+      toCity: "CP",
+      departureTime: "On-demand dispatch",
+      arrivalTime: "Assigned on dispatch",
+      duration: "Estimated by route",
+      vehicleModel: "Dzire AC",
+      vehicleType: "Sedan",
+      seatingCapacity: 4,
+      driverName: "Assigned on dispatch",
+      driverRating: 0,
+      vehiclePlate: "Assigned on dispatch",
+      etaMinutes: 4,
+      seatsAvailable: 4,
+      baseFarePaise: 95000,
+      carrierTaxesPaise: 4750,
+      orderKingDeskFeePaise: 0,
+      otaBenchmarkFeePaise: 0,
+      partnerRebateBps: 0,
+    };
+
     it("fails closed with truthful unavailable message when supplier API is unauthenticated", () => {
       const flightCheck = checkSupplierGating("flight", "6E", { statusOverride: "unauthenticated" });
       expect(flightCheck.available).toBe(false);
       expect(flightCheck.status).toBe("unauthenticated");
       expect(flightCheck.message).toBe(SUPPLIER_UNAVAILABLE_MESSAGE);
 
-      const quote = searchFlightQuotes()[0];
       expect(() =>
         issueCarrierETicket({
-          quote,
+          quote: gatingFlightQuote,
           passengers: [{ id: "p1", fullName: "Aarav Gupta", age: 34, gender: "male", seatPreference: "Window" }],
           contact: { phone: "9876543210", email: "aarav@example.com" },
           paymentMethod: "kingpay_wallet",
@@ -315,10 +471,9 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
       expect(busCheck.status).toBe("rate_limited");
       expect(busCheck.message).toBe(SUPPLIER_UNAVAILABLE_MESSAGE);
 
-      const quote = searchBusQuotes()[0];
       expect(() =>
         issueCarrierETicket({
-          quote,
+          quote: gatingBusQuote,
           passengers: [{ id: "p3", fullName: "Devendra Patel", age: 45, gender: "male", seatPreference: "Window" }],
           contact: { phone: "9876543210", email: "devendra@example.com" },
           paymentMethod: "kingpay_wallet",
@@ -330,9 +485,8 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
     });
 
     it("bookDirectTravelQuote handles supplier failures gracefully without throwing uncaught errors", async () => {
-      const quote = searchFlightQuotes()[0];
       const result = await bookDirectTravelQuote({
-        quote,
+        quote: gatingFlightQuote,
         passengers: [{ id: "p4", fullName: "Sunita Roy", age: 31, gender: "female", seatPreference: "Aisle" }],
         contact: { phone: "9876543210", email: "sunita@example.com" },
         paymentMethod: "kingpay_wallet",
@@ -348,9 +502,8 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
     });
 
     it("bookDirectTravelQuote gracefully rejects unauthenticated supplier without creating mock tickets", async () => {
-      const quote = searchCabQuotes()[0];
       const result = await bookDirectTravelQuote({
-        quote,
+        quote: gatingCabQuote,
         passengers: [{ id: "p5", fullName: "Rajesh Sen", age: 40, gender: "male", seatPreference: "Seat 1" }],
         contact: { phone: "9876543210", email: "rajesh@example.com" },
         paymentMethod: "razorpay_upi",
@@ -368,10 +521,37 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
 
   describe("Fail-Closed Auth Gating & Zero Default Balance Guarantees", () => {
     it("guarantees unauthenticated users cannot mint simulated travel bookings without verified auth token", () => {
-      const quote = searchFlightQuotes()[0];
+      const authTestQuote: FlightQuote = {
+        id: "fl-auth-test",
+        mode: "flight",
+        carrierCode: "6E",
+        carrierName: "IndiGo Airlines",
+        serviceNumber: "6E-205",
+        title: "IndiGo 6E-205",
+        fromCity: "DEL",
+        fromCode: "DEL",
+        toCity: "BOM",
+        toCode: "BOM",
+        departureTime: "06:00",
+        arrivalTime: "08:15",
+        duration: "2h 15m",
+        cabinClass: "Economy",
+        stopsDisplay: "Non-Stop",
+        aircraftType: "Airbus A321neo",
+        terminal: "Terminal 3 (T3)",
+        baggageAllowance: "15 kg Check-in",
+        seatsAvailable: 9,
+        baseFarePaise: 419900,
+        carrierTaxesPaise: 65000,
+        orderKingDeskFeePaise: 0,
+        otaBenchmarkFeePaise: 0,
+        partnerRebateBps: 200,
+        officialBookingUrl: "https://www.goindigo.in",
+        providerSource: "TBO_GDS",
+      };
       expect(() =>
         issueCarrierETicket({
-          quote,
+          quote: authTestQuote,
           passengers: [{ id: "p-anon", fullName: "Guest User", age: 30, gender: "male", seatPreference: "Aisle" }],
           contact: { phone: "9876543210", email: "guest@example.com" },
           paymentMethod: "kingpay_wallet",
@@ -390,19 +570,17 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
   });
 
   describe("Travel King Brand Alignment & GDS Integrity Mandate", () => {
-    it("validates authentic domestic airlines (IndiGo 6E, Air India AI, Akasa QP, SpiceJet SG) and flight corridors", () => {
-      const flightQuotes = searchFlightQuotes();
-      const carrierCodes = new Set(flightQuotes.map((f) => f.carrierCode));
-      expect(carrierCodes.has("6E")).toBe(true);
-      expect(carrierCodes.has("AI")).toBe(true);
-      expect(carrierCodes.has("QP")).toBe(true);
-      expect(carrierCodes.has("SG")).toBe(true);
-
-      for (const f of flightQuotes) {
-        expect(["6E", "AI", "QP", "SG"]).toContain(f.carrierCode);
-        expect(f.orderKingDeskFeePaise).toBe(0);
-        expect(f.serviceNumber).toBeDefined();
-        expect(f.carrierName).toBeDefined();
+    it("builds authentic official airline direct booking deep links across domestic carriers without static flight arrays", () => {
+      expect(searchFlightQuotes()).toEqual([]);
+      for (const code of ["6E", "AI", "QP", "SG"]) {
+        const deepLink = buildOfficialAirlineDeepLink({
+          carrierCode: code,
+          from: "New Delhi (DEL)",
+          to: "Mumbai (BOM)",
+          departureDate: "2026-11-15",
+          cabinClass: "Economy",
+        });
+        expect(deepLink.bookingUrl).toMatch(/^https:\/\//);
       }
     });
 
@@ -426,7 +604,34 @@ describe("In-App Travel Booking Service - Zero-Redirect Native Architecture", ()
         },
       });
 
-      const flightQuote = searchFlightQuotes()[0];
+      const flightQuote: FlightQuote = {
+        id: "fl-eticket-test",
+        mode: "flight",
+        carrierCode: "6E",
+        carrierName: "IndiGo Airlines",
+        serviceNumber: "6E-205",
+        title: "IndiGo 6E-205",
+        fromCity: "DEL",
+        fromCode: "DEL",
+        toCity: "BOM",
+        toCode: "BOM",
+        departureTime: "06:00",
+        arrivalTime: "08:15",
+        duration: "2h 15m",
+        cabinClass: "Economy",
+        stopsDisplay: "Non-Stop",
+        aircraftType: "Airbus A321neo",
+        terminal: "Terminal 3 (T3)",
+        baggageAllowance: "15 kg Check-in",
+        seatsAvailable: 9,
+        baseFarePaise: 419900,
+        carrierTaxesPaise: 65000,
+        orderKingDeskFeePaise: 0,
+        otaBenchmarkFeePaise: 0,
+        partnerRebateBps: 200,
+        officialBookingUrl: "https://www.goindigo.in",
+        providerSource: "TBO_GDS",
+      };
       const pnr = generateCarrierPnr("flight");
       expect(pnr).toMatch(/^OK-FL-[A-Z0-9]+$/);
 

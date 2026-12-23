@@ -7,7 +7,9 @@ function toPlainErrorMessage(err: unknown, fallback: string): string {
 }
 
 export const requestPhoneOtpFn = createServerFn({ method: "POST" })
-  .validator((input: { phone: string; channel?: "sms" | "whatsapp"; name?: string }) => input)
+  .validator((input: { phone: string; channel?: "sms" | "whatsapp"; name?: string }) =>
+    input && typeof input === "object" ? input : { phone: "" },
+  )
   .handler(async ({ data }) => {
     try {
       const { issueCustomerOtpChallenge } = await import("./phone-auth.server");
@@ -18,7 +20,9 @@ export const requestPhoneOtpFn = createServerFn({ method: "POST" })
   });
 
 export const verifyPhoneOtpFn = createServerFn({ method: "POST" })
-  .validator((input: { phone: string; otp: string; name?: string }) => input)
+  .validator((input: { phone: string; otp: string; name?: string }) =>
+    input && typeof input === "object" ? input : { phone: "", otp: "" },
+  )
   .handler(async ({ data }) => {
     try {
       const { authenticateVerifiedCustomer } = await import("./phone-auth.server");

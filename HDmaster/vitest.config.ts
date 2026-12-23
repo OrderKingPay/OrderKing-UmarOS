@@ -41,6 +41,7 @@ export default defineConfig({
       "src/lib/orderking/server/auto-dispatch-engine.test.ts",
       "src/lib/orderking/server/founder-command-dials.test.ts",
       "src/lib/orderking/auth/security-audit.test.ts",
+      "src/lib/auth/auth-client-proxy.test.ts",
       "src/lib/orderking/server/commercial-bypass-dials.test.ts",
       "src/lib/orderking/server/onboarding-auto-review.test.ts",
       "src/lib/orderking/server/ecosystem-p0-sync.test.ts",

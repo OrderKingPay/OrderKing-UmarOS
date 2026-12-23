@@ -69,6 +69,169 @@ export function calculateCabFare(params: {
   };
 }
 
+export interface LiveCabQuoteItem {
+  id: string;
+  mode: "cab";
+  carrierCode: "OK-CAB";
+  carrierName: string;
+  serviceNumber: string;
+  title: string;
+  category: CabServiceCategory;
+  fromCity: string;
+  toCity: string;
+  departureTime: string;
+  arrivalTime: string;
+  duration: string;
+  vehicleModel: string;
+  vehicleType: string;
+  seatingCapacity: number;
+  driverName: string;
+  driverRating: number;
+  vehiclePlate: string;
+  etaMinutes: number;
+  seatsAvailable: number;
+  baseFarePaise: number;
+  carrierTaxesPaise: number;
+  orderKingDeskFeePaise: 0;
+  otaBenchmarkFeePaise: 0;
+  partnerRebateBps: number;
+}
+
+const CAB_VEHICLE_SQL_TYPES = new Set([
+  "CAB",
+  "CAR",
+  "TAXI",
+  "MINI",
+  "SEDAN",
+  "SUV",
+  "EV",
+  "EV_CAB",
+  "HATCHBACK",
+]);
+
+/**
+ * Fetches live cab quotes strictly from PostgreSQL (`service_zones`, `platform_settings`, and online cab `riders`).
+ * Fails closed (`quotes: []`) when travel is disabled, no active zones exist, or zero cab drivers are online.
+ */
+export const getLiveCabTariffs = createServerFn({ method: "POST" })
+  .validator(
+    (input: { pickup?: string; drop?: string; category?: CabServiceCategory }) =>
+      input && typeof input === "object" ? input : {},
+  )
+  .handler(async ({ data }) => {
+    const category: CabServiceCategory = data.category || "Airport Transfer";
+    const pickup = (data.pickup || "").trim() || "Pickup Location";
+    const drop = (data.drop || "").trim() || "Drop Location";
+
+    const sql = await getSql();
+
+    const [zones, settingsRows, onlineRiders] = await Promise.all([
+      sql<{ id: string; name: string }>`
+        SELECT id, name
+        FROM service_zones
+        WHERE active = true
+        ORDER BY name ASC
+      `,
+      sql<{ settings_json: string }>`
+        SELECT settings_json
+        FROM platform_settings
+        WHERE org_id = 'org_orderking'
+        LIMIT 1
+      `,
+      sql<{ vehicle_type: string | null; rating_x10: number | null }>`
+        SELECT vehicle_type, rating_x10
+        FROM riders
+        WHERE COALESCE(is_active, true) = true
+          AND (is_online = true OR LOWER(COALESCE(status, '')) = 'online')
+      `,
+    ]);
+
+    let travelEnabled = true;
+    if (settingsRows[0]?.settings_json) {
+      try {
+        const parsed = JSON.parse(settingsRows[0].settings_json);
+        if (parsed?.modules && parsed.modules.travel === false) {
+          travelEnabled = false;
+        }
+      } catch {
+        // Ignore malformed optional settings JSON
+      }
+    }
+
+    const onlineCabs = onlineRiders.filter((r) =>
+      CAB_VEHICLE_SQL_TYPES.has((r.vehicle_type || "").trim().toUpperCase()),
+    );
+
+    if (!travelEnabled || zones.length === 0 || onlineCabs.length === 0) {
+      return {
+        quotes: [] as LiveCabQuoteItem[],
+        activeZonesCount: zones.length,
+        onlineCabsCount: onlineCabs.length,
+        status: !travelEnabled
+          ? ("module_disabled" as const)
+          : zones.length === 0
+            ? ("no_active_zones" as const)
+            : ("no_cabs_online" as const),
+      };
+    }
+
+    const tiersToOffer: CabVehicleTier[] = [];
+    for (const r of onlineCabs) {
+      const vt = (r.vehicle_type || "").trim().toUpperCase();
+      if (vt === "SUV" && !tiersToOffer.includes("SUV")) tiersToOffer.push("SUV");
+      else if ((vt === "EV" || vt === "EV_CAB") && !tiersToOffer.includes("EV")) tiersToOffer.push("EV");
+      else if ((vt === "MINI" || vt === "HATCHBACK") && !tiersToOffer.includes("MINI")) tiersToOffer.push("MINI");
+      else if (!tiersToOffer.includes("SEDAN")) tiersToOffer.push("SEDAN");
+    }
+
+    const ratings = onlineCabs
+      .map((r) => Number(r.rating_x10 || 0))
+      .filter((x) => Number.isFinite(x) && x > 0);
+    const avgRating =
+      ratings.length > 0 ? Number((ratings.reduce((a, b) => a + b, 0) / ratings.length / 10).toFixed(1)) : 0;
+
+    const quotes: LiveCabQuoteItem[] = tiersToOffer.map((tier, idx) => {
+      const cfg = CAB_TIER_CONFIG[tier];
+      const fare = calculateCabFare({ tier, category });
+      const displayVehicleType: "Mini" | "Sedan" | "SUV" | "EV Taxi" =
+        tier === "MINI" ? "Mini" : tier === "SUV" ? "SUV" : tier === "EV" ? "EV Taxi" : "Sedan";
+      return {
+        id: `cb-${tier.toLowerCase()}`,
+        mode: "cab",
+        carrierCode: "OK-CAB",
+        carrierName: "OrderKing Fleet Dispatch",
+        serviceNumber: `${tier}-0${idx + 1}`,
+        title: cfg.label,
+        category,
+        fromCity: pickup,
+        toCity: drop,
+        departureTime: "On-demand dispatch",
+        arrivalTime: "Assigned on dispatch",
+        duration: category === "Hourly Rental" ? "4 hrs package" : "Estimated by route",
+        vehicleModel: cfg.vehicleModel,
+        vehicleType: displayVehicleType,
+        seatingCapacity: cfg.seats,
+        driverName: "Assigned on dispatch",
+        driverRating: avgRating,
+        vehiclePlate: "Assigned on dispatch",
+        etaMinutes: cfg.etaMinutes,
+        seatsAvailable: cfg.seats,
+        baseFarePaise: fare.baseFarePaise,
+        carrierTaxesPaise: fare.taxPaise,
+        orderKingDeskFeePaise: 0,
+        otaBenchmarkFeePaise: 0,
+        partnerRebateBps: 0,
+      };
+    });
+
+    return {
+      quotes,
+      activeZonesCount: zones.length,
+      onlineCabsCount: onlineCabs.length,
+      status: "online" as const,
+    };
+  });
+
 export interface CabRazorpayRequest {
   tier: CabVehicleTier;
   category: CabServiceCategory;

@@ -57,9 +57,9 @@ export const Route = createFileRoute("/travel/")({
   errorComponent: AppErrorComponent,
 });
 
-export type TravelTab = "flights" | "trains" | "buses" | "hotels" | "cabs" | "fastag" | "trips" | "pilgrimage";
+type TravelTab = "flights" | "trains" | "buses" | "hotels" | "cabs" | "fastag" | "trips" | "pilgrimage";
 
-export interface PopularRoute {
+interface PopularRoute {
   id: string;
   type: "flight" | "train" | "bus";
   fromCity: string;
@@ -70,7 +70,7 @@ export interface PopularRoute {
   partnerUrl: string;
 }
 
-export function getRoutePartnerHandoff(
+function getRoutePartnerHandoff(
   route: PopularRoute,
   opts?: { departureDate?: string; passengers?: number; cabinClass?: string; carrierCode?: string }
 ): {
@@ -118,7 +118,7 @@ export function getRoutePartnerHandoff(
   };
 }
 
-export const POPULAR_ROUTES: readonly PopularRoute[] = [
+const POPULAR_ROUTES: readonly PopularRoute[] = [
   {
     id: "route-del-bom",
     type: "flight",
@@ -211,7 +211,7 @@ export const POPULAR_ROUTES: readonly PopularRoute[] = [
   },
 ];
 
-export interface SavedTripReference {
+interface SavedTripReference {
   id: string;
   bookingType: "Flight" | "Train" | "Bus" | "Hotel" | "Cab" | "Tour";
   providerName: string;
@@ -232,7 +232,7 @@ const OFFICIAL_AIRLINES = [
   { code: "SG", name: "SpiceJet", portal: "spicejet.com", color: "amber" },
 ];
 
-export function TravelPage() {
+function TravelPage() {
   const searchTab = useRouterState({ select: (s) => (s?.location?.search as any)?.tab }) as unknown as string | undefined;
   const sectionHash = (useRouterState({ select: (s) => s?.location?.hash }) as unknown as string) ?? "";
 

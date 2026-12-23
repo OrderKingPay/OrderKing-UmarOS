@@ -38,4 +38,3 @@ function TutorJobsIndexPage() {
   );
 }
 
-export default TutorJobsIndexPage;

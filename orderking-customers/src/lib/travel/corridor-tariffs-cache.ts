@@ -12,13 +12,6 @@
  * 5. Transparent Fallback: High-performance in-memory Edge Cache if Cloudflare KV binding is unbound in dev/preview.
  */
 
-export interface CompetitorTariffBreakdown {
-  makeMyTripPaise: number; // MMT retail + convenience fee
-  easeMyTripPaise: number; // EMT retail + convenience fee
-  cleartripPaise: number;  // Cleartrip retail + convenience fee
-  competitorAveragePaise: number;
-}
-
 export interface OrderKingOfficialTariff {
   tboNetRatePaise: number;       // TBO B2B wholesale net price
   publishedAirlineMrpPaise: number; // Airline published retail price
@@ -29,7 +22,7 @@ export interface OrderKingOfficialTariff {
   founderMarginPaise: number;    // Gross founder margin
   founderNetRetainedPaise: number; // Founder margin after rebate
   effectiveCustomerPricePaise: number; // Final out-of-pocket price
-  totalSavingsVersusMmtPaise: number;  // Customer savings versus MakeMyTrip
+  memberSavingsFromMrpPaise: number; // Customer savings versus published airline MRP
 }
 
 export interface CorridorTariff {
@@ -47,7 +40,6 @@ export interface CorridorTariff {
   distanceKm: number;
   typicalDuration: string;
   activeCarriers: string[]; // ["6E", "AI", "QP", "SG"]
-  competitors: CompetitorTariffBreakdown;
   sovereign: OrderKingOfficialTariff;
   cacheMeta: {
     source: "CLOUDFLARE_EDGE_KV" | "EDGE_MEMORY_FALLBACK";
@@ -808,22 +800,12 @@ const IN_MEMORY_EDGE_CACHE = new Map<string, { tariff: CorridorTariff; cachedAtM
 // ============================================================================
 
 /**
- * Computes competitor tariff benchmarks and direct KingPay member rates.
+ * Computes direct KingPay member fare breakdown against published airline MRP.
  * Follows exact Integer Paise rules with 0 float leaks.
  */
 export function computeCorridorTariff(cfg: RawCorridorConfig, source: "CLOUDFLARE_EDGE_KV" | "EDGE_MEMORY_FALLBACK" = "EDGE_MEMORY_FALLBACK"): CorridorTariff {
   const mrpPaise = cfg.mrpPaise;
   const tboNetPaise = cfg.tboNetPaise;
-
-  // Reference aggregator convenience fee benchmarks (in paise)
-  const mmtFeePaise = 44900;
-  const emtFeePaise = 29900;
-  const cleartripFeePaise = 39900;
-
-  const makeMyTripPaise = mrpPaise + mmtFeePaise;
-  const easeMyTripPaise = mrpPaise + emtFeePaise;
-  const cleartripPaise = mrpPaise + cleartripFeePaise;
-  const competitorAveragePaise = Math.round((makeMyTripPaise + easeMyTripPaise + cleartripPaise) / 3);
 
   // OrderKing Member Pricing:
   // Strictly ₹0 convenience fee
@@ -839,7 +821,7 @@ export function computeCorridorTariff(cfg: RawCorridorConfig, source: "CLOUDFLAR
 
   // Effective price: customer pays wholesale net rate, and gets 2% rebate
   const effectiveCustomerPricePaise = tboNetPaise - customerRebatePaise;
-  const totalSavingsVersusMmtPaise = makeMyTripPaise - effectiveCustomerPricePaise;
+  const memberSavingsFromMrpPaise = Math.max(0, mrpPaise - effectiveCustomerPricePaise);
 
   const nowEpoch = Date.now();
 
@@ -858,12 +840,6 @@ export function computeCorridorTariff(cfg: RawCorridorConfig, source: "CLOUDFLAR
     distanceKm: cfg.distanceKm,
     typicalDuration: cfg.duration,
     activeCarriers: [...cfg.carriers],
-    competitors: {
-      makeMyTripPaise,
-      easeMyTripPaise,
-      cleartripPaise,
-      competitorAveragePaise,
-    },
     sovereign: {
       tboNetRatePaise: tboNetPaise,
       publishedAirlineMrpPaise: mrpPaise,
@@ -874,7 +850,7 @@ export function computeCorridorTariff(cfg: RawCorridorConfig, source: "CLOUDFLAR
       founderMarginPaise: founderGrossMarginPaise,
       founderNetRetainedPaise,
       effectiveCustomerPricePaise,
-      totalSavingsVersusMmtPaise,
+      memberSavingsFromMrpPaise,
     },
     cacheMeta: {
       source,

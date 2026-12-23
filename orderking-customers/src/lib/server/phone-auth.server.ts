@@ -538,14 +538,62 @@ export async function authenticateVerifiedCustomer(params: {
   }
 
   // 4. Issue genuine Better Auth session + signed HttpOnly cookie via tanstackStartCookies()
+  //    AND explicitly forward Set-Cookie onto TanStack Start response headers for Workers reliability
   let bearerToken: string | null = null;
   try {
     const signInResult = await auth.api.signInEmail({
       body: { email: authEmail, password: oneTimeSecret },
       headers: buildSafeAuthHeaders(),
+      returnHeaders: true,
     });
-    if (signInResult && typeof signInResult === "object" && "token" in signInResult) {
-      bearerToken = typeof signInResult.token === "string" ? signInResult.token : null;
+    const signInPayload =
+      signInResult && typeof signInResult === "object" && "response" in signInResult
+        ? (signInResult as { response?: { token?: string } }).response
+        : (signInResult as { token?: string } | null);
+    const signInHeaders =
+      signInResult && typeof signInResult === "object" && "headers" in signInResult
+        ? (signInResult as { headers?: Headers }).headers
+        : undefined;
+
+    const headerToken = signInHeaders?.get?.("set-auth-token");
+    if (typeof headerToken === "string" && headerToken) {
+      bearerToken = headerToken;
+    } else if (signInPayload && typeof signInPayload === "object" && typeof signInPayload.token === "string") {
+      bearerToken = signInPayload.token;
+    }
+
+    const setCookies: string[] = [];
+    if (signInHeaders) {
+      if (typeof (signInHeaders as Headers & { getSetCookie?: () => string[] }).getSetCookie === "function") {
+        setCookies.push(...(signInHeaders as Headers & { getSetCookie: () => string[] }).getSetCookie());
+      } else {
+        const rawSetCookie = signInHeaders.get?.("set-cookie");
+        if (rawSetCookie) setCookies.push(rawSetCookie);
+      }
+    }
+
+    if (setCookies.length > 0) {
+      try {
+        const startServer = await import("@tanstack/react-start/server");
+        const respHeaders =
+          typeof startServer.getResponseHeaders === "function" ? startServer.getResponseHeaders() : null;
+        const existingSetCookie =
+          respHeaders && typeof (respHeaders as Headers & { getSetCookie?: () => string[] }).getSetCookie === "function"
+            ? (respHeaders as Headers & { getSetCookie: () => string[] }).getSetCookie().join(";")
+            : respHeaders?.get?.("set-cookie") || "";
+        for (const cookieStr of setCookies) {
+          const cookieName = cookieStr.split("=")[0]?.trim() || "";
+          if (cookieStr && cookieName && !existingSetCookie.includes(`${cookieName}=`)) {
+            if (respHeaders && typeof respHeaders.append === "function") {
+              respHeaders.append("set-cookie", cookieStr);
+            } else if (typeof startServer.setResponseHeader === "function") {
+              startServer.setResponseHeader("set-cookie", cookieStr);
+            }
+          }
+        }
+      } catch {
+        // Safe no-op outside active HTTP request scope (e.g. direct unit tests)
+      }
     }
   } catch (err) {
     throw new Error(
