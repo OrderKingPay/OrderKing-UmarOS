@@ -123,7 +123,9 @@ class MediaStorageVaultService {
         const apiRaw = sessionStorage.getItem("hdmaster_api_stale_cache");
         if (chatRaw) chatCacheBytes = chatRaw.length * 2;
         if (apiRaw) staleApiBytes = apiRaw.length * 2;
-      } catch {}
+      } catch (cacheErr) {
+        console.warn("[MediaStorageVault] sessionStorage inspect skipped:", cacheErr);
+      }
     }
 
     const totalSizeBytes = imagesBytes + videosBytes + attachBytes + chatCacheBytes + staleApiBytes;
@@ -175,7 +177,9 @@ class MediaStorageVaultService {
       try {
         sessionStorage.removeItem("hdmaster_chat_ephemeral_cache");
         sessionStorage.removeItem("hdmaster_api_stale_cache");
-      } catch {}
+      } catch (clearErr) {
+        console.warn("[MediaStorageVault] sessionStorage purge skipped:", clearErr);
+      }
     }
 
     const afterBytes = this.inspectSystemStorage().totalSizeBytes;

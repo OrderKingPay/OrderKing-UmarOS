@@ -129,7 +129,9 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
       } else if (outlets[0]) {
         resolvedOutletId = outlets[0].id;
       }
-    } catch {}
+    } catch (zoneErr) {
+      console.warn("[CustomerOrderHTTP] Outlet/zone precheck failed:", zoneErr);
+    }
     if (!directZoneMatch && !outletZoneMatch) return json({ error: "Restaurant serviceability mismatch", code: "SERVICEABILITY_MISMATCH" }, 409);
     if (!["ACTIVE", "OPEN"].includes(restaurant[0].status)) return json({ error: "Restaurant is not accepting orders", code: "RESTAURANT_UNAVAILABLE" }, 409);
     const menu = await sql<{ id: string; name: string; price_paise: number; available: number }>`select id,name,price_paise,available from menu_items where org_id=${ws.ctx.orgId} and restaurant_id=${input.restaurantId}`;
@@ -329,7 +331,9 @@ export async function handleCustomerOrderHttp(request: Request): Promise<Respons
         try {
           const ws = await ensureWorkspace(serviceUserId(request));
           orgId = ws.ctx.orgId;
-        } catch (_) {}
+        } catch (wsErr) {
+          console.warn("[CustomerOrderDLQ] Workspace lookup failed:", wsErr);
+        }
 
         await enqueueToDlq(orgId, "ORDER_TRANSITION", body, message);
       } catch (dlqErr) {
@@ -407,7 +411,9 @@ export async function handleCustomerOrderCancelHttp(request: Request, orderId: s
         try {
           const ws = await ensureWorkspace(serviceUserId(request));
           orgId = ws.ctx.orgId;
-        } catch (_) {}
+        } catch (wsErr) {
+          console.warn("[CustomerOrderCancelDLQ] Workspace lookup failed:", wsErr);
+        }
 
         await enqueueToDlq(orgId, "ORDER_TRANSITION", body, message);
       } catch (dlqErr) {
@@ -510,7 +516,9 @@ export async function handleCustomerOrderDetailHttp(request: Request, orderId: s
     let parsedAddress: unknown = order.delivery_address_json;
     try {
       if (typeof order.delivery_address_json === "string") parsedAddress = JSON.parse(order.delivery_address_json);
-    } catch {}
+    } catch (addrErr) {
+      console.warn("[CustomerOrderHTTP] Malformed delivery_address_json:", addrErr);
+    }
 
     return json({ data: { order: {
       id: order.id, status: order.status, totalPaise: order.total_paise, placedAt: order.placed_at, dataMode: order.data_mode,

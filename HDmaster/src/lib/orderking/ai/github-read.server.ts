@@ -28,7 +28,10 @@ async function github(path: string) {
     },
     cache: "no-store",
   });
-  const body = await response.json().catch(() => null);
+  const body = await response.json().catch((err) => {
+    console.warn("[GitHubRead] Non-JSON GitHub API response body:", err);
+    return null;
+  });
   if (!response.ok) throw new Error(`GitHub API ${response.status}: ${JSON.stringify(body).slice(0, 1000)}`);
   return body as Record<string, unknown>;
 }

@@ -938,7 +938,10 @@ export async function assignRiderToOrder(orderId: string, riderId: string, rider
       INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, note, created_at, at)
       VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'READY', 'RIDER_ASSIGNED', 'READY', 'RIDER_ASSIGNED', ${riderUserId || 'rider_user'}, 'rider', 'Rider accepted dispatch assignment', now(), now())
     `;
-  } catch {}
+  } catch (evtErr) {
+    console.error("[RiderFns] Failed recording RIDER_ASSIGNED order_event:", evtErr);
+    throw evtErr;
+  }
   return { ok: true, status: 'RIDER_ASSIGNED', riderId };
 }
 
@@ -956,7 +959,10 @@ export async function riderDepartRestaurant(orderId: string, riderUserId?: strin
       INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, note, created_at, at)
       VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'RIDER_ASSIGNED', 'ON_THE_WAY', 'RIDER_ASSIGNED', 'ON_THE_WAY', ${riderUserId || 'rider_user'}, 'rider', 'Rider departed restaurant, order on the way', now(), now())
     `;
-  } catch {}
+  } catch (evtErr) {
+    console.error("[RiderFns] Failed recording ON_THE_WAY order_event:", evtErr);
+    throw evtErr;
+  }
   return { ok: true, status: 'ON_THE_WAY' };
 }
 
@@ -982,8 +988,11 @@ export async function riderConfirmDelivery(orderId: string, otp: string, riderUs
   try {
     await sql`
       INSERT INTO order_events (id, order_id, from_status, to_status, previous_state, new_state, actor_user_id, actor_role, note, created_at, at)
-      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${orderId}, 'ON_THE_WAY', 'DELIVERED', 'ON_THE_WAY', 'DELIVERED', ${riderUserId || 'rider_user'}, 'rider', 'Rider confirmed delivery with OTP handover', now(), now())
+      VALUES (${'oev_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12)}, ${rows[0].id}, 'ON_THE_WAY', 'DELIVERED', 'ON_THE_WAY', 'DELIVERED', ${riderUserId || 'rider_user'}, 'rider', 'Rider confirmed delivery with OTP handover', now(), now())
     `;
-  } catch {}
+  } catch (evtErr) {
+    console.error("[RiderFns] Failed recording DELIVERED order_event:", evtErr);
+    throw evtErr;
+  }
   return { ok: true, status: 'DELIVERED' };
 }

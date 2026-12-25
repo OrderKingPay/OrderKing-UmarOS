@@ -71,7 +71,12 @@ export const getCustomerComplaints = createServerFn({ method: "GET" })
         where restaurant_id = ${ctx.restaurantId}
         order by created_at desc
         limit 50
-      `.catch(() => []);
+      `.catch((err: unknown) => {
+        if ((err as { code?: string } | null)?.code !== "42P01") {
+          console.warn("[PartnerComplaints] merchant_penalty_disputes read warning:", err);
+        }
+        return [];
+      });
 
       // 2. Fetch order refund disputes from orders
       const orderRows = await sql<{
@@ -91,7 +96,10 @@ export const getCustomerComplaints = createServerFn({ method: "GET" })
           and (refund_adjustment_paise != 0 or other_deductions_paise > 0)
         order by created_at desc
         limit 50
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[PartnerComplaints] orders dispute read warning:", err);
+        return [];
+      });
 
       const complaints: CustomerComplaintRecord[] = [];
 
@@ -163,7 +171,10 @@ export const disputeCustomerComplaint = createServerFn({ method: "POST" })
 
       const restRow = await sql<{ org_id: string }>`
         select org_id from restaurants where id = ${ctx.restaurantId} limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[PartnerComplaints] restaurant org_id lookup warning:", err);
+        return [];
+      });
       const orgId = restRow[0]?.org_id || ctx.restaurantId;
 
       await sql`
@@ -452,7 +463,9 @@ export const askAssistant = createServerFn({ method: "POST" })
       const { getSessionUser } = await import("@/lib/auth/verify.server");
       const u = await getSessionUser();
       userId = u?.id || null;
-    } catch {}
+    } catch (authErr) {
+      console.warn("[PartnerAdvisor] Session lookup failed:", authErr);
+    }
 
     let targetRestaurantId: string | undefined = undefined;
     let restaurantName = "Your Restaurant";
@@ -471,7 +484,9 @@ export const askAssistant = createServerFn({ method: "POST" })
           verificationStatus = matched.verificationStatus;
           dataLabel = matched.dataLabel;
         }
-      } catch {}
+      } catch (memberErr) {
+        console.warn("[PartnerAdvisor] Membership lookup failed:", memberErr);
+      }
     }
 
     if (!targetRestaurantId) {
@@ -614,7 +629,9 @@ export const askAssistant = createServerFn({ method: "POST" })
     const effectiveUserId = userId || "guest_merchant";
     try {
       await sql`insert into assistant_messages (id, restaurant_id, user_id, role, content) values (${newId("aim")}, ${targetRestaurantId}, ${effectiveUserId}, 'user', ${question})`;
-    } catch {}
+    } catch (msgErr) {
+      console.warn("[PartnerAdvisor] User message log skipped:", msgErr);
+    }
 
     const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
@@ -669,7 +686,9 @@ export const askAssistant = createServerFn({ method: "POST" })
               if (aiText) {
                 try {
                   await sql`insert into assistant_messages (id, restaurant_id, user_id, role, content) values (${newId("aim")}, ${targetRestaurantId}, ${effectiveUserId}, 'assistant', ${aiText})`;
-                } catch {}
+                } catch (msgErr) {
+                  console.warn("[PartnerAdvisor] Gemini message log skipped:", msgErr);
+                }
                 return { ok: true as const, text: aiText, snapshot };
               }
             }
@@ -708,7 +727,9 @@ export const askAssistant = createServerFn({ method: "POST" })
           if (aiText) {
             try {
               await sql`insert into assistant_messages (id, restaurant_id, user_id, role, content) values (${newId("aim")}, ${targetRestaurantId}, ${effectiveUserId}, 'assistant', ${aiText})`;
-            } catch {}
+            } catch (msgErr) {
+              console.warn("[PartnerAdvisor] OpenAI message log skipped:", msgErr);
+            }
             return { ok: true as const, text: aiText, snapshot };
           }
         }
@@ -720,7 +741,9 @@ export const askAssistant = createServerFn({ method: "POST" })
     const text = buildVerifiedSqlAdvisorReply(question, snapshot);
     try {
       await sql`insert into assistant_messages (id, restaurant_id, user_id, role, content) values (${newId("aim")}, ${targetRestaurantId}, ${effectiveUserId}, 'assistant', ${text})`;
-    } catch {}
+    } catch (msgErr) {
+      console.warn("[PartnerAdvisor] Fallback advisor message log skipped:", msgErr);
+    }
     return { ok: true as const, text, snapshot };
   });
 
@@ -1088,20 +1111,26 @@ export const getDiningReservationsFn = createServerFn({ method: "GET" })
         select count(*)::int as count from dining_tables where restaurant_id = ${ctx.restaurantId}
       `;
 
-      if ((existingTablesCount[0]?.count ?? 0) === 0) {
-        // Auto-seed default floor tables
-        for (const tbl of DEFAULT_SEED_TABLES) {
-          await sql`
-            insert into dining_tables (
-              id, restaurant_id, table_number, zone, capacity_tag, max_guests, status,
-              current_booking_ref, guest_name, seated_since
-            ) values (
-              ${newId("dtbl")}, ${ctx.restaurantId}, ${tbl.tableNumber}, ${tbl.zone},
-              ${tbl.capacityTag}, ${tbl.maxGuests}, ${tbl.status},
-              ${null}, ${null}, ${null}
-            ) on conflict (restaurant_id, table_number) do nothing
-          `;
-        }
+      if ((existingTablesCount[0]?.count ?? 0) === 0 && DEFAULT_SEED_TABLES.length > 0) {
+        await sql.query(
+          `insert into dining_tables (
+             id, restaurant_id, table_number, zone, capacity_tag, max_guests, status,
+             current_booking_ref, guest_name, seated_since
+           )
+           select v.id, $1, v.table_number, v.zone, v.capacity_tag, v.max_guests, v.status, null, null, null
+           from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[])
+             as v(id, table_number, zone, capacity_tag, max_guests, status)
+           on conflict (restaurant_id, table_number) do nothing`,
+          [
+            ctx.restaurantId,
+            DEFAULT_SEED_TABLES.map(() => newId("dtbl")),
+            DEFAULT_SEED_TABLES.map((t) => t.tableNumber),
+            DEFAULT_SEED_TABLES.map((t) => t.zone),
+            DEFAULT_SEED_TABLES.map((t) => t.capacityTag),
+            DEFAULT_SEED_TABLES.map((t) => t.maxGuests),
+            DEFAULT_SEED_TABLES.map((t) => t.status),
+          ],
+        );
       }
 
       const tablesRows = await sql<{

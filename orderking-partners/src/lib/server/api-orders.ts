@@ -238,7 +238,10 @@ export const getDashboard = createServerFn({ method: "GET" }).middleware([authMi
         and accepted_at is not null
         and ready_at is not null
         and ready_at >= accepted_at
-    `.catch(() => []);
+    `.catch((err) => {
+      console.warn("[PartnerDashboard] prep performance query warning:", err);
+      return [];
+    });
     const actualAvgPrepMinutes =
       prepPerf[0]?.avg_mins != null && Number.isFinite(Number(prepPerf[0].avg_mins))
         ? Math.max(1, Math.round(Number(prepPerf[0].avg_mins)))
@@ -299,7 +302,21 @@ export const getOperatingSnapshot = createServerFn({ method: "GET" }).middleware
 export const saveHours = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((d: { restaurantId?: string; emergencyClosed?: boolean; vacationMode?: boolean; weeklyHolidays?: string; prepMinutes?: number; peakPrepMinutes?: number; shifts: { weekday: number; openMinutes: number; closeMinutes: number }[] }) => d).handler(async ({ context, data }) => {
   return withVendor(context.userId, data.restaurantId, "hours.edit", async (sql, ctx) => {
     await sql`delete from restaurant_hours where restaurant_id = ${ctx.restaurantId}`;
-    for (const s of data.shifts) { if (s.weekday < 0 || s.weekday > 6) continue; await sql`insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes) values (${newId("hrs")}, ${ctx.restaurantId}, ${s.weekday}, ${s.openMinutes}, ${s.closeMinutes})`; }
+    const validShifts = data.shifts.filter((s) => s.weekday >= 0 && s.weekday <= 6);
+    if (validShifts.length > 0) {
+      await sql.query(
+        `insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
+         select v.id, $1, v.weekday, v.open_min, v.close_min
+         from unnest($2::text[], $3::int[], $4::int[], $5::int[]) as v(id, weekday, open_min, close_min)`,
+        [
+          ctx.restaurantId,
+          validShifts.map(() => newId("hrs")),
+          validShifts.map((s) => s.weekday),
+          validShifts.map((s) => s.openMinutes),
+          validShifts.map((s) => s.closeMinutes),
+        ],
+      );
+    }
     await sql`update restaurants set emergency_closed = ${Boolean(data.emergencyClosed)}, vacation_mode = ${Boolean(data.vacationMode)}, weekly_holidays = ${data.weeklyHolidays ?? ""}, prep_minutes = ${asInt(data.prepMinutes, 20)}, peak_prep_minutes = ${asInt(data.peakPrepMinutes, 30)}, updated_at = now() where id = ${ctx.restaurantId}`;
     try {
       await sql`update restaurant_outlets set open_override = ${data.emergencyClosed ? false : null}, active = ${!data.emergencyClosed} where restaurant_id = ${ctx.restaurantId}`;

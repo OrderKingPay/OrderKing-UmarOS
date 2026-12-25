@@ -44,7 +44,9 @@ export async function getAdminRole(userId: string, email?: string | null): Promi
     if (rows[0] && rows[0].status === "ACTIVE") {
       return rows[0].role_key.toUpperCase();
     }
-  } catch {}
+  } catch (empErr) {
+    console.warn("[AdminRBAC] employees lookup failed:", empErr);
+  }
 
   try {
     const sql = await getSql();
@@ -54,7 +56,9 @@ export async function getAdminRole(userId: string, email?: string | null): Promi
     if (userRows[0]?.role) {
       return String(userRows[0].role).toUpperCase();
     }
-  } catch {}
+  } catch (userErr) {
+    console.warn("[AdminRBAC] user role lookup failed:", userErr);
+  }
 
   return null;
 }

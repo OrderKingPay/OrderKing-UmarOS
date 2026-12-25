@@ -202,7 +202,9 @@ async function sendViaFast2SMS(
     try {
       const parsed = JSON.parse(errText);
       if (parsed.message) extra = `: ${Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message}`;
-    } catch { }
+    } catch (parseErr) {
+      console.warn("[Fast2SMS] Non-JSON error response body:", parseErr);
+    }
     throw new Error(`Fast2SMS HTTP ${res.status}${extra || `: ${errText}`}`);
   }
 

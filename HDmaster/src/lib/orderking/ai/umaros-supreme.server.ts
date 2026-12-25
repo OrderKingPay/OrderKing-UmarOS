@@ -169,7 +169,10 @@ export async function fetchUmarOsTelemetry(): Promise<UmarOsTelemetryData> {
     const zoneStats = await sql<{ count: string }>`SELECT count(*)::text as count FROM zones`;
     const [financeAudit, zoneMetrics] = await Promise.all([
       auditFinancialIntegrity(sql),
-      auditZoneSupplyDemand(sql).catch(() => []),
+      auditZoneSupplyDemand(sql).catch((err) => {
+        console.warn("[UmarOS] auditZoneSupplyDemand failed:", err);
+        return [];
+      }),
     ]);
 
     const totalOrders = parseInt(orderStats[0]?.total || "0", 10);

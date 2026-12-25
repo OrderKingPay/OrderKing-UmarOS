@@ -112,7 +112,10 @@ export class SystemMasterController {
     try {
       const res = await fetch("/api/v1/admin/settings", { method: "GET" });
       if (res.ok) {
-        const payload = await res.json().catch(() => null);
+        const payload = await res.json().catch((err) => {
+          console.warn("[SystemMasterController] Non-JSON settings response:", err);
+          return null;
+        });
         const serverSettings = payload?.settings || payload?.data || payload;
         if (serverSettings && typeof serverSettings === "object") {
           this.liveSettings = {
@@ -445,7 +448,9 @@ export class SystemMasterController {
             staleKeysCount++;
           }
         }
-      } catch { }
+      } catch (scanErr) {
+        console.warn("[SystemMasterController] sessionStorage scan skipped:", scanErr);
+      }
     }
 
     return {
@@ -526,7 +531,9 @@ export class SystemMasterController {
       try {
         window.speechSynthesis.cancel();
         fixedItems.push("Cleared stale Web Speech synthesis lock & unblocked TTS queue");
-      } catch { }
+      } catch (ttsErr) {
+        console.warn("[SystemMasterController] speechSynthesis cancel failed:", ttsErr);
+      }
     }
 
     // 2. Storage integrity check
@@ -547,7 +554,9 @@ export class SystemMasterController {
         if (keysToRemove.length > 0) {
           fixedItems.push(`Purged ${keysToRemove.length} orphaned session storage artifacts`);
         }
-      } catch { }
+      } catch (purgeErr) {
+        console.warn("[SystemMasterController] sessionStorage purge skipped:", purgeErr);
+      }
     }
 
     // 3. Vault corrupt item check

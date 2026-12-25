@@ -156,7 +156,9 @@ export async function loadPartnerCustomizationState(sqlInstance?: any): Promise<
           base.textOverrides = { ...base.textOverrides, ...(val as any).textOverrides };
         }
       }
-    } catch {}
+    } catch (parseErr) {
+      console.warn(`[PartnerBootstrap] Ignored malformed customization JSON for ${key}:`, parseErr);
+    }
   };
 
   try {
@@ -227,7 +229,9 @@ export const getBootstrap = createServerFn({ method: "GET" })
       const { getSessionUser } = await import("@/lib/auth/verify.server");
       const u = await getSessionUser((context as any)?.bearerToken);
       userId = u?.id || null;
-    } catch {}
+    } catch (authErr) {
+      console.warn("[PartnerBootstrap] Optional session lookup failed:", authErr);
+    }
 
     const customization = await loadPartnerCustomizationState();
     const bankingStatus = getBankingGatewayStatus();
@@ -350,7 +354,10 @@ export async function resolveRestaurantCityAndZone(
     if (rawCityId && rawCityId !== "city_1") {
       const cRows = await sql<{ id: string; name: string }>`
         select id, name from cities where id = ${rawCityId} limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] City lookup error:", err);
+        return [];
+      });
       if (cRows[0]) {
         resolvedCityId = cRows[0].id;
         resolvedCityName = cRows[0].name;
@@ -361,7 +368,10 @@ export async function resolveRestaurantCityAndZone(
     if (rawZoneId && rawZoneId !== "zne_1") {
       const zRows = await sql<{ id: string; city_id: string | null }>`
         select id, city_id from service_zones where id = ${rawZoneId} limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] Zone lookup error:", err);
+        return [];
+      });
       if (zRows[0]) {
         resolvedZoneId = zRows[0].id;
         if (!resolvedCityId && zRows[0].city_id && zRows[0].city_id !== "city_1") {
@@ -371,18 +381,27 @@ export async function resolveRestaurantCityAndZone(
     }
 
     if (!resolvedZoneId) {
-      for (const o of outlets) {
-        const oZoneId = o.zone_id ? String(o.zone_id).trim() : "";
-        if (!oZoneId || oZoneId === "zne_1") continue;
-        const zRows = await sql<{ id: string; city_id: string | null }>`
-          select id, city_id from service_zones where id = ${oZoneId} limit 1
-        `.catch(() => []);
-        if (zRows[0]) {
-          resolvedZoneId = zRows[0].id;
-          if (!resolvedCityId && zRows[0].city_id && zRows[0].city_id !== "city_1") {
-            resolvedCityId = zRows[0].city_id;
+      const candidateZoneIds = outlets
+        .map((o) => (o.zone_id ? String(o.zone_id).trim() : ""))
+        .filter((zId) => Boolean(zId) && zId !== "zne_1");
+      if (candidateZoneIds.length > 0) {
+        const zRows = await sql.query<{ id: string; city_id: string | null }>(
+          `select id, city_id from service_zones where id = any($1::text[])`,
+          [candidateZoneIds],
+        ).catch((err) => {
+          console.warn("[LocationResolver] Outlet zone batch lookup error:", err);
+          return [];
+        });
+        const zMap = new Map(zRows.map((z) => [z.id, z]));
+        for (const oZoneId of candidateZoneIds) {
+          const match = zMap.get(oZoneId);
+          if (match) {
+            resolvedZoneId = match.id;
+            if (!resolvedCityId && match.city_id && match.city_id !== "city_1") {
+              resolvedCityId = match.city_id;
+            }
+            break;
           }
-          break;
         }
       }
     }
@@ -390,7 +409,10 @@ export async function resolveRestaurantCityAndZone(
     if (!resolvedCityId) {
       const allCities = await sql<{ id: string; name: string; state?: string | null; data_label?: string | null }>`
         select id, name, state, data_label from cities where active = true
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] Active cities list error:", err);
+        return [];
+      });
       const cityText = String(rest.city || "").trim().toLowerCase();
       const areaText = String(rest.service_area || "").trim().toLowerCase();
       const addrText = String(rest.address || "").trim().toLowerCase();
@@ -423,7 +445,10 @@ export async function resolveRestaurantCityAndZone(
           and id <> 'zne_1'
         order by active desc, id asc
         limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] City zone lookup error:", err);
+        return [];
+      });
       if (zRows[0]) resolvedZoneId = zRows[0].id;
     }
 
@@ -451,7 +476,10 @@ export async function resolveRestaurantCityAndZone(
           and id <> 'zne_1'
           and lower(name) not like '%test%'
         order by id asc
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] Geo zone list error:", err);
+        return [];
+      });
       const validZones = rows.filter((z) => {
         const zLat = Number(z.center_lat);
         const zLng = Number(z.center_lng);
@@ -488,7 +516,10 @@ export async function resolveRestaurantCityAndZone(
           and id <> 'zne_1'
           and lower(name) not like '%test%'
         order by id asc
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] Fallback zone query error:", err);
+        return [];
+      });
       if (fallbackZones.length > 0) {
         const preferred =
           fallbackZones.find(
@@ -510,7 +541,10 @@ export async function resolveRestaurantCityAndZone(
           and lower(name) <> 'test'
         order by case when data_label = 'LIVE' then 0 else 1 end asc, id asc
         limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] Fallback city query error:", err);
+        return [];
+      });
       if (fallbackCities[0]) {
         resolvedCityId = fallbackCities[0].id;
         resolvedCityName = fallbackCities[0].name;
@@ -520,7 +554,10 @@ export async function resolveRestaurantCityAndZone(
     if (resolvedCityId && !resolvedCityName) {
       const cRows = await sql<{ name: string }>`
         select name from cities where id = ${resolvedCityId} limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[LocationResolver] City name lookup error:", err);
+        return [];
+      });
       if (cRows[0]) resolvedCityName = cRows[0].name;
     }
   } catch {
@@ -779,21 +816,25 @@ export async function handleCreateRestaurantDraft(
     }
   }
 
-  for (let day = 0; day <= 6; day++) {
+  const seedDays = [0, 1, 2, 3, 4, 5, 6];
+  const hourIds = seedDays.map(() => newId("hrs"));
+  try {
+    await sql.query(
+      `insert into restaurant_hours (id, restaurant_id, outlet_id, weekday, open_minutes, close_minutes)
+       select v.id, $1, $2, v.weekday, $3, $4
+       from unnest($5::text[], $6::int[]) as v(id, weekday)`,
+      [restaurantId, outletId, 11 * 60, 22 * 60, hourIds, seedDays],
+    );
+  } catch (outletColErr) {
     try {
-      await sql`
-        insert into restaurant_hours (id, restaurant_id, outlet_id, weekday, open_minutes, close_minutes)
-        values (${newId("hrs")}, ${restaurantId}, ${outletId}, ${day}, ${11 * 60}, ${22 * 60})
-      `;
-    } catch {
-      try {
-        await sql`
-          insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
-          values (${newId("hrs")}, ${restaurantId}, ${day}, ${11 * 60}, ${22 * 60})
-        `;
-      } catch {
-        // Non-fatal
-      }
+      await sql.query(
+        `insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
+         select v.id, $1, v.weekday, $2, $3
+         from unnest($4::text[], $5::int[]) as v(id, weekday)`,
+        [restaurantId, 11 * 60, 22 * 60, hourIds, seedDays],
+      );
+    } catch (hrsErr) {
+      console.warn("[createRestaurantDraft] Failed seeding default hours:", hrsErr, outletColErr);
     }
   }
 
@@ -1005,36 +1046,44 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         }
       }
 
+      const pendingUpdates: Array<{ col: string; val: unknown }> = [];
       for (const [k, col] of Object.entries(map)) {
         if (data[k as keyof typeof data] === undefined) continue;
         if (!fields.includes(col as (typeof fields)[number]) && !["lat", "lng", "delivery_available", "weekly_holidays"].includes(col)) {
           continue;
         }
-        const v = data[k as keyof typeof data];
+        pendingUpdates.push({ col, val: data[k as keyof typeof data] });
+      }
+
+      if (pendingUpdates.length > 0) {
         try {
-          await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [
-            v,
-            ctx.restaurantId,
-          ]);
-        } catch (colErr: any) {
-          const errMsg = String(colErr?.message || colErr || "");
+          const setClauses = pendingUpdates.map((u, idx) => `${u.col} = $${idx + 2}`);
+          await sql.query(
+            `update restaurants set ${setClauses.join(", ")}, updated_at = now() where id = $1`,
+            [ctx.restaurantId, ...pendingUpdates.map((u) => u.val)],
+          );
+        } catch (batchErr: any) {
+          const errMsg = String(batchErr?.message || batchErr || "");
           if (errMsg.includes("does not exist")) {
-            try {
-              let colType = "text";
-              if (["lat", "lng"].includes(col)) colType = "double precision";
-              else if (["prep_minutes", "peak_prep_minutes", "min_order_paise", "packing_paise"].includes(col)) colType = "integer";
-              else if (["delivery_available"].includes(col)) colType = "boolean default true";
-              else if (["fssai_expiry_date"].includes(col)) colType = "date";
-              await sql.query(`alter table restaurants add column if not exists ${col} ${colType}`);
-              await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [
-                v,
-                ctx.restaurantId,
-              ]);
-            } catch (alterErr) {
-              console.warn(`[updateRestaurantProfile] Self-healing column add/update failed for ${col}:`, alterErr);
+            for (const { col, val } of pendingUpdates) {
+              try {
+                await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [val, ctx.restaurantId]);
+              } catch (colErr: any) {
+                if (String(colErr?.message || "").includes("does not exist")) {
+                  let colType = "text";
+                  if (["lat", "lng"].includes(col)) colType = "double precision";
+                  else if (["prep_minutes", "peak_prep_minutes", "min_order_paise", "packing_paise"].includes(col)) colType = "integer";
+                  else if (["delivery_available"].includes(col)) colType = "boolean default true";
+                  else if (["fssai_expiry_date"].includes(col)) colType = "date";
+                  await sql.query(`alter table restaurants add column if not exists ${col} ${colType}`);
+                  await sql.query(`update restaurants set ${col} = $1, updated_at = now() where id = $2`, [val, ctx.restaurantId]);
+                } else {
+                  throw colErr;
+                }
+              }
             }
           } else {
-            console.warn(`[updateRestaurantProfile] Non-fatal column update failed for ${col}:`, colErr);
+            throw batchErr;
           }
         }
       }
@@ -1056,7 +1105,10 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
           from restaurants
           where id = ${ctx.restaurantId}
           limit 1
-        `.catch(() => []);
+        `.catch((err) => {
+          console.warn("[updateRestaurantProfile] Current location read warning:", err);
+          return [];
+        });
         const curLoc = curLocRows[0] || {};
         const numLat =
           data.lat !== undefined && data.lat !== null && String(data.lat).trim() !== "" && Number.isFinite(Number(data.lat))
@@ -1111,7 +1163,11 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
                 address = coalesce(nullif(${outAddr}, ''), address)
             where restaurant_id = ${ctx.restaurantId}
           `;
-        } catch {}
+        } catch (outErr: unknown) {
+          if ((outErr as { code?: string } | null)?.code !== "42P01") {
+            console.warn("[updateRestaurantProfile] Legacy outlets sync error:", outErr);
+          }
+        }
         try {
           const existingRo = await sql<{ id: string }>`
             select id from restaurant_outlets where restaurant_id = ${ctx.restaurantId} limit 1
@@ -1136,7 +1192,10 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
               on conflict (id) do update set lat = ${numLat}, lng = ${numLng}, zone_id = ${resolvedZone}
             `;
           }
-        } catch {}
+        } catch (roErr) {
+          console.error("[updateRestaurantProfile] restaurant_outlets geo sync failed:", roErr);
+          throw roErr;
+        }
       }
       if (data.bankAccount !== undefined || data.bankIfsc !== undefined || data.bankName !== undefined || data.bankHolder !== undefined) {
         const { assertCan } = await import("@/lib/rbac");
@@ -1153,7 +1212,11 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         if (data.bankHolder !== undefined) {
           try {
             await sql`update restaurants set bank_holder = ${String(data.bankHolder)}, updated_at = now() where id = ${ctx.restaurantId}`;
-          } catch {}
+          } catch (holderErr: unknown) {
+            if ((holderErr as { code?: string } | null)?.code !== "42703") {
+              console.warn("[updateRestaurantProfile] bank_holder update warning:", holderErr);
+            }
+          }
         }
       }
       if (data.commissionBps !== undefined) {
@@ -1171,29 +1234,26 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         const { hmToMinutes } = await import("@/lib/hours");
         const openMin = hmToMinutes(data.openingTime);
         const closeMin = hmToMinutes(data.closingTime);
-        for (let day = 0; day <= 6; day++) {
-          try {
-            const existing = await sql<{ id: string }>`
-              select id from restaurant_hours
-              where restaurant_id = ${ctx.restaurantId} and weekday = ${day}
-              limit 1
-            `;
-            if (existing.length > 0) {
-              await sql`
-                update restaurant_hours
-                set open_minutes = ${openMin}, close_minutes = ${closeMin}
-                where restaurant_id = ${ctx.restaurantId} and weekday = ${day}
-              `;
-            } else {
-              const { newId } = await import("@/lib/utils");
-              await sql`
-                insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
-                values (${newId("hrs")}, ${ctx.restaurantId}, ${day}, ${openMin}, ${closeMin})
-              `;
-            }
-          } catch {
-            // non-fatal
-          }
+        const existingDays = await sql<{ weekday: number }>`
+          select weekday from restaurant_hours where restaurant_id = ${ctx.restaurantId}
+        `;
+        const haveDays = new Set(existingDays.map((r) => Number(r.weekday)));
+        if (haveDays.size > 0) {
+          await sql`
+            update restaurant_hours
+            set open_minutes = ${openMin}, close_minutes = ${closeMin}
+            where restaurant_id = ${ctx.restaurantId} and weekday >= 0 and weekday <= 6
+          `;
+        }
+        const missingDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => !haveDays.has(d));
+        if (missingDays.length > 0) {
+          const { newId } = await import("@/lib/utils");
+          await sql.query(
+            `insert into restaurant_hours (id, restaurant_id, weekday, open_minutes, close_minutes)
+             select v.id, $1, v.weekday, $2, $3
+             from unnest($4::text[], $5::int[]) as v(id, weekday)`,
+            [ctx.restaurantId, openMin, closeMin, missingDays.map(() => newId("hrs")), missingDays],
+          );
         }
       }
 
@@ -1283,7 +1343,10 @@ export const submitForReview = createServerFn({ method: "POST" })
       const outletLng = rest.lng !== null && rest.lng !== undefined && Number.isFinite(Number(rest.lng)) ? Number(rest.lng) : null;
       const existingOutlets = await sql<{ id: string; zone_id?: string | null }>`
         select id, zone_id from restaurant_outlets where restaurant_id = ${ctx.restaurantId} limit 1
-      `.catch(() => []);
+      `.catch((err) => {
+        console.warn("[submitForReview] Existing outlets query warning:", err);
+        return [];
+      });
       const resolvedLocation = await resolveRestaurantCityAndZone(
         sql,
         {
@@ -1367,14 +1430,17 @@ export const submitForReview = createServerFn({ method: "POST" })
               "Content-Type": "application/json",
               Authorization: `Bearer ${serviceToken}`,
             },
-            body: JSON.stringify({
-              restaurantId: ctx.restaurantId,
-              fssaiNumber: rest.fssai_number ?? undefined,
-              pan: rest.pan ?? undefined,
-              bankIfsc: rest.bank_ifsc ?? undefined,
-            }),
-            signal: controller.signal,
-          }).catch(() => null);
+              body: JSON.stringify({
+                restaurantId: ctx.restaurantId,
+                fssaiNumber: rest.fssai_number ?? undefined,
+                pan: rest.pan ?? undefined,
+                bankIfsc: rest.bank_ifsc ?? undefined,
+              }),
+              signal: controller.signal,
+            }).catch((netErr) => {
+              console.warn("[submitForReview] HDmaster auto-review request warning:", netErr);
+              return null;
+            });
           clearTimeout(tId);
           if (reviewRes && reviewRes.ok) {
             const reviewJson = (await reviewRes.json().catch(() => ({}))) as any;
@@ -1412,7 +1478,10 @@ export const submitForReview = createServerFn({ method: "POST" })
                       data_label = 'REAL'
                   where restaurant_id = ${ctx.restaurantId}
                 `;
-              } catch {}
+              } catch (roActivateErr) {
+                console.error("[submitForReview] Failed activating restaurant_outlets after verification:", roActivateErr);
+                throw roActivateErr;
+              }
               finalStatus = "VERIFIED";
             }
           }

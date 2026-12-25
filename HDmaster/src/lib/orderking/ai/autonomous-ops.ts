@@ -236,65 +236,65 @@ export async function runAutonomousOpsCycle(sql: Sql, orgId: string): Promise<Au
     auditKitchenDelays(sql),
   ]);
 
-  let alertsGenerated = 0;
+  const alertsToInsert: Array<{
+    id: string;
+    kind: string;
+    severity: string;
+    message: string;
+    threshold: string;
+  }> = [];
 
-  // Insert critical zone strain alerts
   for (const z of zones) {
     if (z.status === "critical") {
-      await sql`
-        INSERT INTO alerts (id, org_id, kind, severity, message, threshold, status, created_at)
-        VALUES (
-          ${'alt_surge_' + z.zoneCode + '_' + Date.now()},
-          ${orgId},
-          'ZONE_SURGE_DEFICIT',
-          'HIGH',
-          ${'Zone ' + z.zoneCode + ' demand-supply ratio is ' + z.demandSupplyRatio + '. Recommended surge: ' + z.recommendedSurge + 'x.'},
-          'ratio >= 3.0',
-          'ACTIVE',
-          now()
-        );
-      `;
-      alertsGenerated++;
+      alertsToInsert.push({
+        id: "alt_surge_" + z.zoneCode + "_" + Date.now(),
+        kind: "ZONE_SURGE_DEFICIT",
+        severity: "HIGH",
+        message: "Zone " + z.zoneCode + " demand-supply ratio is " + z.demandSupplyRatio + ". Recommended surge: " + z.recommendedSurge + "x.",
+        threshold: "ratio >= 3.0",
+      });
     }
   }
 
-  // Insert financial discrepancy alerts
   if (!finance.isHealthy) {
-    await sql`
-      INSERT INTO alerts (id, org_id, kind, severity, message, threshold, status, created_at)
-      VALUES (
-        ${'alt_fin_' + Date.now()},
-        ${orgId},
-        'FINANCIAL_DISCREPANCY',
-        'CRITICAL',
-        ${'Detected ' + finance.discrepancyCount + ' order ledger imbalance(s) totaling ' + finance.totalGmvPaise + ' paise GMV.'},
-        'diff > 500 paise',
-        'ACTIVE',
-        now()
-      );
-    `;
-    alertsGenerated++;
+    alertsToInsert.push({
+      id: "alt_fin_" + Date.now(),
+      kind: "FINANCIAL_DISCREPANCY",
+      severity: "CRITICAL",
+      message: "Detected " + finance.discrepancyCount + " order ledger imbalance(s) totaling " + finance.totalGmvPaise + " paise GMV.",
+      threshold: "diff > 500 paise",
+    });
   }
 
-  // Insert kitchen overload alerts
   for (const kb of kitchenBreaches) {
     if (kb.actionRecommended === "pause_intake") {
-      await sql`
-        INSERT INTO alerts (id, org_id, kind, severity, message, threshold, status, created_at)
-        VALUES (
-          ${'alt_kitch_' + kb.restaurantId + '_' + Date.now()},
-          ${orgId},
-          'KITCHEN_SLA_COLLAPSE',
-          'HIGH',
-          ${kb.restaurantName + ' has ' + kb.delayedOrdersCount + ' heavily delayed orders. Action: Auto-throttle intake.'},
-          'delayed >= 4',
-          'ACTIVE',
-          now()
-        );
-      `;
-      alertsGenerated++;
+      alertsToInsert.push({
+        id: "alt_kitch_" + kb.restaurantId + "_" + Date.now(),
+        kind: "KITCHEN_SLA_COLLAPSE",
+        severity: "HIGH",
+        message: kb.restaurantName + " has " + kb.delayedOrdersCount + " heavily delayed orders. Action: Auto-throttle intake.",
+        threshold: "delayed >= 4",
+      });
     }
   }
+
+  if (alertsToInsert.length > 0) {
+    await sql.query(
+      `INSERT INTO alerts (id, org_id, kind, severity, message, threshold, status, created_at)
+       SELECT v.id, $1, v.kind, v.severity, v.message, v.threshold, 'ACTIVE', now()
+       FROM UNNEST($2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
+         AS v(id, kind, severity, message, threshold)`,
+      [
+        orgId,
+        alertsToInsert.map((a) => a.id),
+        alertsToInsert.map((a) => a.kind),
+        alertsToInsert.map((a) => a.severity),
+        alertsToInsert.map((a) => a.message),
+        alertsToInsert.map((a) => a.threshold),
+      ],
+    );
+  }
+  const alertsGenerated = alertsToInsert.length;
 
   return {
     timestamp,

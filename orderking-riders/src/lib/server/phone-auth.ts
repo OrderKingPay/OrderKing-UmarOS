@@ -412,7 +412,9 @@ export async function authenticateVerifiedPhoneRider(
       const kycUpper = (row.kyc_status || "").toUpperCase();
       isVerified = kycUpper === "VERIFIED" || kycUpper === "APPROVED" || kycUpper === "ACTIVE";
       if (row.user_id !== userId) {
-        await sql`UPDATE riders SET user_id = ${userId}, updated_at = NOW() WHERE id = ${row.id}`.catch(() => {});
+        await sql`UPDATE riders SET user_id = ${userId}, updated_at = NOW() WHERE id = ${row.id}`.catch((linkErr) => {
+          console.warn(`[RiderPhoneAuth] Failed linking rider ${row.id} user_id:`, linkErr);
+        });
       }
     }
   }

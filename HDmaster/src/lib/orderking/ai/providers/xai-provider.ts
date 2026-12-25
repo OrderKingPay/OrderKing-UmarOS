@@ -79,7 +79,11 @@ export class XAIProvider implements AIProvider {
     const choice = data.choices?.[0]?.message;
     const toolCalls: ToolCall[] = (choice?.tool_calls ?? []).map((c: any) => {
       let args = {};
-      try { args = JSON.parse(c.function.arguments); } catch {}
+      try {
+        args = JSON.parse(c.function.arguments);
+      } catch (parseErr) {
+        console.warn(`[XAIProvider] Malformed tool arguments for ${c.function?.name}:`, parseErr);
+      }
       return { callId: c.id, name: c.function.name, arguments: args };
     });
 

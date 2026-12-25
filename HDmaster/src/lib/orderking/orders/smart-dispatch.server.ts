@@ -78,7 +78,9 @@ export function extractDropCoordinates(
       try {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-      } catch {}
+      } catch (parseErr) {
+        console.warn("[SmartDispatch] Ignored malformed address JSON snapshot:", parseErr);
+      }
     }
     return {};
   };

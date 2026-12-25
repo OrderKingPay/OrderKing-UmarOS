@@ -221,7 +221,9 @@ export async function handleRiderOffersHttp(request: Request): Promise<Response>
         try {
           const ws = await ensureWorkspace(serviceUserId(request));
           orgId = ws.ctx.orgId;
-        } catch (_) {}
+        } catch (wsErr) {
+          console.warn("[RiderDispatchDLQ] Workspace lookup unavailable:", wsErr);
+        }
 
         await enqueueToDlq(orgId, "RIDER_DISPATCH", body, message);
       } catch (dlqErr) {

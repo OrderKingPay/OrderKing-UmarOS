@@ -2067,7 +2067,9 @@ export async function getSettings(ctx: AccessContext): Promise<PlatformSettings>
         updated_by text
       );
     `);
-  } catch {}
+  } catch (ddlErr) {
+    console.warn("[Settings] app_configurations table init warning:", ddlErr);
+  }
 
   const rows = await sql.query<{ settings_json: string }>(
     `select settings_json from platform_settings where org_id=$1`,
@@ -2113,7 +2115,13 @@ export async function getSettings(ctx: AccessContext): Promise<PlatformSettings>
         merged.dynamicBranding = { ...merged.dynamicBranding, ...c.value_json };
       }
     }
-  } catch {}
+  } catch (cfgErr: unknown) {
+    const code = (cfgErr as { code?: string } | null)?.code;
+    if (code !== "42P01") {
+      console.error("[Settings] Failed reading app_configurations:", cfgErr);
+      throw cfgErr;
+    }
+  }
 
   return merged;
 }
@@ -2842,7 +2850,7 @@ export async function liveBoard(ctx: AccessContext) {
   const counts: Record<string, number> = {};
   for (const r of rows) counts[r.status] = n(r.n);
   const orders = await listOrders(ctx, { limit: 80 });
-  const riders = await listRiders(ctx).catch(() => []);
+  const riders = await listRiders(ctx);
   const flags = await loadRuntimeFlags(ctx.orgId);
   const tracking = isFlagEnabled(flags, "live_tracking");
   return {

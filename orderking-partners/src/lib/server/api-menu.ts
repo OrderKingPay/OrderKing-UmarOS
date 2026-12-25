@@ -61,7 +61,12 @@ export const getMenu = createServerFn({ method: "GET" })
         select id, name_en, sort_order from menu_categories
         where restaurant_id = ${ctx.restaurantId}
         order by sort_order, name_en
-      `.catch(() => []);
+      `.catch((err: unknown) => {
+        if ((err as { code?: string } | null)?.code !== "42P01") {
+          console.warn("[PartnerMenu] menu_categories read warning:", err);
+        }
+        return [];
+      });
       const categoryMap = new Map<string, { id: string; name: string; sort_order: number; is_active: boolean }>();
       for (const c of categories) categoryMap.set(c.id, c);
       for (const mc of menuCategories) {
@@ -105,7 +110,12 @@ export const getMenu = createServerFn({ method: "GET" })
         from menu_items
         where restaurant_id = ${ctx.restaurantId}
         order by sort_order, name
-      `.catch(() => []);
+      `.catch((err: unknown) => {
+        if ((err as { code?: string } | null)?.code !== "42P01") {
+          console.warn("[PartnerMenu] menu_items read warning:", err);
+        }
+        return [];
+      });
       const variants = await sql<{
         id: string;
         item_id: string;
@@ -373,13 +383,14 @@ export const reorderCategories = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     return withVendor(context.userId, data.restaurantId, "menu.edit", async (sql, ctx) => {
       assertMenuUnlocked(ctx.verificationStatus);
-      let i = 0;
-      for (const id of data.orderedIds) {
-        await sql`
-          update categories set sort_order = ${i}
-          where id = ${id} and restaurant_id = ${ctx.restaurantId}
-        `;
-        i += 1;
+      if (data.orderedIds.length > 0) {
+        await sql.query(
+          `update categories as c
+           set sort_order = v.ord
+           from unnest($1::text[], $2::int[]) as v(id, ord)
+           where c.id = v.id and c.restaurant_id = $3`,
+          [data.orderedIds, data.orderedIds.map((_, idx) => idx), ctx.restaurantId],
+        );
       }
       return { ok: true as const };
     });
@@ -438,7 +449,11 @@ export const saveItem = createServerFn({ method: "POST" })
           values (${data.categoryId}, ${ctx.restaurantId}, ${catName}, ${catName}, 1)
           on conflict (id) do nothing
         `;
-      } catch {}
+      } catch (mcErr: unknown) {
+        if ((mcErr as { code?: string } | null)?.code !== "42P01") {
+          console.warn("[PartnerMenu] menu_categories mirror skipped:", mcErr);
+        }
+      }
 
       const modifierGroupsJson = JSON.stringify(data.modifierGroups ?? []);
 
@@ -524,7 +539,11 @@ export const saveItem = createServerFn({ method: "POST" })
               set name_en = ${v.name.trim()}, name_bn = ${v.name.trim()}, price_paise = ${v.pricePaise}, available = true
               where id = ${v.id}
             `;
-          } catch {}
+          } catch (mvErr: unknown) {
+            if ((mvErr as { code?: string } | null)?.code !== "42P01") {
+              console.warn("[PartnerMenu] menu_variants update mirror skipped:", mvErr);
+            }
+          }
         } else {
           const vid = newId("var");
           keep.add(vid);
@@ -538,25 +557,30 @@ export const saveItem = createServerFn({ method: "POST" })
               values (${vid}, ${itemId}, ${v.name.trim()}, ${v.name.trim()}, ${v.pricePaise}, ${sort === 0}, true, ${sort})
               on conflict (id) do update set price_paise = excluded.price_paise, available = true
             `;
-          } catch {}
+          } catch (mvErr: unknown) {
+            if ((mvErr as { code?: string } | null)?.code !== "42P01") {
+              console.warn("[PartnerMenu] menu_variants insert mirror skipped:", mvErr);
+            }
+          }
         }
         sort += 1;
       }
-      for (const e of existing) {
-        if (!keep.has(e.id)) {
-          await sql`
-            update variants set is_active = false
-            where id = ${e.id} and restaurant_id = ${ctx.restaurantId}
-          `;
-        }
+      const deactivateIds = existing.filter((e) => !keep.has(e.id)).map((e) => e.id);
+      if (deactivateIds.length > 0) {
+        await sql.query(
+          `update variants set is_active = false where id = any($1::text[]) and restaurant_id = $2`,
+          [deactivateIds, ctx.restaurantId],
+        );
       }
 
       await sql`delete from item_addons where item_id = ${itemId}`;
-      for (const aid of data.addonIds ?? []) {
-        await sql`
-          insert into item_addons (item_id, addon_id)
-          select ${itemId}, id from addons where id = ${aid} and restaurant_id = ${ctx.restaurantId}
-        `;
+      const addonIds = (data.addonIds ?? []).filter(Boolean);
+      if (addonIds.length > 0) {
+        await sql.query(
+          `insert into item_addons (item_id, addon_id)
+           select $1, id from addons where id = any($2::text[]) and restaurant_id = $3`,
+          [itemId, addonIds, ctx.restaurantId],
+        );
       }
       const basePricePaise = data.variants[0]?.pricePaise ?? 0;
       const isVeg = (data.diet ?? "NONVEG") === "VEG";
@@ -632,11 +656,20 @@ export const duplicateItem = createServerFn({ method: "POST" })
         select name, price_paise, sort_order from variants
         where item_id = ${data.itemId} and restaurant_id = ${ctx.restaurantId}
       `;
-      for (const v of variants) {
-        await sql`
-          insert into variants (id, item_id, restaurant_id, name, price_paise, sort_order)
-          values (${newId("var")}, ${nid}, ${ctx.restaurantId}, ${v.name}, ${v.price_paise}, ${v.sort_order})
-        `;
+      if (variants.length > 0) {
+        await sql.query(
+          `insert into variants (id, item_id, restaurant_id, name, price_paise, sort_order)
+           select v.vid, $1, $2, v.name, v.price, v.sort
+           from unnest($3::text[], $4::text[], $5::int[], $6::int[]) as v(vid, name, price, sort)`,
+          [
+            nid,
+            ctx.restaurantId,
+            variants.map(() => newId("var")),
+            variants.map((v) => v.name),
+            variants.map((v) => v.price_paise),
+            variants.map((v) => v.sort_order),
+          ],
+        );
       }
       await sql`
         insert into item_availability (item_id, restaurant_id, status)
@@ -661,21 +694,24 @@ export const setAvailability = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     return withVendor(context.userId, data.restaurantId, "availability.edit", async (sql, ctx) => {
       assertMenuUnlocked(ctx.verificationStatus);
-      for (const itemId of data.itemIds) {
-        await sql`
-          insert into item_availability (item_id, restaurant_id, status, next_available_at, updated_at)
-          select id, restaurant_id, ${data.status}, ${data.nextAvailableAt ?? null}, now()
-          from items where id = ${itemId} and restaurant_id = ${ctx.restaurantId}
-          on conflict (item_id) do update set
-            status = excluded.status,
-            next_available_at = excluded.next_available_at,
-            updated_at = now()
-        `;
-        await sql`
-          update menu_items
-          set available = (${data.status} = 'available')
-          where id = ${itemId} and restaurant_id = ${ctx.restaurantId}
-        `;
+      const itemIds = data.itemIds.filter(Boolean);
+      if (itemIds.length > 0) {
+        await sql.query(
+          `insert into item_availability (item_id, restaurant_id, status, next_available_at, updated_at)
+           select id, restaurant_id, $2, $3, now()
+           from items where id = any($1::text[]) and restaurant_id = $4
+           on conflict (item_id) do update set
+             status = excluded.status,
+             next_available_at = excluded.next_available_at,
+             updated_at = now()`,
+          [itemIds, data.status, data.nextAvailableAt ?? null, ctx.restaurantId],
+        );
+        await sql.query(
+          `update menu_items
+           set available = ($2 = 'available')
+           where id = any($1::text[]) and restaurant_id = $3`,
+          [itemIds, data.status, ctx.restaurantId],
+        );
       }
       return { ok: true as const };
     });

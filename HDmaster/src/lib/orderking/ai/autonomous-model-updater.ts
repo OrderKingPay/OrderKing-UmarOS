@@ -77,12 +77,16 @@ function getEnvOrStorage(key: string): string | undefined {
     if (typeof process !== "undefined" && process?.env && process.env[key]) {
       return process.env[key];
     }
-  } catch {}
+  } catch (envErr) {
+    console.warn("[AutonomousModelUpdater] process.env read error:", envErr);
+  }
   try {
     if (typeof window !== "undefined" && window?.localStorage) {
       return window.localStorage.getItem(key) || undefined;
     }
-  } catch {}
+  } catch (storageErr) {
+    console.warn("[AutonomousModelUpdater] localStorage read error:", storageErr);
+  }
   return undefined;
 }
 

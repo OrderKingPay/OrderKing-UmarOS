@@ -767,23 +767,39 @@ export async function releaseDailyTPlus1Payouts(
 
   const batchRef = `PAYOUT-T1-${manifest.cycle.payoutDate.replace(/-/g, "")}-RZPX-${globalThis.crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 
-  // Execute live banking disbursements for all merchants with net payable balance
-  for (const m of manifest.merchants) {
-    if (m.netPayablePaise <= 0) continue;
-
-    const batchId = `sb_${manifest.cycle.payoutDate}_${m.restaurantId}`;
-
-    // Lookup destination banking credentials for this restaurant
+  const payableMerchants = manifest.merchants.filter((m) => m.netPayablePaise > 0);
+  const restCredById = new Map<string, { bank_account: string | null; bank_ifsc: string | null; payout_vpa: string | null }>();
+  if (payableMerchants.length > 0) {
     const restRows = await sql.query<{
+      id: string;
       bank_account: string | null;
       bank_ifsc: string | null;
       payout_vpa: string | null;
     }>(
-      `SELECT bank_account, bank_ifsc, payout_vpa FROM restaurants WHERE id = $1 LIMIT 1`,
-      [m.restaurantId],
+      `SELECT id, bank_account, bank_ifsc, payout_vpa FROM restaurants WHERE id = ANY($1::text[])`,
+      [payableMerchants.map((m) => m.restaurantId)],
     );
+    for (const r of restRows) {
+      restCredById.set(r.id, r);
+    }
+  }
 
-    const rInfo = restRows[0];
+  const batchRecords: Array<{
+    batchId: string;
+    restaurantId: string;
+    restaurantName: string;
+    netPayablePaise: number;
+    grossSalesPaise: number;
+    platformCommissionPaise: number;
+    status: string;
+    externalReference: string;
+    providerReference: string | null;
+  }> = [];
+
+  // Execute live banking disbursements for all merchants with net payable balance
+  for (const m of payableMerchants) {
+    const batchId = `sb_${manifest.cycle.payoutDate}_${m.restaurantId}`;
+    const rInfo = restCredById.get(m.restaurantId);
     let beneficiary: any = null;
     if (rInfo?.payout_vpa?.trim()) {
       beneficiary = { vpa: rInfo.payout_vpa.trim(), name: m.restaurantName };
@@ -809,44 +825,17 @@ export async function releaseDailyTPlus1Payouts(
 
     const isProcessed = payoutRes.status === "processed";
     const status = isProcessed ? "PAID" : "PROCESSING";
-
-    await sql.query(
-      `INSERT INTO settlement_batches
-         (id, batch_id, org_id, party_type, entity_type, party_id, entity_id, party_name,
-          payable_paise, gross_paise, fee_paise, net_paise, status, state, external_reference,
-          provider_reference, paid_at, approved_by, approved_at, reason, period_start, period_end, updated_at)
-       VALUES
-         ($1, $1, $2, 'RESTAURANT', 'RESTAURANT', $3, $3, $4,
-          $5, $6, $7, $8, $9, $9, $10,
-          $11, CASE WHEN $9 = 'PAID' THEN NOW() ELSE NULL END, $12, NOW(), $13, $14::timestamptz, $15::timestamptz, NOW())
-       ON CONFLICT (id) DO UPDATE SET
-         status = $9,
-         state = $9,
-         external_reference = $10,
-         provider_reference = COALESCE($11, settlement_batches.provider_reference),
-         paid_at = CASE WHEN $9 = 'PAID' THEN NOW() ELSE settlement_batches.paid_at END,
-         approved_by = $12,
-         approved_at = NOW(),
-         reason = $13,
-         updated_at = NOW()`,
-      [
-        batchId,
-        ws.ctx.orgId,
-        m.restaurantId,
-        m.restaurantName,
-        m.netPayablePaise,
-        m.grossSalesPaise,
-        m.platformCommissionPaise,
-        m.netPayablePaise,
-        status,
-        payoutRes.payoutId || batchRef,
-        payoutRes.utr || null,
-        ws.ctx.employeeId,
-        reason,
-        manifest.cycle.startDate + "T00:00:00Z",
-        manifest.cycle.endDate + "T23:59:59Z",
-      ],
-    );
+    batchRecords.push({
+      batchId,
+      restaurantId: m.restaurantId,
+      restaurantName: m.restaurantName,
+      netPayablePaise: m.netPayablePaise,
+      grossSalesPaise: m.grossSalesPaise,
+      platformCommissionPaise: m.platformCommissionPaise,
+      status,
+      externalReference: payoutRes.payoutId || batchRef,
+      providerReference: payoutRes.utr || null,
+    });
 
     // Record double-entry canonical ledger debit & credit if confirmed
     if (isProcessed) {
@@ -875,6 +864,49 @@ export async function releaseDailyTPlus1Payouts(
         console.warn("[Commercial Dials] Ledger posting notice:", ledgerErr);
       }
     }
+  }
+
+  if (batchRecords.length > 0) {
+    await sql.query(
+      `INSERT INTO settlement_batches
+         (id, batch_id, org_id, party_type, entity_type, party_id, entity_id, party_name,
+          payable_paise, gross_paise, fee_paise, net_paise, status, state, external_reference,
+          provider_reference, paid_at, approved_by, approved_at, reason, period_start, period_end, updated_at)
+       SELECT
+         v.batch_id, v.batch_id, $1, 'RESTAURANT', 'RESTAURANT', v.restaurant_id, v.restaurant_id, v.restaurant_name,
+         v.net_payable_paise, v.gross_sales_paise, v.platform_commission_paise, v.net_payable_paise, v.status, v.status, v.external_ref,
+         v.provider_ref, CASE WHEN v.status = 'PAID' THEN NOW() ELSE NULL END, $2, NOW(), $3, $4::timestamptz, $5::timestamptz, NOW()
+       FROM UNNEST(
+         $6::text[], $7::text[], $8::text[], $9::bigint[], $10::bigint[],
+         $11::bigint[], $12::text[], $13::text[], $14::text[]
+       ) AS v(batch_id, restaurant_id, restaurant_name, net_payable_paise, gross_sales_paise, platform_commission_paise, status, external_ref, provider_ref)
+       ON CONFLICT (id) DO UPDATE SET
+         status = EXCLUDED.status,
+         state = EXCLUDED.state,
+         external_reference = EXCLUDED.external_reference,
+         provider_reference = COALESCE(EXCLUDED.provider_reference, settlement_batches.provider_reference),
+         paid_at = CASE WHEN EXCLUDED.status = 'PAID' THEN NOW() ELSE settlement_batches.paid_at END,
+         approved_by = EXCLUDED.approved_by,
+         approved_at = NOW(),
+         reason = EXCLUDED.reason,
+         updated_at = NOW()`,
+      [
+        ws.ctx.orgId,
+        ws.ctx.employeeId,
+        reason,
+        manifest.cycle.startDate + "T00:00:00Z",
+        manifest.cycle.endDate + "T23:59:59Z",
+        batchRecords.map((b) => b.batchId),
+        batchRecords.map((b) => b.restaurantId),
+        batchRecords.map((b) => b.restaurantName),
+        batchRecords.map((b) => b.netPayablePaise),
+        batchRecords.map((b) => b.grossSalesPaise),
+        batchRecords.map((b) => b.platformCommissionPaise),
+        batchRecords.map((b) => b.status),
+        batchRecords.map((b) => b.externalReference),
+        batchRecords.map((b) => b.providerReference),
+      ],
+    );
   }
 
   await appendAudit({
@@ -1331,7 +1363,10 @@ export async function syncTboCredentialsAndToken(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(authPayload),
         signal: AbortSignal.timeout(4000),
-      }).catch(() => null);
+      }).catch((netErr) => {
+        console.warn("[TBOHandshake] Auth request network error:", netErr);
+        return null;
+      });
 
       if (resp && resp.ok) {
         const json = (await resp.json().catch(() => ({}))) as any;
@@ -1972,7 +2007,12 @@ export async function sendDisputeAdminReply(
       `UPDATE support_tickets SET status = 'in_progress', updated_at = now() WHERE id = $1`,
       [input.ticketId]
     );
-  } catch (_) {}
+  } catch (syncErr: unknown) {
+    const code = (syncErr as { code?: string } | null)?.code;
+    if (code !== "42P01") {
+      console.warn("[CustomerDispute] support_tickets status mirror skipped:", syncErr);
+    }
+  }
 
   await appendAudit({
     orgId: ws.ctx.orgId,

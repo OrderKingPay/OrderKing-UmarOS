@@ -339,15 +339,22 @@ export const placeOrder = createServerFn({ method: "POST" })
       try {
         const szRows = await sql<{ city_id: string }>`select city_id from service_zones where id = ${built.zoneId} limit 1`;
         resolvedCityId = szRows[0]?.city_id ?? "";
-      } catch {}
+      } catch (szErr) {
+        console.warn("[CustomerOrders] service_zones city lookup failed:", szErr);
+      }
       if (!resolvedCityId) {
         try {
           const zRows = await sql<{ city_id: string }>`select city_id from zones where id = ${built.zoneId} limit 1`;
           resolvedCityId = zRows[0]?.city_id ?? "";
-        } catch {}
+        } catch (zErr) {
+          console.warn("[CustomerOrders] zones fallback lookup failed:", zErr);
+        }
       }
       if (!resolvedCityId) {
-        const rstCityRows = await sql<{ city_id: string | null }>`select city_id from restaurants where id = ${built.restaurantId} limit 1`.catch(() => []);
+        const rstCityRows = await sql<{ city_id: string | null }>`select city_id from restaurants where id = ${built.restaurantId} limit 1`.catch((rstErr) => {
+          console.warn("[CustomerOrders] restaurant city lookup failed:", rstErr);
+          return [];
+        });
         resolvedCityId = rstCityRows[0]?.city_id ?? "del";
       }
       const payload = {

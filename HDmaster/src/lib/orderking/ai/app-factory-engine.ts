@@ -1052,7 +1052,9 @@ export async function fetchOrders(): Promise<OrderItem[]> {
       const data = await res.json();
       if (Array.isArray(data)) return data;
     }
-  } catch (_e) {}
+  } catch (err) {
+    console.warn("[AppFactoryTemplate] fetchOrders failed:", err);
+  }
   return [];
 }
 

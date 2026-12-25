@@ -1059,7 +1059,10 @@ export async function executeTool(
       requirePermission(ws.ctx, "view_finance");
       const { getWeeklyCycle, calculateRestaurantWeeklySettlement } = await import("../finance/weekly-settlement.ts");
       const cycle = getWeeklyCycle();
-      const rest = (await q.getRestaurant(ws.ctx, id).catch(() => null)) as Record<string, unknown> | null;
+      const rest = (await q.getRestaurant(ws.ctx, id).catch((err) => {
+        console.warn(`[MasterAI] getRestaurant lookup failed for ${id}:`, err);
+        return null;
+      })) as Record<string, unknown> | null;
       const rows = await (await getSql()).query<{ cnt: number; gross: number }>(
         `SELECT count(*)::int as cnt, coalesce(sum(total_paise), 0)::int as gross FROM orders WHERE org_id=$1 AND restaurant_id=$2 AND status='DELIVERED'`,
         [ws.ctx.orgId, id],

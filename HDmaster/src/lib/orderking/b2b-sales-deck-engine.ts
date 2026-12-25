@@ -174,7 +174,9 @@ export async function getB2BPitchDeckTelemetryCore(): Promise<RealDeckTelemetry>
         SELECT COUNT(*) as count FROM riders WHERE status = 'ACTIVE' AND online = 1
       `;
       activeRiders = Number(riderRows[0]?.count || 0);
-    } catch (_e) {}
+    } catch (riderErr) {
+      console.warn("[B2BSalesDeck] Active riders count query failed:", riderErr);
+    }
 
     if (realOrdersCount > 0) {
       let dispatchTimeSum = 0;

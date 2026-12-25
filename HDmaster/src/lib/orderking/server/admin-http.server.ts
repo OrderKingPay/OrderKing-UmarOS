@@ -335,7 +335,9 @@ export async function handleAdminHttp(
       try {
         const text = await request.text();
         if (text) body = approveSchema.parse(JSON.parse(text));
-      } catch {}
+      } catch (parseErr) {
+        return json({ error: "Invalid approval payload", details: parseErr instanceof Error ? parseErr.message : "Malformed JSON" }, 400);
+      }
       const reason = body.reason || "UmarOS Admin partner onboarding verification approval";
       const result = await q.setRestaurantStatus(ws, rId, "ACTIVE", reason);
       return json({ ok: true, data: result });

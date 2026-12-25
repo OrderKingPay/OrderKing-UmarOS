@@ -56,7 +56,10 @@ export async function handleTravelHttp(
   }
 
   if (request.method === "POST" && url.pathname.includes("/book")) {
-    const body = await request.json().catch(() => null);
+    const body = await request.json().catch((parseErr) => {
+      console.warn("[TravelHTTP] Malformed JSON booking request body:", parseErr);
+      return null;
+    });
     const parsed = travelBookingRequestSchema.safeParse(body);
     if (!parsed.success) {
       return json({ error: "INVALID_TRAVEL_BOOKING", details: parsed.error.flatten() }, 400);

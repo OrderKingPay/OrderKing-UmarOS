@@ -196,14 +196,19 @@ export const sendCustomerTicketReply = createServerFn({ method: "POST" })
       )
     `;
 
+    await sql`
+      update tickets set status = 'WAITING', updated_at = now() where id = ${data.ticketId}
+    `;
     try {
-      await sql`
-        update tickets set status = 'WAITING', updated_at = now() where id = ${data.ticketId}
-      `;
       await sql`
         update support_tickets set status = 'in_progress', updated_at = now() where id = ${data.ticketId}
       `;
-    } catch (_) {}
+    } catch (mirrorErr: unknown) {
+      const code = (mirrorErr as { code?: string } | null)?.code;
+      if (code !== "42P01") {
+        console.warn("[AiSupport] support_tickets mirror update warning:", mirrorErr);
+      }
+    }
 
     return { ok: true, messageId };
   });

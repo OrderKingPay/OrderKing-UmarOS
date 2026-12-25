@@ -35,9 +35,15 @@ export const placeOrderViaHDmaster = createServerFn({ method: "POST" })
     if (built.result.quote.blockers.length) throw new Error(`Order blocked: ${built.result.quote.blockers.join(", ")}`);
     const { baseUrl, token } = hdmasterConfig();
     const sql = await getSql();
-    let zones = await sql<{ city_id: string }>`select city_id from service_zones where id = ${built.zoneId} limit 1`.catch(() => []);
+    let zones = await sql<{ city_id: string }>`select city_id from service_zones where id = ${built.zoneId} limit 1`.catch((err) => {
+      console.warn("[HDmasterOrders] service_zones lookup failed:", err);
+      return [];
+    });
     if (!zones[0]?.city_id) {
-      zones = await sql<{ city_id: string }>`select city_id from zones where id = ${built.zoneId} limit 1`.catch(() => []);
+      zones = await sql<{ city_id: string }>`select city_id from zones where id = ${built.zoneId} limit 1`.catch((err) => {
+        console.warn("[HDmasterOrders] zones fallback lookup failed:", err);
+        return [];
+      });
     }
     if (!zones[0]?.city_id) throw new Error("Delivery zone is not configured.");
     const q = built.result.quote;

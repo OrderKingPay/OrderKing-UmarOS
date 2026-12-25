@@ -44,7 +44,9 @@ export class EnsembleConsensusEngine {
         }
         const directKey = window.localStorage.getItem(`umar_os_apikey_${provider}`);
         if (directKey && directKey.trim().length > 0) return true;
-      } catch {}
+      } catch (credErr) {
+        console.warn("[EnsembleConsensus] Failed reading saved API credentials:", credErr);
+      }
     }
     return false;
   }
