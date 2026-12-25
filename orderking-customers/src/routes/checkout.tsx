@@ -133,7 +133,7 @@ function CheckoutPage() {
     clear,
   } = useCartStore();
   const location = useLocationStore((s) => s.location);
-  const [method, setMethod] = useState<"COD" | "UPI_SANDBOX" | "RAZORPAY_ONLINE" | "KING_PAY" | "DIRECT_UPI">(
+  const [method, setMethod] = useState<"COD" | "RAZORPAY_ONLINE" | "KING_PAY" | "DIRECT_UPI">(
     preferredPaymentMethod ?? "RAZORPAY_ONLINE"
   );
   const [preferredUpiApp, setPreferredUpiApp] = useState<string>("UPI QR");
@@ -283,7 +283,7 @@ function CheckoutPage() {
       }
 
       const placeFinalOrder = async (
-        finalPaymentMethod: "COD" | "UPI_SANDBOX" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI",
+        finalPaymentMethod: "COD" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI",
         razorpayPayment?: RazorpayVerificationInput
       ) => {
         const result =

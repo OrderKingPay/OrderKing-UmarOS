@@ -59,8 +59,8 @@ export const STATUTORY_TAX_RATES = {
   TCS_SGST_BPS: 50, // 0.50%
   TCS_IGST_BPS: 100, // 1.00%
 
-  /** Section 194-O Income Tax Act: 1% Tax Deducted at Source (TDS) on gross sales */
-  TDS_SEC194_O_BPS: 100, // 1.00%
+  /** Section 194-O Income Tax Act: 0.1% Tax Deducted at Source (TDS) on gross sales (Finance Act 2024) */
+  TDS_SEC194_O_BPS: 10, // 0.10%
   /** Section 206AA Income Tax Act: Higher 5% TDS if PAN is missing */
   TDS_SEC194_O_NO_PAN_BPS: 500, // 5.00%
 

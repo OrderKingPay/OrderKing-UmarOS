@@ -336,31 +336,41 @@ export async function executeAutonomousRefundCore(params: {
 }): Promise<AutonomousRefundResult> {
   const { claim, signature, clientIp, merchantIp } = params;
 
-  let sql: any = null;
-  try {
-    sql = await getSql();
-  } catch (_e) { }
-
-  let orderTotalPaise = claim.claimedAmountPaise;
-  let orderStatus = "DELIVERED";
-  let existingRefundCount = 0;
-  let customerTrustScore = 85;
-
-  if (sql) {
-    try {
-      const orderRows = await sql<{ total_paise: number; status: string }>`
-        SELECT coalesce(total_paise, 0)::int as total_paise, status FROM orders WHERE id = ${claim.orderId} LIMIT 1
-      `;
-      if (orderRows.length > 0) {
-        orderTotalPaise = orderRows[0].total_paise;
-        orderStatus = orderRows[0].status;
-      }
-      const refundRows = await sql<{ count: string }>`
-        SELECT count(*)::text as count FROM refunds WHERE order_id = ${claim.orderId}
-      `;
-      existingRefundCount = parseInt(refundRows[0]?.count || "0", 10);
-    } catch (_e) { }
+  // Cryptographic HMAC signature fast-fail BEFORE touching PostgreSQL.
+  const expectedSignature = fraudShield.createRefundClaimSignature(claim);
+  if (!fraudShield.safeCompare(expectedSignature, signature)) {
+    const forgedCheck = fraudShield.validateRefundClaim(claim, signature, {
+      orderTotalPaise: Math.max(1, claim.claimedAmountPaise),
+      orderStatus: "UNKNOWN",
+      customerTrustScore: 0,
+      existingRefundCount: 0,
+      clientIp,
+      merchantIp,
+    });
+    return {
+      ok: false,
+      status: "REJECTED",
+      reason: forgedCheck.reason || "Cryptographic signature mismatch on refund claim. Claim intercepted as forged.",
+      code: forgedCheck.valid ? "SIGNATURE_VERIFICATION_FAILED" : forgedCheck.code,
+      amountInr: 0,
+      claimId: claim.claimId,
+    };
   }
+
+  const sql = await getSql();
+  const orderRows = await sql<{ total_paise: number; status: string }>`
+    SELECT coalesce(total_paise, 0)::int as total_paise, status FROM orders WHERE id = ${claim.orderId} LIMIT 1
+  `;
+  if (orderRows.length === 0) {
+    throw new Error(`Order ${claim.orderId} not found for refund adjudication.`);
+  }
+  const orderTotalPaise = orderRows[0].total_paise;
+  const orderStatus = orderRows[0].status;
+  const refundRows = await sql<{ count: string }>`
+    SELECT count(*)::text as count FROM refunds WHERE order_id = ${claim.orderId}
+  `;
+  const existingRefundCount = parseInt(refundRows[0]?.count || "0", 10);
+  const customerTrustScore = 85;
 
   // Validate with Anti-Fraud Shield
   const validation = fraudShield.validateRefundClaim(claim, signature, {
@@ -484,7 +494,19 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
   let sql: any = null;
   try {
     sql = await getSql();
-  } catch (_e) { }
+  } catch (err) {
+    console.error("[UmarOS Console] Failed to connect to PostgreSQL:", err);
+  }
+  const dbErrorResponse = (title: string, err: unknown): FounderCommandResponse => {
+    const message = err instanceof Error ? err.message : "Database unavailable";
+    console.error(`[UmarOS Console] ${title}:`, err);
+    return {
+      status: "ERROR",
+      title,
+      response: `Database query failed: ${message}`,
+      executionMs: Date.now() - startTime,
+    };
+  };
   const normalized = cmd.toLowerCase();
 
   // 1. Dispatch Command
@@ -508,33 +530,34 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
     let onlineStr = "0";
     let unassignedStr = "0";
 
-    if (sql) {
-      try {
-        const orders = await sql<{ count: string; gmv: string }>`
-          SELECT count(*)::text as count, coalesce(sum(total_paise), 0)::text as gmv
-          FROM orders
-          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
-            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
-        `;
-        const riders = await sql<{ online: string }>`
-          SELECT count(*) filter (where online = 1 or is_online = true or upper(coalesce(status, '')) in ('AVAILABLE', 'ONLINE'))::text as online
-          FROM riders
-          WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
-            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
-        `;
-        const unassigned = await sql<{ count: string }>`
-          SELECT count(*)::text as count
-          FROM orders
-          WHERE upper(coalesce(status, state, '')) in ('PLACED', 'CONFIRMED', 'ACCEPTED', 'PREPARING', 'READY')
-            AND rider_id is null
-            AND UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
-            AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
-        `;
-        orderCount = orders[0]?.count || "0";
-        gmvStr = orders[0]?.gmv || "0";
-        onlineStr = riders[0]?.online || "0";
-        unassignedStr = unassigned[0]?.count || "0";
-      } catch (_e) { }
+    if (!sql) return dbErrorResponse("Platform Operations Pulse (Database)", new Error("PostgreSQL connection unavailable"));
+    try {
+      const orders = await sql<{ count: string; gmv: string }>`
+        SELECT count(*)::text as count, coalesce(sum(total_paise), 0)::text as gmv
+        FROM orders
+        WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+          AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
+      const riders = await sql<{ online: string }>`
+        SELECT count(*) filter (where online = 1 or is_online = true or upper(coalesce(status, '')) in ('AVAILABLE', 'ONLINE'))::text as online
+        FROM riders
+        WHERE UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+          AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
+      const unassigned = await sql<{ count: string }>`
+        SELECT count(*)::text as count
+        FROM orders
+        WHERE upper(coalesce(status, state, '')) in ('PLACED', 'CONFIRMED', 'ACCEPTED', 'PREPARING', 'READY')
+          AND rider_id is null
+          AND UPPER(COALESCE(data_mode, 'REAL')) != 'SIMULATED'
+          AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
+      `;
+      orderCount = orders[0]?.count || "0";
+      gmvStr = orders[0]?.gmv || "0";
+      onlineStr = riders[0]?.online || "0";
+      unassignedStr = unassigned[0]?.count || "0";
+    } catch (err) {
+      return dbErrorResponse("Platform Operations Pulse (Database)", err);
     }
 
     const executionMs = Date.now() - startTime;
@@ -557,18 +580,12 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
 
   // 3. Financial Ledger Double-Entry Audit Command
   if (normalized === "/audit" || normalized.includes("ledger") || normalized.includes("financial audit") || normalized.includes("reconciliation")) {
-    let finance: FinancialAuditResult = {
-      totalOrdersAudited: 0,
-      totalGmvPaise: 0,
-      balancedOrders: 0,
-      discrepancyCount: 0,
-      discrepancyDetails: [],
-      isHealthy: true
-    };
-    if (sql) {
-      try {
-        finance = await auditFinancialIntegrity(sql);
-      } catch (_e) { }
+    if (!sql) return dbErrorResponse("Double-Entry Ledger Integrity Audit", new Error("PostgreSQL connection unavailable"));
+    let finance: FinancialAuditResult;
+    try {
+      finance = await auditFinancialIntegrity(sql);
+    } catch (err) {
+      return dbErrorResponse("Double-Entry Ledger Integrity Audit", err);
     }
     const executionMs = Date.now() - startTime;
     return {
@@ -585,11 +602,12 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
 
   // 4. Kitchen Delays Audit Command
   if (normalized === "/kitchens" || normalized.includes("kitchen delay") || normalized.includes("prep sla")) {
-    let breaches: KitchenSlaBreach[] = [];
-    if (sql) {
-      try {
-        breaches = await auditKitchenDelays(sql);
-      } catch (_e) { }
+    if (!sql) return dbErrorResponse("Kitchen SLA Delay Audit", new Error("PostgreSQL connection unavailable"));
+    let breaches: KitchenSlaBreach[];
+    try {
+      breaches = await auditKitchenDelays(sql);
+    } catch (err) {
+      return dbErrorResponse("Kitchen SLA Delay Audit", err);
     }
     const executionMs = Date.now() - startTime;
     return {
@@ -606,16 +624,17 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
 
   // 5. Refunds Status & Anti-Fraud Shield Telemetry Command
   if (normalized === "/refunds" || normalized.includes("refund status") || normalized.includes("auto refunds")) {
+    if (!sql) return dbErrorResponse("Autonomous Refunds Engine & Anti-Fraud Telemetry", new Error("PostgreSQL connection unavailable"));
     let count = 0;
     let amountInr = 0;
-    if (sql) {
-      try {
-        const refunds = await sql<{ count: string; amount: string }>`
-          SELECT count(*)::text as count, coalesce(sum(amount_paise), 0)::text as amount FROM refunds
-        `;
-        count = parseInt(refunds[0]?.count || "0", 10);
-        amountInr = parseInt(refunds[0]?.amount || "0", 10) / 100;
-      } catch (_e) { }
+    try {
+      const refunds = await sql<{ count: string; amount: string }>`
+        SELECT count(*)::text as count, coalesce(sum(amount_paise), 0)::text as amount FROM refunds
+      `;
+      count = parseInt(refunds[0]?.count || "0", 10);
+      amountInr = parseInt(refunds[0]?.amount || "0", 10) / 100;
+    } catch (err) {
+      return dbErrorResponse("Autonomous Refunds Engine & Anti-Fraud Telemetry", err);
     }
     const shieldReport = fraudShield.getAuditReport();
     const executionMs = Date.now() - startTime;
@@ -651,14 +670,15 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
 
   // 7. Multimodal Visual Proof Audit Command (Real DB backed)
   if (normalized === "/vision" || normalized.includes("vision audit") || normalized.includes("photo proof")) {
+    if (!sql) return dbErrorResponse("Visual Proof Audit", new Error("PostgreSQL connection unavailable"));
     let proofCount = 0;
-    if (sql) {
-      try {
-        const rows = await sql<{ count: string }>`
-          SELECT count(*)::text as count FROM rider_documents
-        `;
-        proofCount = parseInt(rows[0]?.count || "0", 10);
-      } catch (_e) { }
+    try {
+      const rows = await sql<{ count: string }>`
+        SELECT count(*)::text as count FROM rider_documents
+      `;
+      proofCount = parseInt(rows[0]?.count || "0", 10);
+    } catch (err) {
+      return dbErrorResponse("Visual Proof Audit", err);
     }
     const executionMs = Date.now() - startTime;
     return {
@@ -676,20 +696,21 @@ export async function runFounderConsoleCommandCore(payload: { command: string; m
 
   // 7. Operations Throughput & SLA Curves Command (Real PostgreSQL backed)
   if (normalized === "/charts" || normalized === "/chart" || normalized.includes("throughput curve") || normalized.includes("sla performance")) {
+    if (!sql) return dbErrorResponse("Operational Throughput & SLA Analytics", new Error("PostgreSQL connection unavailable"));
     let last24hOrders = 0;
     let deliveredOrders = 0;
-    if (sql) {
-      try {
-        const rows = await sql<{ total_24h: string; delivered_24h: string }>`
-          SELECT
-            count(*)::text as total_24h,
-            count(*) filter (where status = 'DELIVERED')::text as delivered_24h
-          FROM orders
-          WHERE created_at >= now() - interval '24 hours'
-        `;
-        last24hOrders = parseInt(rows[0]?.total_24h || "0", 10);
-        deliveredOrders = parseInt(rows[0]?.delivered_24h || "0", 10);
-      } catch (_e) { }
+    try {
+      const rows = await sql<{ total_24h: string; delivered_24h: string }>`
+        SELECT
+          count(*)::text as total_24h,
+          count(*) filter (where status = 'DELIVERED')::text as delivered_24h
+        FROM orders
+        WHERE created_at >= now() - interval '24 hours'
+      `;
+      last24hOrders = parseInt(rows[0]?.total_24h || "0", 10);
+      deliveredOrders = parseInt(rows[0]?.delivered_24h || "0", 10);
+    } catch (err) {
+      return dbErrorResponse("Operational Throughput & SLA Analytics", err);
     }
     const executionMs = Date.now() - startTime;
     return {

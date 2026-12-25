@@ -245,14 +245,14 @@ describe("E2E 10x Simulated Transaction Runs: Flights, Trains, and Food Quality 
         expect(taxSplit.lineItems.food.itcEligible).toBe(false);
         expect(taxSplit.lineItems.food.cgstPaise + taxSplit.lineItems.food.sgstPaise).toBe(taxSplit.foodGstPaise);
 
-        // Step 6: Verify Section 52 TCS (1%) & Section 194-O TDS (1%) Withholding
+        // Step 6: Verify Section 52 TCS (1%) & Section 194-O TDS (0.1%) Withholding
         const withholding = calculateStatutoryWithholding({
           grossSalesPaise: order.totalPaise,
           hasValidPan: true,
           isInterstate: false,
         });
         expect(withholding.tcsSection52Paise).toBe(withholding.tcsCgstPaise + withholding.tcsSgstPaise);
-        expect(withholding.tdsSection194OPaise).toBe(Math.round(order.totalPaise * 0.01));
+        expect(withholding.tdsSection194OPaise).toBe(Math.round(order.totalPaise * 0.001));
         expect(withholding.hasValidPan).toBe(true);
 
         // Step 7: Verify Rider Payout (enforcing ₹35.00 base floor)

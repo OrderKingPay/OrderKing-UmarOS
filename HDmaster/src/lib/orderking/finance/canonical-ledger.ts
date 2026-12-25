@@ -504,7 +504,7 @@ export class CanonicalLedger {
     restaurantId: string;
     idempotencyKey: string;
     orderRiskContext?: OrderRiskContext;
-    paymentMethod?: "COD" | "DIRECT_UPI" | "NPCI_UPI" | "KING_PAY" | "RAZORPAY_ONLINE" | "UPI_SANDBOX";
+    paymentMethod?: "COD" | "DIRECT_UPI" | "NPCI_UPI" | "KING_PAY" | "RAZORPAY_ONLINE";
     riderId?: string;
     customerId?: string;
     isThreatZone?: boolean;
@@ -977,12 +977,30 @@ export class CanonicalLedger {
     
     let prevHash = "0000000000000000000000000000000000000000000000000000000000000000";
 
+    const txIds = txList.map((tx: any) => tx.transaction_id).filter(Boolean);
+    const entriesByTx = new Map<string, any[]>();
+    if (txIds.length > 0) {
+      const allEntryRows = await sql.query<any>(
+        "SELECT * FROM ledger_entries WHERE transaction_id = ANY($1::text[])",
+        [txIds]
+      );
+      for (const e of allEntryRows) {
+        const key = String(e.transaction_id);
+        let bucket = entriesByTx.get(key);
+        if (!bucket) {
+          bucket = [];
+          entriesByTx.set(key, bucket);
+        }
+        bucket.push(e);
+      }
+    }
+
     for (const tx of txList) {
       if (tx.previous_hash !== prevHash) {
         return { isValid: false, totalTransactions: txList.length, tamperedTxId: tx.transaction_id };
       }
-      
-      const entryRows = await sql.query<any>("SELECT * FROM ledger_entries WHERE transaction_id = $1", [tx.transaction_id]);
+
+      const entryRows = entriesByTx.get(String(tx.transaction_id)) ?? [];
       const entries = entryRows.map((e: any) => ({ account: e.account, direction: e.direction, amountPaise: parseInt(e.amount_paise), entityId: e.entity_id }));
 
       const canonicalPayload = JSON.stringify({

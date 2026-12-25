@@ -975,7 +975,7 @@ export const updateRestaurantProfile = createServerFn({ method: "POST" })
         throw new Error("Please enter a valid 15-character GSTIN, or leave blank if turnover is under ₹20 Lakhs.");
       }
 
-      // Zomato Parity 1 km Geofence Enforcement:
+      // Strict 1 km Geofence Enforcement:
       // Once an outlet is UNDER_REVIEW or VERIFIED, map pin adjustments are constrained to within 1 km (1,000 m).
       if (
         data.lat !== undefined &&

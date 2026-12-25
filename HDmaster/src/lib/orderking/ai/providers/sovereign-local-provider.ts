@@ -143,27 +143,15 @@ export class SovereignLocalProvider implements AIProvider {
     };
   }
 
-  async generateCode(input: CodeRequest): Promise<CodeResponse> {
-    const boilerplates: Record<string, string> = {
-      typescript: `// Local rule fallback (${this.id}) stub — configure external LLM key for synthesis\nexport function validateInput(data: unknown): boolean {\n  return Boolean(data);\n}\n`,
-      sql: `-- Configure external LLM key for SQL generation\nSELECT id, status FROM orders LIMIT 50;\n`,
-      python: `# Configure external LLM key for Python generation\ndef validate_event(event):\n    return bool(event)\n`,
-    };
-
-    return {
-      provider: this.name,
-      model: "local-core",
-      code: boilerplates[input.language] || `// Local template (${this.id}) for ${input.language}\n`,
-      explanation: "Static local fallback template; configure a cloud LLM API key for code synthesis.",
-      dependencies: [],
-    };
+  async generateCode(_input: CodeRequest): Promise<CodeResponse> {
+    throw new Error(
+      "EXTERNAL_AI_PROVIDER_REQUIRED: Configure GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY in Settings for code generation.",
+    );
   }
 
-  async generateStructuredOutput<T>(input: StructuredRequest): Promise<T> {
-    const result: Record<string, unknown> = {};
-    for (const key of Object.keys(input.schema)) {
-      result[key] = "";
-    }
-    return result as T;
+  async generateStructuredOutput<T>(_input: StructuredRequest): Promise<T> {
+    throw new Error(
+      "EXTERNAL_AI_PROVIDER_REQUIRED: Configure GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY in Settings for structured JSON extraction.",
+    );
   }
 }

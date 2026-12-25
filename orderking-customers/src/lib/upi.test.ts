@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isPlausibleVpa } from "./upi.ts";
 
-describe("upi sandbox vpa", () => {
+describe("upi vpa", () => {
   it("accepts a typical VPA shape", () => {
     assert.equal(isPlausibleVpa("hasan@okaxis"), true);
   });

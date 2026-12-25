@@ -32,9 +32,10 @@ export type SupportedUPIApp =
  * Direct NPCI VPAs: 0.0% MDR settlement to primary merchant accounts
  */
 export const PRIMARY_FOUNDER_VPA = "orderking@ybl";
-const _envFallbackVpa =
-  (typeof process !== "undefined" && process.env?.FOUNDER_UPI_VPA?.trim()) ||
-  PRIMARY_FOUNDER_VPA;
+const _runtimeProcess = (
+  globalThis as { process?: { env?: Record<string, string | undefined> } }
+).process;
+const _envFallbackVpa = _runtimeProcess?.env?.FOUNDER_UPI_VPA?.trim() || PRIMARY_FOUNDER_VPA;
 export const SECONDARY_FOUNDER_VPA = _envFallbackVpa;
 
 export const SUPPORTED_FOUNDER_VPAS = [

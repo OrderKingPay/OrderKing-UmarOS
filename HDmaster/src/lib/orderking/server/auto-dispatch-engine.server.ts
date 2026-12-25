@@ -146,7 +146,9 @@ export async function runAlgorithmicAutoDispatch(evaluationDate: Date = new Date
               ${Math.round(bestDistance * 1000)}, ${etaMinutes * 60}, 'ACCEPTED', NOW(), NOW(), ${parseFloat(bestDistance.toFixed(2))}
             )
             ON CONFLICT DO NOTHING
-          `.catch(() => {});
+          `.catch((err) => {
+            console.warn("[AutoDispatch] dispatch_assignments insert warning:", err instanceof Error ? err.message : err);
+          });
 
           // Track the rider capacity locally in loop
           const riderRef = availableRiders.find(r => r.id === bestRiderId);

@@ -43,7 +43,7 @@ const makeLine = (unitPaise: number, quantity = 1, available = true): PricedCart
 function verifyOrderPaymentSecurity(params: {
   userId: string;
   idempotencyKey: string;
-  paymentMethod: "COD" | "KING_PAY" | "RAZORPAY_ONLINE" | "UPI_SANDBOX";
+  paymentMethod: "COD" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI";
   serverQuoteTotalPaise: number;
   tipPaise: number;
   walletBalancePaise?: number;
@@ -59,7 +59,7 @@ function verifyOrderPaymentSecurity(params: {
 }): {
   status: "DUPLICATE_ORDER" | "VERIFIED";
   finalTotalPaise: number;
-  paymentStatus: "pending_collection" | "wallet_paid" | "paid" | "sandbox_paid";
+  paymentStatus: "pending_collection" | "wallet_paid" | "paid" | "awaiting_verification";
 } {
   if (!params.idempotencyKey || params.idempotencyKey.trim().length < 8) {
     throw new Error("A valid idempotency key is required.");
@@ -83,7 +83,7 @@ function verifyOrderPaymentSecurity(params: {
             ? "wallet_paid"
             : params.paymentMethod === "RAZORPAY_ONLINE"
               ? "paid"
-              : "sandbox_paid",
+              : "awaiting_verification",
     };
   }
 
@@ -135,7 +135,7 @@ function verifyOrderPaymentSecurity(params: {
   }
 
   params.seenOrderIdempotencyKeys.add(orderIdemComposite);
-  return { status: "VERIFIED", finalTotalPaise, paymentStatus: "sandbox_paid" };
+  return { status: "VERIFIED", finalTotalPaise, paymentStatus: "awaiting_verification" };
 }
 
 /**

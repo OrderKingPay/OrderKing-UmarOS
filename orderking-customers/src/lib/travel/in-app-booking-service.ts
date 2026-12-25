@@ -543,35 +543,11 @@ export function searchTrainQuotes(
   });
 }
 
-export function generateBusSeats(baseFarePaise: number): BusSeatBerth[] {
-  const seats: BusSeatBerth[] = [];
-  // 12 Lower Berths (L1 to L12)
-  for (let i = 1; i <= 12; i++) {
-    const isWindow = i % 3 === 1 || i % 3 === 0;
-    seats.push({
-      id: `L${i}`,
-      label: `L${i} (${isWindow ? "Window" : "Aisle"})`,
-      deck: "lower",
-      berthType: "sleeper",
-      isWindow,
-      isAvailable: i !== 3 && i !== 7, // deterministic availability
-      pricePaise: baseFarePaise + (isWindow ? 5000 : 0),
-    });
-  }
-  // 12 Upper Berths (U1 to U12)
-  for (let i = 1; i <= 12; i++) {
-    const isWindow = i % 3 === 1 || i % 3 === 0;
-    seats.push({
-      id: `U${i}`,
-      label: `U${i} (${isWindow ? "Window" : "Aisle"})`,
-      deck: "upper",
-      berthType: "sleeper",
-      isWindow,
-      isAvailable: i !== 5 && i !== 10,
-      pricePaise: baseFarePaise + (isWindow ? 5000 : 0),
-    });
-  }
-  return seats;
+/**
+ * Live bus seat layouts require an authenticated operator/GDS inventory response.
+ */
+export function generateBusSeats(_baseFarePaise: number): BusSeatBerth[] {
+  return [];
 }
 
 /**

@@ -131,7 +131,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     donationPaise?: number;
     lines: CartLineInput[];
     address: { line1: string; area: string; landmark?: string; instructions?: string; label?: string };
-    paymentMethod: "COD" | "UPI_SANDBOX" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI";
+    paymentMethod: "COD" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI";
     razorpayPayment?: RazorpayVerificationInput;
     notes?: string;
     idempotencyKey: string;
@@ -201,8 +201,8 @@ export const placeOrder = createServerFn({ method: "POST" })
     if (production && cfg.marketplace.launchMode !== "live") {
       throw new Error("Order placement is unavailable until HDmaster live mode is connected.");
     }
-    if (production && data.paymentMethod === "UPI_SANDBOX") {
-      throw new Error("Sandbox UPI is not available in production.");
+    if (!["COD", "KING_PAY", "RAZORPAY_ONLINE", "DIRECT_UPI"].includes(data.paymentMethod)) {
+      throw new Error(`Unsupported payment method: ${String(data.paymentMethod)}`);
     }
 
     const sql = await getSql();
@@ -406,9 +406,7 @@ export const placeOrder = createServerFn({ method: "POST" })
           ? "wallet_paid"
           : method === "RAZORPAY_ONLINE"
             ? "paid"
-            : method === "DIRECT_UPI"
-              ? "awaiting_verification"
-              : "sandbox_paid";
+            : "awaiting_verification";
     const addressSnapshot = JSON.stringify({ ...data.address, lat: data.lat, lng: data.lng, zoneId: data.zoneId });
 
     await sql.transaction(async (tx) => {
@@ -458,9 +456,7 @@ export const placeOrder = createServerFn({ method: "POST" })
             ? "KING_PAY"
             : method === "RAZORPAY_ONLINE"
               ? "RAZORPAY"
-              : method === "DIRECT_UPI"
-                ? "NPCI_DIRECT_UPI"
-                : "UPI_SANDBOX";
+              : "NPCI_DIRECT_UPI";
       const paymentRowStatus =
         method === "COD"
           ? "pending"
@@ -468,9 +464,7 @@ export const placeOrder = createServerFn({ method: "POST" })
             ? "wallet_paid"
             : method === "RAZORPAY_ONLINE"
               ? "captured"
-              : method === "DIRECT_UPI"
-                ? "awaiting_verification"
-                : "sandbox_paid";
+              : "awaiting_verification";
       const paymentIdemKey =
         method === "RAZORPAY_ONLINE" && data.razorpayPayment?.razorpayPaymentId
           ? `rzp:${data.razorpayPayment.razorpayPaymentId}`
@@ -491,9 +485,7 @@ export const placeOrder = createServerFn({ method: "POST" })
                   surchargePaise: 0,
                   note: "Direct UPI transfer to OrderKing verified merchant VPA (orderking@ybl)",
                 })
-              : method === "UPI_SANDBOX"
-                ? JSON.stringify({ sandbox: true, note: "Not a real UPI transfer" })
-                : null;
+              : null;
 
       await tx`insert into payments (id, order_id, provider, status, amount_paise, currency, idempotency_key, raw_payload) values (${newId("pay")}, ${orderId}, ${paymentProvider}, ${paymentRowStatus}, ${finalTotalPaise}, ${"INR"}, ${paymentIdemKey}, ${paymentPayload})`;
       if (built.promo) {
@@ -520,9 +512,7 @@ export const placeOrder = createServerFn({ method: "POST" })
           ? "Paid via KingPay wallet."
           : method === "RAZORPAY_ONLINE"
             ? "Verified online payment received."
-            : method === "DIRECT_UPI"
-              ? "Order placed; awaiting direct UPI confirmation to orderking@ybl."
-              : "Marked sandbox-paid.";
+            : "Order placed; awaiting direct UPI confirmation to orderking@ybl.";
     await sql`insert into notifications (id, user_id, title, body, kind, entity_id) values (${newId("ntf")}, ${context.userId}, ${"Order confirmed"}, ${`Order ${publicId} is confirmed. ${paymentConfirmedNote}`}, ${"ORDER_PLACED"}, ${orderId})`;
     await sql`insert into notification_outbox (id, channel, status, payload) values (${newId("nbox")}, ${"sms"}, ${"pending"}, ${JSON.stringify({ reason: "provider_not_connected", event: "ORDER_PLACED", orderId })})`;
     await sql`insert into audit_logs (id, actor_user_id, actor_role, action, entity, entity_id, metadata) values (${newId("aud")}, ${context.userId}, ${"customer"}, ${"order.place"}, ${"order"}, ${orderId}, ${JSON.stringify({ publicId, method })})`;
@@ -540,7 +530,7 @@ export type CreateOrderParams = {
   items?: Array<{ itemId?: string; name: string; quantity: number; unitPricePaise: number; instructions?: string | null }>;
   address?: { line1: string; area: string; landmark?: string; instructions?: string; label?: string; lat?: number; lng?: number };
   addressSnapshot?: any;
-  paymentMethod?: "COD" | "UPI_SANDBOX" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI" | string;
+  paymentMethod?: "COD" | "KING_PAY" | "RAZORPAY_ONLINE" | "DIRECT_UPI" | string;
   paymentStatus?: string;
   totalPaise?: number;
   foodSubtotalPaise?: number;
@@ -580,7 +570,9 @@ export async function createOrder(
           ? "paid"
           : method === "DIRECT_UPI"
             ? "awaiting_verification"
-            : "sandbox_paid");
+            : (() => {
+                throw new Error(`Unsupported payment method: ${String(method)}`);
+              })());
 
   const totalPaise = params.totalPaise ?? params.foodSubtotalPaise ?? 15000;
   const foodSubtotalPaise = params.foodSubtotalPaise ?? totalPaise;

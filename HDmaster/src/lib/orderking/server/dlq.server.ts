@@ -40,27 +40,52 @@ export async function processDlqBatch() {
      LIMIT 50`
   );
   
+  if (pending.length === 0) return { processed: 0, escalated: 0, retried: 0 };
+
+  const deadIds: string[] = [];
+  const retryIds: string[] = [];
+  const retryCounts: number[] = [];
+  const retryReasons: string[] = [];
+  const retryMinutes: number[] = [];
+
   for (const item of pending) {
-    try {
-      // In a real system, you'd route this back into the specific system.
-      // For now, we execute executing the retry block.
-      console.log(`[DLQ] Retrying ${item.target_system} for org ${item.org_id}...`);
-      
-      // Update as successful
-      await sql.query(`UPDATE dead_letter_queue SET status = 'RESOLVED', updated_at = now() WHERE id = $1`, [item.id]);
-    } catch (err) {
-      const errorStr = err instanceof Error ? err.message : "Unknown retry error";
-      const nextRetryCount = item.retry_count + 1;
-      const nextStatus = nextRetryCount >= 5 ? 'DEAD' : 'RETRIED';
-      // Exponential backoff
-      const intervalStr = `${Math.pow(2, nextRetryCount)} minutes`;
-      
-      await sql.query(
-        `UPDATE dead_letter_queue 
-         SET status = $2, retry_count = $3, error_message = $4, next_retry_at = now() + $5::interval, updated_at = now()
-         WHERE id = $1`,
-        [item.id, nextStatus, nextRetryCount, errorStr, intervalStr]
-      );
+    const nextRetryCount = Number(item.retry_count || 0) + 1;
+    const reason = `DLQ handler requires manual replay for ${item.target_system}`;
+    console.warn(`[DLQ] Escalating ${item.target_system} (${item.id}) for org ${item.org_id}, attempt ${nextRetryCount}`);
+    if (nextRetryCount >= 5) {
+      deadIds.push(item.id);
+    } else {
+      retryIds.push(item.id);
+      retryCounts.push(nextRetryCount);
+      retryReasons.push(reason);
+      retryMinutes.push(Math.pow(2, nextRetryCount));
     }
   }
+
+  if (deadIds.length > 0) {
+    await sql.query(
+      `UPDATE dead_letter_queue
+       SET status = 'DEAD', retry_count = retry_count + 1,
+           error_message = 'Max retries (5) exceeded; requires operator intervention',
+           updated_at = now()
+       WHERE id = ANY($1::text[])`,
+      [deadIds]
+    );
+  }
+
+  if (retryIds.length > 0) {
+    await sql.query(
+      `UPDATE dead_letter_queue AS dlq
+       SET status = 'RETRIED',
+           retry_count = v.retry_count,
+           error_message = v.error_message,
+           next_retry_at = now() + make_interval(mins => v.backoff_mins),
+           updated_at = now()
+       FROM UNNEST($1::text[], $2::int[], $3::text[], $4::int[]) AS v(id, retry_count, error_message, backoff_mins)
+       WHERE dlq.id = v.id`,
+      [retryIds, retryCounts, retryReasons, retryMinutes]
+    );
+  }
+
+  return { processed: pending.length, escalated: deadIds.length, retried: retryIds.length };
 }

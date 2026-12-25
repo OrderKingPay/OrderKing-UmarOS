@@ -21,7 +21,6 @@ import {
   buildNPCIUpiIntentUrl,
   isValidVPA,
 } from "@/lib/payments/npci-upi-intent";
-import jsQR from "jsqr";
 
 interface Props {
   isOpen: boolean;
@@ -69,7 +68,7 @@ export function ScanQrModal({
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         const canvas = document.createElement("canvas");
         canvas.width = img.width;
         canvas.height = img.height;
@@ -77,6 +76,7 @@ export function ScanQrModal({
         if (!ctx) return;
         ctx.drawImage(img, 0, 0, img.width, img.height);
         const imageData = ctx.getImageData(0, 0, img.width, img.height);
+        const { default: jsQR } = await import("jsqr");
         const code = jsQR(imageData.data, imageData.width, imageData.height);
         if (code && code.data) {
           const raw = code.data.trim();

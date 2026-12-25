@@ -103,7 +103,7 @@ export async function syncAcceptedDeliveryAndOtp(
     baseFarePaise?: number;
     distanceRatePaise?: number;
   },
-): Promise<{ deliveryId: string; otp: string; payoutPaise: number; dataMode: "LIVE" | "SIMULATED" }> {
+): Promise<{ deliveryId: string; otp: string; payoutPaise: number; dataMode: "LIVE" }> {
   const oRows = await tx.query<{
     id: string;
     public_id: string | null;
@@ -220,8 +220,10 @@ export async function syncAcceptedDeliveryAndOtp(
   }
 
   const rawMode = String(o.data_mode || "").trim().toUpperCase();
-  const normalizedDataMode: "LIVE" | "SIMULATED" =
-    rawMode === "SIMULATED" || rawMode === "SANDBOX" || rawMode === "TEST" ? "SIMULATED" : "LIVE";
+  if (rawMode === "SIMULATED" || rawMode === "SANDBOX" || rawMode === "TEST") {
+    throw new Error(`SIMULATED_DISPATCH_BLOCKED: Live dispatch only accepts LIVE orders (got ${rawMode}).`);
+  }
+  const normalizedDataMode = "LIVE" as const;
   const orderCode = String(o.public_id || o.order_number || o.id);
   const pickupCode = orderCode.replace(/\D/g, "").slice(-4) || orderCode.slice(-4).toUpperCase();
   const paymentMethod = String(o.payment_method || "").toUpperCase();
@@ -315,7 +317,7 @@ export async function syncAcceptedDeliveryAndOtp(
        attempts = 0,
        verified_at = null
      where delivery_otps.verified_at is null`,
-    [deliveryId, params.riderUserId, hash, salt, normalizedDataMode === "SIMULATED" ? finalOtp : null],
+    [deliveryId, params.riderUserId, hash, salt, null],
   );
 
   if (isCod && codAmountPaise > 0) {

@@ -2,7 +2,7 @@ import type { TravelMode, TravelSearchQuery, NormalizedTravelResult, TravelBooki
 import { AmadeusFlightProvider } from "./providers/amadeus-flight-provider.ts";
 import { IrctcTrainProvider } from "./providers/irctc-train-provider.ts";
 import { RedBusProvider } from "./providers/redbus-bus-provider.ts";
-import { LicensedCabProvider } from "./providers/uber-cab-provider.ts";
+import { LicensedCabProvider } from "./providers/licensed-cab-provider.ts";
 
 export interface TravelProvider {
   id: string;

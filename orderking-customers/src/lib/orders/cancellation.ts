@@ -93,7 +93,7 @@ export function calculateRefundDetails(
   const refundDestination: RefundDestination =
     order.paymentMethod === "KING_PAY"
       ? "KINGPAY_WALLET"
-      : order.paymentMethod === "RAZORPAY_ONLINE" || order.paymentMethod === "UPI_SANDBOX"
+      : order.paymentMethod === "RAZORPAY_ONLINE" || order.paymentMethod === "DIRECT_UPI"
         ? "UPI_SOURCE"
         : "KINGPAY_WALLET";
 

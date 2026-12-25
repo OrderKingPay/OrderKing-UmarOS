@@ -221,6 +221,11 @@ export default defineConfig(({ command, isPreview }) => ({
                   "cache-control": "no-cache, no-store, must-revalidate",
                 },
               },
+              "/api/v1/catalog": {
+                headers: {
+                  "cache-control": "public, max-age=15, stale-while-revalidate=60",
+                },
+              },
               "/assets/**": {
                 headers: {
                   "cache-control": "public, max-age=31536000, immutable",

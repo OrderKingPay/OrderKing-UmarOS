@@ -75,7 +75,6 @@ export type ScheduledSlot = {
 
 export type PreferredPaymentMethod =
   | "COD"
-  | "UPI_SANDBOX"
   | "RAZORPAY_ONLINE"
   | "KING_PAY"
   | "DIRECT_UPI";

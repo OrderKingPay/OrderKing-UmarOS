@@ -81,7 +81,7 @@ describe("🇮🇳 CGST Act Section 9(5) Tax Engine (packages/ui/src/tax.ts)", (
 });
 
 describe("🇮🇳 TCS Section 52 (1%) & TDS Section 194-O (1%) Withholding", () => {
-  it("enforces 1% TCS and 1% TDS on merchant sales", () => {
+  it("enforces 1% TCS and 0.1% TDS on merchant sales", () => {
     // Gross sales ₹2,000 (200,000 paise), Restaurant discount ₹200 (20,000 paise)
     // Net taxable supply = ₹1,800 (180,000 paise)
     const withholding = calculateStatutoryWithholding({
@@ -100,9 +100,9 @@ describe("🇮🇳 TCS Section 52 (1%) & TDS Section 194-O (1%) Withholding", ()
     assert.equal(withholding.tcsSgstPaise, 900);
     assert.equal(withholding.tcsIgstPaise, 0);
 
-    // Section 194-O TDS = 1% on 200,000 gross sales = 2,000 paise
-    assert.equal(withholding.tdsSection194OPaise, 2000);
-    assert.equal(withholding.totalWithholdingPaise, 3800);
+    // Section 194-O TDS = 0.1% on 200,000 gross sales = 200 paise
+    assert.equal(withholding.tdsSection194OPaise, 200);
+    assert.equal(withholding.totalWithholdingPaise, 2000);
   });
 
   it("applies Section 206AA penal 5% TDS when PAN is invalid or missing", () => {
@@ -161,8 +161,8 @@ describe("🇮🇳 T+1 Daily Merchant Settlement Engine (Midnight to 10:00 AM Di
     assert.equal(batch.totalGrossSalesPaise, 127000);
     assert.equal(batch.totalNetTaxableSupplyPaise, 122000);
     assert.equal(batch.totalTcsSection52Paise, 1220); // 1% TCS
-    assert.equal(batch.totalTdsSection194OPaise, 1270); // 1% TDS
-    assert.equal(batch.netPayablePaise, 93597);
+    assert.equal(batch.totalTdsSection194OPaise, 127); // 0.1% TDS
+    assert.equal(batch.netPayablePaise, 94740);
   });
 });
 
@@ -188,7 +188,7 @@ describe("🇮🇳 Automated Statutory Credit Note Engine (Section 34 CGST Act)"
     assert.equal(cn.totalGstPaise, 9000); // 18% GST reversal
     assert.equal(cn.totalCreditNoteAmountPaise, 59000);
     assert.equal(cn.tcsReversalPaise, 500); // 1% TCS reversal
-    assert.equal(cn.tdsAdjustmentPaise, 500); // 1% TDS reversal
+    assert.equal(cn.tdsAdjustmentPaise, 50); // 0.1% TDS reversal
     assert.ok(cn.digitalSignatureRef.startsWith("DSC-OK-ECO-"));
   });
 });
@@ -210,8 +210,8 @@ describe("🇮🇳 Section 9(5) CGST Dual-Bucket & Unregistered Vendor (<₹20L)
     assert.equal(withholding.tcsRateBps, 0);
     assert.equal(withholding.taxPenaltyPaise, 0); // Zero tax penalty
     assert.equal(withholding.platformRemittanceGstin, "18AFXPH9838M1Z9");
-    assert.equal(withholding.tdsSection194OPaise, 1500); // 1% TDS on ₹1,500 gross sales
-    assert.equal(withholding.totalWithholdingPaise, 1500);
+    assert.equal(withholding.tdsSection194OPaise, 150); // 0.1% TDS on ₹1,500 gross sales
+    assert.equal(withholding.totalWithholdingPaise, 150);
   });
 
   it("settles unregistered food vendors on T+1 with zero TCS and zero food GST deduction", () => {
@@ -240,11 +240,11 @@ describe("🇮🇳 Section 9(5) CGST Dual-Bucket & Unregistered Vendor (<₹20L)
     assert.equal(batch.totalNetTaxableSupplyPaise, 42000);
     assert.equal(batch.totalTcsSection52Paise, 0); // Zero TCS for unregistered vendor u/s 9(5)
     assert.equal(batch.totalSec9_5FoodGstRemittedPaise, 2100); // 5% Food GST remitted by OrderKing under 18AFXPH9838M1Z9
-    assert.equal(batch.totalTdsSection194OPaise, 420); // 1% TDS
+    assert.equal(batch.totalTdsSection194OPaise, 42); // 0.1% TDS
     // Commission 10% = 4,200 paise, 18% GST on Commission = 756 paise. Total deductions = 4200 + 756 + 420 = 5376 paise
     assert.equal(batch.totalCommissionPaise, 4200);
     assert.equal(batch.totalCommissionGstPaise, 756);
-    assert.equal(batch.totalDeductionsPaise, 5376);
-    assert.equal(batch.netPayablePaise, 42000 - 5376); // 36624 paise (Zero 5% Food GST debit to vendor!)
+    assert.equal(batch.totalDeductionsPaise, 4998);
+    assert.equal(batch.netPayablePaise, 42000 - 4998); // 37002 paise (Zero 5% Food GST debit to vendor!)
   });
 });

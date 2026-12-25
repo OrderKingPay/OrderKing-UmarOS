@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSessionUser } from "@/lib/auth/verify.server";
 import { paymentLimiter } from "@/lib/security/rate-limiter";
+import { getSql } from "@/lib/db";
+import { checkDistributedRateLimit } from "@orderking/ui";
 
 export const Route = createFileRoute("/api/razorpay/create-order")({
   server: {
@@ -15,8 +17,16 @@ export const Route = createFileRoute("/api/razorpay/create-order")({
             });
           }
 
-          // Rate limiting protection
-          const rateCheck = paymentLimiter.isAllowed(user.id);
+          // Distributed PostgreSQL rate limiting protection (with bounded memory fallback)
+          const sql = await getSql().catch(() => null);
+          const rateCheck = sql
+            ? await checkDistributedRateLimit(sql, {
+                key: `rzp_create:${user.id}`,
+                maxRequests: 10,
+                windowMs: 60_000,
+                fallbackLimiter: paymentLimiter,
+              })
+            : paymentLimiter.isAllowed(user.id);
           if (!rateCheck.allowed) {
             return new Response(
               JSON.stringify({ error: "Too many payment requests. Please wait a moment." }),

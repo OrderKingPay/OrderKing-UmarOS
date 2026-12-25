@@ -34,24 +34,22 @@ describe("Local Rule Fallback Intelligence Provider", () => {
     expect(res.toolCalls?.[0]?.name).toBe("get_financial_reconciliation");
   });
 
-  it("executes code generation without crashing", async () => {
-    const res = await provider.generateCode({
-      language: "typescript",
-      specification: "Create an order validation check",
-    });
-
-    expect(res.code).toContain("local-fallback");
-    expect(res.provider).toContain("Local Rule Fallback");
+  it("fails closed on code generation when external LLM key is absent", async () => {
+    await expect(
+      provider.generateCode({
+        language: "typescript",
+        specification: "Create an order validation check",
+      }),
+    ).rejects.toThrow(/EXTERNAL_AI_PROVIDER_REQUIRED/);
   });
 
-  it("generates structured output matching requested keys", async () => {
-    const structured = await provider.generateStructuredOutput<{ status: string; id: string }>({
-      schema: { status: "string", id: "string" },
-      prompt: "Extract status",
-    });
-
-    expect(structured.status).toBeDefined();
-    expect(structured.id).toBeDefined();
+  it("fails closed on structured output when external LLM key is absent", async () => {
+    await expect(
+      provider.generateStructuredOutput<{ status: string; id: string }>({
+        schema: { status: "string", id: "string" },
+        prompt: "Extract status",
+      }),
+    ).rejects.toThrow(/EXTERNAL_AI_PROVIDER_REQUIRED/);
   });
 });
 

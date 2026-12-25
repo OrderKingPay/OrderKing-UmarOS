@@ -597,7 +597,7 @@ describe("GUARANTEED FINTECH & SETTLEMENTS SPECIALIST AUDIT (2b420240)", () => {
       assert.strictEqual(taxCalculation.gstr3b.table3_1_a_taxPayablePaise, 990);
     });
 
-    test("verifies Section 52 TCS (1%) and Section 194-O TDS (1%) statutory withholdings", () => {
+    test("verifies Section 52 TCS (1%) and Section 194-O TDS (0.1%) statutory withholdings", () => {
       const grossSalesPaise = 100_000; // ₹1,000.00
       const discountPaise = 10_000;   // ₹100.00
       const netTaxablePaise = 90_000; // ₹900.00
@@ -615,10 +615,10 @@ describe("GUARANTEED FINTECH & SETTLEMENTS SPECIALIST AUDIT (2b420240)", () => {
       assert.strictEqual(withholdingWithPan.tcsCgstPaise, 450); // 0.5% CGST
       assert.strictEqual(withholdingWithPan.tcsSgstPaise, 450); // 0.5% SGST
 
-      // TDS: 1% on gross sales (100,000 * 0.01 = 1,000 paise)
-      assert.strictEqual(withholdingWithPan.tdsSection194OPaise, 1_000);
+      // TDS: 0.1% on gross sales (100,000 * 0.001 = 100 paise)
+      assert.strictEqual(withholdingWithPan.tdsSection194OPaise, 100);
       assert.strictEqual(withholdingWithPan.hasValidPan, true);
-      assert.strictEqual(withholdingWithPan.totalWithholdingPaise, 1_900);
+      assert.strictEqual(withholdingWithPan.totalWithholdingPaise, 1_000);
 
       // Penal rate under Section 206AA: Missing/Invalid PAN -> 5% TDS
       const withholdingNoPan = calculateStatutoryWithholding({
@@ -688,8 +688,8 @@ describe("GUARANTEED FINTECH & SETTLEMENTS SPECIALIST AUDIT (2b420240)", () => {
       const comm = applyTaxBpsPaise(foodNet, commissionBps); // 18,000
       const commGst = applyTaxBpsPaise(comm, STATUTORY_TAX_RATES.COMMISSION_GST_BPS); // 3,240
       const tcs = applyTaxBpsPaise(foodNet, STATUTORY_TAX_RATES.TCS_SEC52_BPS); // 1,200
-      const tds = applyTaxBpsPaise(foodNet, STATUTORY_TAX_RATES.TDS_SEC194_O_BPS); // 1,200
-      const M = foodNet - comm - commGst - tcs - tds; // 96,360
+      const tds = applyTaxBpsPaise(foodNet, STATUTORY_TAX_RATES.TDS_SEC194_O_BPS); // 120
+      const M = foodNet - comm - commGst - tcs - tds; // 97,440
 
       const deliveryFee = 6_500;
       const tip = 3_500;
@@ -703,16 +703,16 @@ describe("GUARANTEED FINTECH & SETTLEMENTS SPECIALIST AUDIT (2b420240)", () => {
       const T_9_5 = applyTaxBpsPaise(foodNet, STATUTORY_TAX_RATES.FOOD_GST_BPS); // 6,000
       const T_srv = commGst + platGst + delGst; // 3,240 + 360 + 1,170 = 4,770
       const T_tcs = tcs; // 1,200
-      const T_tds = tds; // 1,200
+      const T_tds = tds; // 120
 
       // Total debits to bank = foodNet + T_9_5 + deliveryFee + delGst + platformFee + platGst + tip
       const customerBankDebit = foodNet + T_9_5 + deliveryFee + delGst + platformFee + platGst + tip;
       // 120,000 + 6,000 + 6,500 + 1,170 + 2,000 + 360 + 3,500 = 139,530 paise
 
       // Verify double-entry balancing:
-      // Credits = M (96,360) + R (10,000) + P (20,000) + T_9_5 (6,000) + T_srv (4,770) + T_tcs (1,200) + T_tds (1,200)
+      // Credits = M (97,440) + R (10,000) + P (20,000) + T_9_5 (6,000) + T_srv (4,770) + T_tcs (1,200) + T_tds (120)
       const sumCredits = M + R + P + T_9_5 + T_srv + T_tcs + T_tds;
-      // 96,360 + 10,000 + 20,000 + 6,000 + 4,770 + 1,200 + 1,200 = 139,530 paise
+      // 97,440 + 10,000 + 20,000 + 6,000 + 4,770 + 1,200 + 120 = 139,530 paise
 
       assert.strictEqual(customerBankDebit, sumCredits, "Debits must identically equal Credits");
       assert.strictEqual(customerBankDebit - sumCredits, 0, "Variance is strictly zero integer paise");

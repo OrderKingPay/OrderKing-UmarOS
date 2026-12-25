@@ -708,14 +708,22 @@ export async function resolveRestaurantCityAndZone(
   }
 
   if (!resolvedZoneId) {
-    for (const o of outlets) {
-      const oZoneId = o.zone_id ? String(o.zone_id).trim() : "";
-      if (!oZoneId) continue;
-      const zRows = await sql.query<{ id: string; city_id: string }>(`SELECT id, city_id FROM service_zones WHERE id = $1 LIMIT 1`, [oZoneId]);
-      if (zRows[0]) {
-        resolvedZoneId = zRows[0].id;
-        if (!resolvedCityId && zRows[0].city_id) resolvedCityId = zRows[0].city_id;
-        break;
+    const oZoneIds = outlets
+      .map((o) => (o.zone_id ? String(o.zone_id).trim() : ""))
+      .filter(Boolean);
+    if (oZoneIds.length > 0) {
+      const zRows = await sql.query<{ id: string; city_id: string }>(
+        `SELECT id, city_id FROM service_zones WHERE id = ANY($1::text[])`,
+        [oZoneIds]
+      );
+      const zById = new Map(zRows.map((z) => [z.id, z]));
+      for (const oZoneId of oZoneIds) {
+        const match = zById.get(oZoneId);
+        if (match) {
+          resolvedZoneId = match.id;
+          if (!resolvedCityId && match.city_id) resolvedCityId = match.city_id;
+          break;
+        }
       }
     }
   }
@@ -870,15 +878,19 @@ export async function setRestaurantStatus(
       );
     } else {
       let anyValid = false;
+      const outletsMissingCoords: string[] = [];
       for (const outl of existingOutlets) {
         const oLat = typeof outl.lat === "number" ? outl.lat : parseFloat(String(outl.lat ?? ""));
         const oLng = typeof outl.lng === "number" ? outl.lng : parseFloat(String(outl.lng ?? ""));
         if (!Number.isNaN(oLat) && !Number.isNaN(oLng) && oLat >= 6 && oLat <= 38 && oLng >= 68 && oLng <= 98) {
           anyValid = true;
         } else if (hasValidRestCoords) {
-          await sql.query(`update restaurant_outlets set lat=$2, lng=$3 where id=$1`, [outl.id, rLat, rLng]);
+          outletsMissingCoords.push(outl.id);
           anyValid = true;
         }
+      }
+      if (outletsMissingCoords.length > 0) {
+        await sql.query(`update restaurant_outlets set lat=$2, lng=$3 where id = ANY($1::text[])`, [outletsMissingCoords, rLat, rLng]);
       }
       if (!anyValid && !hasValidRestCoords) {
         throw new Error(`Cannot activate restaurant "${rRow?.name || id}": outlet lacks valid geographic coordinates (lat: 6..38, lng: 68..98).`);

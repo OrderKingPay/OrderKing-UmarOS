@@ -311,17 +311,43 @@ export const AutoSettlementEngine = {
       GROUP BY r.id, r.name, r.payout_status, r.bank_account, r.bank_ifsc, r.bank_name, r.payout_vpa, r.commission_bps
     `, [periodEnd]);
 
+    const existingRestKeys = new Set<string>();
+    const restIdemKeys = restaurantStats
+      .filter((s: any) => parseInt(s.total_orders || "0", 10) > 0 && parseInt(s.gross_sales || "0", 10) > 0)
+      .map((s: any) => `stl_daily_rest_${s.restaurant_id}_${cycle.cycleId}`);
+    if (restIdemKeys.length > 0) {
+      const existingRows = await sql.query<{ idempotency_key: string; status: string }>(
+        `SELECT idempotency_key, status FROM settlement_batches WHERE idempotency_key = ANY($1::text[])`,
+        [restIdemKeys]
+      );
+      for (const row of existingRows) {
+        if (row.status === "PAID" || row.status === "PROCESSING") {
+          existingRestKeys.add(row.idempotency_key);
+        }
+      }
+    }
+
+    const preparedRestBatches: Array<{
+      batchId: string;
+      stat: any;
+      idempotencyKey: string;
+      grossPaise: number;
+      feePaise: number;
+      commissionPaise: number;
+      gstPaise: number;
+      netPayablePaise: number;
+      payoutState: string;
+      destinationMasked: string;
+      escalationReason: string | null;
+    }> = [];
+
     for (const stat of restaurantStats) {
       const deliveredCount = parseInt(stat.total_orders || "0", 10);
       const grossSalesPaise = parseInt(stat.gross_sales || "0", 10);
       if (deliveredCount === 0 || grossSalesPaise <= 0) continue;
 
       const idempotencyKey = `stl_daily_rest_${stat.restaurant_id}_${cycle.cycleId}`;
-      const existing = await sql.query<any>(
-        `SELECT id, batch_id, status FROM settlement_batches WHERE idempotency_key = $1 LIMIT 1`,
-        [idempotencyKey]
-      );
-      if (existing.length > 0 && (existing[0].status === "PAID" || existing[0].status === "PROCESSING")) {
+      if (existingRestKeys.has(idempotencyKey)) {
         continue;
       }
 
@@ -379,38 +405,64 @@ export const AutoSettlementEngine = {
       const batchId = `stl-dly-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
       const destinationMasked = stat.payout_vpa || (stat.bank_account ? `A/C ${String(stat.bank_account).slice(-4)}` : "NO_BANK_DETAILS");
 
+      preparedRestBatches.push({
+        batchId,
+        stat,
+        idempotencyKey,
+        grossPaise: settlement.grossSalesPaise,
+        feePaise: settlement.tcsDeductionPaise + settlement.tdsDeductionPaise + settlement.paymentGatewayFeePaise + settlement.gstOnPgFeePaise,
+        commissionPaise: settlement.platformCommissionPaise,
+        gstPaise: settlement.gstOnCommissionPaise,
+        netPayablePaise,
+        payoutState,
+        destinationMasked,
+        escalationReason,
+      });
+    }
+
+    if (preparedRestBatches.length > 0) {
       await sql.query(`
         INSERT INTO settlement_batches (
           id, batch_id, org_id, party_type, entity_type, party_id, entity_id, party_name,
           period_start, period_end, gross_paise, gross_amount_paise, fee_paise, deductions_paise,
           commission_paise, gst_paise, net_paise, net_payout_paise, payable_paise,
           status, state, idempotency_key, payout_upi_or_account_number, attempts_count, reason, notes, created_at, updated_at
-        ) VALUES (
-          $1, $1, 'default', 'RESTAURANT', 'RESTAURANT', $2, $2, $3,
-          $4::timestamptz, $5::timestamptz, $6, $6, $7, $7,
-          $8, $9, $10, $10, $10,
-          $11, $11, $12, $13, 0, $14, $14, NOW(), NOW()
         )
+        SELECT
+          v.batch_id, v.batch_id, 'default', 'RESTAURANT', 'RESTAURANT', v.party_id, v.party_id, v.party_name,
+          $1::timestamptz, $2::timestamptz, v.gross_paise, v.gross_paise, v.fee_paise, v.fee_paise,
+          v.commission_paise, v.gst_paise, v.net_paise, v.net_paise, v.net_paise,
+          v.status, v.status, v.idempotency_key, v.dest, 0, v.reason, v.reason, NOW(), NOW()
+        FROM UNNEST(
+          $3::text[], $4::text[], $5::text[], $6::bigint[], $7::bigint[],
+          $8::bigint[], $9::bigint[], $10::bigint[], $11::text[], $12::text[], $13::text[], $14::text[]
+        ) AS v(batch_id, party_id, party_name, gross_paise, fee_paise, commission_paise, gst_paise, net_paise, status, idempotency_key, dest, reason)
         ON CONFLICT (id) DO UPDATE SET
-          net_paise = $10, net_payout_paise = $10, payable_paise = $10,
-          status = $11, updated_at = NOW()
+          net_paise = EXCLUDED.net_paise,
+          net_payout_paise = EXCLUDED.net_payout_paise,
+          payable_paise = EXCLUDED.payable_paise,
+          status = EXCLUDED.status,
+          updated_at = NOW()
       `, [
-        batchId,
-        stat.restaurant_id,
-        stat.restaurant_name,
         periodStart,
         periodEnd,
-        settlement.grossSalesPaise,
-        settlement.tcsDeductionPaise + settlement.tdsDeductionPaise + settlement.paymentGatewayFeePaise + settlement.gstOnPgFeePaise,
-        settlement.platformCommissionPaise,
-        settlement.gstOnCommissionPaise,
-        netPayablePaise,
-        payoutState,
-        idempotencyKey,
-        destinationMasked,
-        escalationReason,
+        preparedRestBatches.map((b) => b.batchId),
+        preparedRestBatches.map((b) => b.stat.restaurant_id),
+        preparedRestBatches.map((b) => b.stat.restaurant_name),
+        preparedRestBatches.map((b) => b.grossPaise),
+        preparedRestBatches.map((b) => b.feePaise),
+        preparedRestBatches.map((b) => b.commissionPaise),
+        preparedRestBatches.map((b) => b.gstPaise),
+        preparedRestBatches.map((b) => b.netPayablePaise),
+        preparedRestBatches.map((b) => b.payoutState),
+        preparedRestBatches.map((b) => b.idempotencyKey),
+        preparedRestBatches.map((b) => b.destinationMasked),
+        preparedRestBatches.map((b) => b.escalationReason),
       ]);
+    }
 
+    for (const item of preparedRestBatches) {
+      const { stat, batchId, idempotencyKey, netPayablePaise, payoutState } = item;
       if (payoutState.startsWith("ESCALATED")) {
         totalEscalated++;
         continue;
@@ -497,6 +549,38 @@ export const AutoSettlementEngine = {
       GROUP BY rd.id, rd.full_name, rd.payout_upi, rd.bank_account, rd.bank_ifsc, rd.cash_collected_paise
     `, [periodEnd]);
 
+    const existingRiderKeys = new Set<string>();
+    const riderIdemKeys = riderStats
+      .filter((r: any) => {
+        const trips = parseInt(r.total_trips || "0", 10);
+        const gross = parseInt(r.gross_delivery_paise || "0", 10);
+        const net = Math.max(0, gross - parseInt(r.cash_collected_paise || "0", 10));
+        return trips > 0 && gross > 0 && net > 0;
+      })
+      .map((r: any) => `stl_daily_rider_${r.rider_id}_${cycle.cycleId}`);
+    if (riderIdemKeys.length > 0) {
+      const existingRows = await sql.query<{ idempotency_key: string; status: string }>(
+        `SELECT idempotency_key, status FROM settlement_batches WHERE idempotency_key = ANY($1::text[])`,
+        [riderIdemKeys]
+      );
+      for (const row of existingRows) {
+        if (row.status === "PAID" || row.status === "PROCESSING") {
+          existingRiderKeys.add(row.idempotency_key);
+        }
+      }
+    }
+
+    const preparedRiderBatches: Array<{
+      batchId: string;
+      rStat: any;
+      idempotencyKey: string;
+      grossDeliveryPaise: number;
+      netRiderPaise: number;
+      riderPayoutState: string;
+      destinationMasked: string;
+      riderEscalationReason: string | null;
+    }> = [];
+
     for (const rStat of riderStats) {
       const totalTrips = parseInt(rStat.total_trips || "0", 10);
       const grossDeliveryPaise = parseInt(rStat.gross_delivery_paise || "0", 10);
@@ -507,11 +591,7 @@ export const AutoSettlementEngine = {
       if (netRiderPaise <= 0) continue;
 
       const idempotencyKey = `stl_daily_rider_${rStat.rider_id}_${cycle.cycleId}`;
-      const existing = await sql.query<any>(
-        `SELECT id, batch_id, status FROM settlement_batches WHERE idempotency_key = $1 LIMIT 1`,
-        [idempotencyKey]
-      );
-      if (existing.length > 0 && (existing[0].status === "PAID" || existing[0].status === "PROCESSING")) {
+      if (existingRiderKeys.has(idempotencyKey)) {
         continue;
       }
 
@@ -534,35 +614,58 @@ export const AutoSettlementEngine = {
       const batchId = `stl-rdr-${Date.now()}-${globalThis.crypto.randomUUID().slice(0, 6)}`;
       const destinationMasked = rStat.payout_upi || (rStat.bank_account ? `A/C ${String(rStat.bank_account).slice(-4)}` : "NO_UPI_REGISTERED");
 
+      preparedRiderBatches.push({
+        batchId,
+        rStat,
+        idempotencyKey,
+        grossDeliveryPaise,
+        netRiderPaise,
+        riderPayoutState,
+        destinationMasked,
+        riderEscalationReason,
+      });
+    }
+
+    if (preparedRiderBatches.length > 0) {
       await sql.query(`
         INSERT INTO settlement_batches (
           id, batch_id, org_id, party_type, entity_type, party_id, entity_id, party_name,
           period_start, period_end, gross_paise, gross_amount_paise, fee_paise, deductions_paise,
           commission_paise, gst_paise, net_paise, net_payout_paise, payable_paise,
           status, state, idempotency_key, payout_upi_or_account_number, attempts_count, reason, notes, created_at, updated_at
-        ) VALUES (
-          $1, $1, 'default', 'RIDER', 'RIDER', $2, $2, $3,
-          $4::timestamptz, $5::timestamptz, $6, $6, 0, 0,
-          0, 0, $7, $7, $7,
-          $8, $8, $9, $10, 0, $11, $11, NOW(), NOW()
         )
+        SELECT
+          v.batch_id, v.batch_id, 'default', 'RIDER', 'RIDER', v.party_id, v.party_id, v.party_name,
+          $1::timestamptz, $2::timestamptz, v.gross_paise, v.gross_paise, 0, 0,
+          0, 0, v.net_paise, v.net_paise, v.net_paise,
+          v.status, v.status, v.idempotency_key, v.dest, 0, v.reason, v.reason, NOW(), NOW()
+        FROM UNNEST(
+          $3::text[], $4::text[], $5::text[], $6::bigint[], $7::bigint[],
+          $8::text[], $9::text[], $10::text[], $11::text[]
+        ) AS v(batch_id, party_id, party_name, gross_paise, net_paise, status, idempotency_key, dest, reason)
         ON CONFLICT (id) DO UPDATE SET
-          net_paise = $7, net_payout_paise = $7, payable_paise = $7,
-          status = $8, updated_at = NOW()
+          net_paise = EXCLUDED.net_paise,
+          net_payout_paise = EXCLUDED.net_payout_paise,
+          payable_paise = EXCLUDED.payable_paise,
+          status = EXCLUDED.status,
+          updated_at = NOW()
       `, [
-        batchId,
-        rStat.rider_id,
-        rStat.rider_name,
         periodStart,
         periodEnd,
-        grossDeliveryPaise,
-        netRiderPaise,
-        riderPayoutState,
-        idempotencyKey,
-        destinationMasked,
-        riderEscalationReason,
+        preparedRiderBatches.map((b) => b.batchId),
+        preparedRiderBatches.map((b) => b.rStat.rider_id),
+        preparedRiderBatches.map((b) => b.rStat.rider_name),
+        preparedRiderBatches.map((b) => b.grossDeliveryPaise),
+        preparedRiderBatches.map((b) => b.netRiderPaise),
+        preparedRiderBatches.map((b) => b.riderPayoutState),
+        preparedRiderBatches.map((b) => b.idempotencyKey),
+        preparedRiderBatches.map((b) => b.destinationMasked),
+        preparedRiderBatches.map((b) => b.riderEscalationReason),
       ]);
+    }
 
+    for (const item of preparedRiderBatches) {
+      const { rStat, batchId, idempotencyKey, netRiderPaise, riderPayoutState } = item;
       if (riderPayoutState.startsWith("ESCALATED")) {
         totalEscalated++;
         continue;

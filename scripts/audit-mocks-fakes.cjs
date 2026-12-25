@@ -15,7 +15,8 @@ const patterns = [
   { name: 'dummy', regex: /\b(dummy)\b/i },
   { name: 'sample', regex: /\b(sample)\b/i },
   { name: 'lorem', regex: /\b(lorem|ipsum)\b/i },
-  { name: 'todo-fixme', regex: /\b(TODO|FIXME)\b/ }
+  { name: 'todo-fixme', regex: /\b(TODO|FIXME)\b/ },
+  { name: 'upi-sandbox', regex: /\b(UPI_SANDBOX|sandbox_paid|uber-cab-provider)\b/ }
 ];
 
 let found = [];
@@ -26,7 +27,7 @@ function walk(dir) {
     const p = path.join(dir, f);
     if (fs.statSync(p).isDirectory()) {
       if (f !== 'node_modules' && f !== 'dist' && f !== '.git') walk(p);
-    } else if (/\.(tsx|jsx)$/.test(f) && !f.includes('.test.') && !f.includes('tests/')) {
+    } else if (/\.(ts|tsx|jsx)$/.test(f) && !f.includes('.test.') && !f.includes('tests/')) {
       const content = fs.readFileSync(p, 'utf8');
       const lines = content.split('\n');
       lines.forEach((line, idx) => {
@@ -38,8 +39,7 @@ function walk(dir) {
 
         for (const { name, regex } of patterns) {
           if (regex.test(trimmed)) {
-            // Only report if it appears to be inside a string literal or JSX text
-            if (/[>"'`]/.test(trimmed)) {
+            if (name === 'upi-sandbox' || (/\.(tsx|jsx)$/.test(f) && /[>"'`]/.test(trimmed))) {
               found.push({ file: path.relative(process.cwd(), p), line: idx + 1, name, text: trimmed });
               break;
             }
@@ -55,3 +55,4 @@ console.log('Total UI mock/fake/dummy matches found:', found.length);
 found.forEach((m) => {
   console.log(`[${m.name}] ${m.file}:${m.line}: ${m.text.substring(0, 140)}`);
 });
+if (found.length > 0) process.exit(1);
