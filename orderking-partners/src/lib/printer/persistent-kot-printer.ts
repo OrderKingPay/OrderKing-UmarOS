@@ -241,7 +241,9 @@ export class PersistentKotPrinterManager {
     if (this.server?.connected) {
       try {
         this.server.disconnect();
-      } catch { }
+      } catch (err) {
+        console.warn("[KOT Hardware] Bluetooth GATT disconnect error:", err);
+      }
     }
     this.characteristic = null;
     this.server = null;
@@ -379,7 +381,9 @@ export class PersistentKotPrinterManager {
     if (this.wakeLock) {
       try {
         await this.wakeLock.release();
-      } catch { }
+      } catch (err) {
+        console.warn("[KOT Hardware] WakeLock release error:", err);
+      }
       this.wakeLock = null;
       this.isWakeLockHeld = false;
     }
@@ -469,14 +473,18 @@ export class PersistentKotPrinterManager {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
         navigator.vibrate([400, 200, 400, 200, 800]);
-      } catch { }
+      } catch {
+        // Benign: navigator.vibrate is optional depending on kitchen tablet browser
+      }
 
       if (!this.vibrationInterval) {
         this.vibrationInterval = setInterval(() => {
           if (this.isSirenPlaying && typeof navigator !== "undefined" && "vibrate" in navigator) {
             try {
               navigator.vibrate([400, 200, 400, 200, 800]);
-            } catch { }
+            } catch {
+              // Benign: navigator.vibrate is optional depending on kitchen tablet browser
+            }
           }
         }, 2200);
       }
@@ -494,17 +502,17 @@ export class PersistentKotPrinterManager {
 
     try {
       if (this.sirenOsc1) {
-        try { this.sirenOsc1.stop(); } catch { }
+        try { this.sirenOsc1.stop(); } catch { /* Oscillator already stopped */ }
         this.sirenOsc1.disconnect();
         this.sirenOsc1 = null;
       }
       if (this.sirenOsc2) {
-        try { this.sirenOsc2.stop(); } catch { }
+        try { this.sirenOsc2.stop(); } catch { /* Oscillator already stopped */ }
         this.sirenOsc2.disconnect();
         this.sirenOsc2 = null;
       }
       if (this.sirenLfo) {
-        try { this.sirenLfo.stop(); } catch { }
+        try { this.sirenLfo.stop(); } catch { /* LFO already stopped */ }
         this.sirenLfo.disconnect();
         this.sirenLfo = null;
       }
@@ -532,7 +540,9 @@ export class PersistentKotPrinterManager {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
         navigator.vibrate(0);
-      } catch { }
+      } catch {
+        // Benign: navigator.vibrate stop not supported on all desktop browsers
+      }
     }
 
     this.isSirenPlaying = false;
@@ -619,7 +629,9 @@ export class PersistentKotPrinterManager {
             },
           })
         );
-      } catch { }
+      } catch (err) {
+        console.warn("[KOT Hardware] Failed to dispatch auto-print DOM event:", err);
+      }
     }
 
     console.log(
@@ -664,7 +676,9 @@ export class PersistentKotPrinterManager {
         if (this.audioCtx && this.audioCtx.state === "suspended") {
           try {
             await this.audioCtx.resume();
-          } catch { }
+          } catch (err) {
+            console.warn("[KOT Hardware] AudioContext resume on visibility change failed:", err);
+          }
         }
       }
     });

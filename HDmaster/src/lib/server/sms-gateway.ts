@@ -203,7 +203,9 @@ async function sendViaFast2SMS(
     try {
       const parsed = JSON.parse(errText);
       if (parsed.message) extra = `: ${Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message}`;
-    } catch { }
+    } catch (parseErr) {
+      console.warn("[sms-gateway] Fast2SMS error response was not valid JSON:", parseErr instanceof Error ? parseErr.message : parseErr);
+    }
     throw new Error(`Fast2SMS HTTP ${res.status}${extra || `: ${errText}`}`);
   }
 

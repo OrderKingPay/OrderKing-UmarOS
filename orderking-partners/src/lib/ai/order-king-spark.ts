@@ -249,7 +249,7 @@ export class OrderKingSpark {
     const commissionPaidPaise = Math.round((grossSalesPaise * commissionBps) / 10000);
     const servicesGstPaise = Math.round(commissionPaidPaise * 0.18);
     const paymentGatewayFeePaise = Math.round(grossSalesPaise * 0.0184 * 1.18);
-    const tcsDeductionPaise = Math.round(grossSalesPaise * 0.01);
+    const tcsDeductionPaise = Math.round(grossSalesPaise * 0.005);
     const tdsDeductionPaise = Math.round(grossSalesPaise * 0.001);
     const netSettlementPaise = Math.max(
       0,
@@ -492,7 +492,7 @@ export class OrderKingSpark {
     // Statutory Taxes
     const taxableBasePaise = Math.max(0, grossCustomerSpendPaise - merchantFundedDiscountsPaise);
     const gst95RemittedByPlatformPaise = Math.round(taxableBasePaise * 0.05);
-    const tcsSection52Paise = Math.round(taxableBasePaise * 0.01);
+    const tcsSection52Paise = Math.round(taxableBasePaise * 0.005);
     const tdsSection194OPaise = Math.round(taxableBasePaise * 0.001);
 
     const customerDisputeDeductionsPaise = Math.max(0, input?.customerDisputeDeductionsPaise ?? 0);
@@ -519,7 +519,7 @@ export class OrderKingSpark {
 - **Platform Commission (${commissionPctLabel}%)**: **₹${(orderKingPlatformCommissionPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (+ 18% GST on services: ₹${(servicesGstPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}).
 - **Payment Gateway Fee (1.84% + GST)**: **₹${(paymentGatewayFeePaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}**.
 - **Statutory GST Sec 9(5) Remitted**: **₹${(gst95RemittedByPlatformPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** (5% food GST remitted directly under Section 9(5) CGST).
-- **Withholding Statutory Deductions**: TCS Sec 52 (1.0%): **₹${(tcsSection52Paise / 100).toFixed(2)}** · TDS Sec 194-O (0.1%): **₹${(tdsSection194OPaise / 100).toFixed(2)}**.
+- **Withholding Statutory Deductions**: TCS Sec 52 (0.5%): **₹${(tcsSection52Paise / 100).toFixed(2)}** · TDS Sec 194-O (0.1%): **₹${(tdsSection194OPaise / 100).toFixed(2)}**.
 - **Customer Dispute Adjustments**: **-₹${(customerDisputeDeductionsPaise / 100).toFixed(2)}** (${disputeNote}).
 - **Net Bank Payout Accrued**: **₹${(netPayoutAccruedPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}** scheduled for transfer to ${bankSettlementAccount}.`;
 
@@ -913,7 +913,7 @@ How can I assist your kitchen operations today?
     const platformCommissionPaise = Math.round((grossSalesPaise * commissionRateBps) / 10000);
     const servicesGstPaise = Math.round((platformCommissionPaise * 18) / 100);
     const pgFeePaise = Math.round(grossSalesPaise * 0.0184 * 1.18);
-    const tcsPaise = Math.round(grossSalesPaise * 0.01);
+    const tcsPaise = Math.round(grossSalesPaise * 0.005);
     const tdsPaise = Math.round(grossSalesPaise * 0.001);
     const netPartnerPayoutPaise =
       grossSalesPaise -

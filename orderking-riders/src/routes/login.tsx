@@ -48,7 +48,9 @@ function Login() {
           if (parsed?.phone) return String(parsed.phone);
         }
       }
-    } catch { }
+    } catch (err) {
+      console.warn("[RiderLogin] Failed to read prefill from localStorage:", err);
+    }
     return "";
   });
   const [otp, setOtp] = useState("");
@@ -67,7 +69,9 @@ function Login() {
     try {
       localStorage.removeItem("orderking_rider_session");
       document.cookie = "orderking_rider_session=; path=/; max-age=0; SameSite=Lax";
-    } catch {}
+    } catch (err) {
+      console.warn("[RiderLogin] Failed to clear legacy session storage:", err);
+    }
     if (window.location.search.includes("logout")) return;
     let active = true;
     void authClient
@@ -77,7 +81,9 @@ function Login() {
           window.location.href = "/";
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        console.warn("[RiderLogin] Session pre-check failed:", err);
+      });
     return () => {
       active = false;
     };
@@ -102,7 +108,12 @@ function Login() {
           }
         }
       })
-      .catch(() => { });
+      .catch((err: unknown) => {
+        // Ignore expected AbortError when leaving OTP screen or unsupported WebOTP environments
+        if (err instanceof Error && err.name !== "AbortError") {
+          console.warn("[RiderLogin] WebOTP listener ended:", err.message);
+        }
+      });
 
     return () => {
       ac.abort();
@@ -203,7 +214,9 @@ function Login() {
           name: name || "Delivery Partner",
           role: "rider",
         });
-      } catch { }
+      } catch (err) {
+        console.warn("[RiderLogin] Failed to cache local phone session metadata:", err);
+      }
       try {
         localStorage.removeItem("orderking_rider_session");
         document.cookie = "orderking_rider_session=; path=/; max-age=0; SameSite=Lax";

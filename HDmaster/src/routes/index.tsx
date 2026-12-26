@@ -172,7 +172,9 @@ async function loadPlatformSettingBag(sql: any): Promise<Record<string, any>> {
         Object.assign(result, parsed);
       }
     }
-  } catch (_e) {}
+  } catch (err) {
+    console.warn("[HDmaster] Failed to read platform_settings bag:", err);
+  }
 
   try {
     const rows = await sql<{ key: string; value: any }>`
@@ -184,7 +186,12 @@ async function loadPlatformSettingBag(sql: any): Promise<Record<string, any>> {
           typeof r.value === "string" ? JSON.parse(r.value) : r.value;
       }
     }
-  } catch (_e) {}
+  } catch (err) {
+    const code = typeof err === "object" && err !== null && "code" in err ? String((err as { code?: unknown }).code) : "";
+    if (code !== "42P01") {
+      console.warn("[HDmaster] Failed to read umar_os_config:", err);
+    }
+  }
 
   return result;
 }
@@ -214,7 +221,10 @@ async function savePlatformSettingBag(
       ON CONFLICT (org_id)
       DO UPDATE SET settings_json = EXCLUDED.settings_json, updated_at = NOW()
     `;
-  } catch (_e) {}
+  } catch (err) {
+    console.error("[HDmaster] Failed to save platform_settings bag:", err);
+    throw err;
+  }
 
   try {
     const jsonPayload = JSON.stringify(value || {});
@@ -224,7 +234,12 @@ async function savePlatformSettingBag(
       ON CONFLICT (key)
       DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
     `;
-  } catch (_e) {}
+  } catch (err) {
+    const code = typeof err === "object" && err !== null && "code" in err ? String((err as { code?: unknown }).code) : "";
+    if (code !== "42P01") {
+      console.warn("[HDmaster] Failed to sync umar_os_config:", err);
+    }
+  }
 }
 
 export const getUmarOSStats = createServerFn({ method: "GET" })
@@ -572,7 +587,9 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
           AND UPPER(COALESCE(data_label, 'REAL')) != 'SIMULATED'
       `;
       orderCount = Number(orderRes?.[0]?.count || 0);
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[UmarAI] Failed to load live entity counts:", err);
+    }
 
     const liveCounts = {
       users: userCount,
@@ -636,7 +653,10 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
               next: { approvedCount, skippedNoCoords },
             });
           }
-        } catch (_e) {}
+        } catch (err) {
+          console.error("[UmarAI] Restaurant bulk approval failed:", err);
+          throw new Error(err instanceof Error ? err.message : "Restaurant approval query failed");
+        }
       }
 
       if (approvedCount > 0) {
@@ -719,7 +739,10 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
             reason: prompt,
             next: { updatedComm, updatedFee, updatedRain },
           });
-        } catch (_e) {}
+        } catch (err) {
+          console.error("[UmarAI] Platform settings update failed:", err);
+          throw new Error(err instanceof Error ? err.message : "Platform settings update failed");
+        }
       }
 
       const summaryParts: string[] = [];
@@ -858,7 +881,10 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
             items,
             resolvedIds: cur.resolvedIds || [],
           });
-        } catch (_e) {}
+        } catch (err) {
+          console.error("[UmarAI] Operational alert save failed:", err);
+          throw new Error(err instanceof Error ? err.message : "Operational alert persistence failed");
+        }
       }
 
       return {
@@ -1008,7 +1034,9 @@ export const runUmarAiActionFn = createServerFn({ method: "POST" })
             timestamp,
           };
         }
-      } catch (_e) {}
+      } catch (err) {
+        console.warn("[UmarAI] Gemini advisory request failed, falling back to deterministic summary:", err);
+      }
     }
 
     // 8. LIVE OPERATIONS & ENV CAPABILITY STATUS (POSTGRESQL + ENV)
@@ -2139,7 +2167,9 @@ function UmarOSDashboard() {
       try {
         const raw = localStorage.getItem("orderking_saved_trips_v1");
         if (raw) return JSON.parse(raw);
-      } catch (_e) {}
+      } catch (err) {
+        console.warn("[HDmaster] Failed to parse cached saved trips:", err);
+      }
     }
     return [];
   });
@@ -2165,7 +2195,9 @@ function UmarOSDashboard() {
       try {
         const raw = localStorage.getItem("orderking_local_jobs_v1");
         if (raw) return JSON.parse(raw);
-      } catch (_e) {}
+      } catch (err) {
+        console.warn("[HDmaster] Failed to parse cached local jobs:", err);
+      }
     }
     return [];
   });
@@ -2205,7 +2237,9 @@ function UmarOSDashboard() {
           return next;
         });
       }
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to hydrate world settings from localStorage:", err);
+    }
   }, []);
 
   const recordLog = (text: string) => {
@@ -2439,7 +2473,10 @@ function UmarOSDashboard() {
           settings: { items: nextCustom, resolvedIds: nextResolved },
         },
       });
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to persist alert resolution:", err);
+      recordLog("Failed to save alert resolution to database.");
+    }
   };
 
   const handleCreateCustomAlert = async (e: React.FormEvent) => {
@@ -2475,7 +2512,10 @@ function UmarOSDashboard() {
           settings: { items: nextCustom, resolvedIds: resolvedSystemAlertIds },
         },
       });
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to persist new alert:", err);
+      recordLog(`Failed to persist alert "${item.title}" to database.`);
+    }
   };
 
   // Add B2B Lead in World 5 (Saved to PostgreSQL)
@@ -2504,7 +2544,10 @@ function UmarOSDashboard() {
           settings: { leads: nextLeads },
         },
       });
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to persist new B2B lead:", err);
+      recordLog(`Failed to persist B2B lead "${lead.businessName}" to database.`);
+    }
   };
 
   const handleAdvanceLeadStage = async (leadId: string, nextStage: string) => {
@@ -2519,7 +2562,10 @@ function UmarOSDashboard() {
           settings: { leads: nextLeads },
         },
       });
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to update B2B lead stage:", err);
+      recordLog("Failed to save B2B lead stage change to database.");
+    }
   };
 
   // Execute genuine UMAR AI command with live PostgreSQL tool calling
@@ -2564,7 +2610,9 @@ function UmarOSDashboard() {
               "umar_os_10_worlds_settings_v1",
               JSON.stringify(next)
             );
-          } catch (_e) {}
+          } catch (err) {
+            console.warn("[HDmaster] Failed to cache world settings locally:", err);
+          }
           return next;
         });
         recordLog(
@@ -2594,7 +2642,10 @@ function UmarOSDashboard() {
             settings: { history: nextHistory },
           },
         });
-      } catch (_e) {}
+      } catch (err) {
+        console.warn("[HDmaster] Failed to persist UMAR AI command history:", err);
+        recordLog("Failed to persist UMAR AI command history to database.");
+      }
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "Failed to execute directive.";
       const failedEntry = {
@@ -2697,13 +2748,18 @@ function UmarOSDashboard() {
     setNewTripRoute("");
     try {
       localStorage.setItem("orderking_saved_trips_v1", JSON.stringify(next));
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to cache saved trips locally:", err);
+    }
     void saveUmarOsSettingsFn({
       data: {
         worldId: "world_travel_trips",
         settings: { items: next },
       },
-    }).catch(() => {});
+    }).catch((err) => {
+      console.warn("[HDmaster] Failed to persist saved trips:", err);
+      recordLog("Failed to save travel booking reference to database.");
+    });
     recordLog(`Saved travel booking reference: ${trip.pnr} (${trip.mode})`);
   };
 
@@ -2712,13 +2768,18 @@ function UmarOSDashboard() {
     setSavedTrips(next);
     try {
       localStorage.setItem("orderking_saved_trips_v1", JSON.stringify(next));
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to update cached saved trips:", err);
+    }
     void saveUmarOsSettingsFn({
       data: {
         worldId: "world_travel_trips",
         settings: { items: next },
       },
-    }).catch(() => {});
+    }).catch((err) => {
+      console.warn("[HDmaster] Failed to persist trip deletion:", err);
+      recordLog("Failed to persist trip deletion to database.");
+    });
   };
 
   // World 4: Post New Local Job
@@ -2739,13 +2800,18 @@ function UmarOSDashboard() {
     setNewJobSalary("");
     try {
       localStorage.setItem("orderking_local_jobs_v1", JSON.stringify(next));
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to cache local jobs locally:", err);
+    }
     void saveUmarOsSettingsFn({
       data: {
         worldId: "world_local_jobs",
         settings: { items: next },
       },
-    }).catch(() => {});
+    }).catch((err) => {
+      console.warn("[HDmaster] Failed to persist local job:", err);
+      recordLog("Failed to persist local job opening to database.");
+    });
     recordLog(`Posted new partner/rider onboarding listing: ${job.title} (${job.city})`);
   };
 
@@ -2754,13 +2820,18 @@ function UmarOSDashboard() {
     setLocalJobs(next);
     try {
       localStorage.setItem("orderking_local_jobs_v1", JSON.stringify(next));
-    } catch (_e) {}
+    } catch (err) {
+      console.warn("[HDmaster] Failed to update cached local jobs:", err);
+    }
     void saveUmarOsSettingsFn({
       data: {
         worldId: "world_local_jobs",
         settings: { items: next },
       },
-    }).catch(() => {});
+    }).catch((err) => {
+      console.warn("[HDmaster] Failed to persist job deletion:", err);
+      recordLog("Failed to persist job removal to database.");
+    });
     recordLog("Removed job opening from board");
   };
 

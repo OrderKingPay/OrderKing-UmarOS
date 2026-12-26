@@ -177,7 +177,7 @@ export function getDailyTPlus1Cycle(referenceDate = new Date()): DailyTPlus1Cycl
  * Net Payable = (Net Food Sales + Packaging + Platform Reimbursements) 
  *               - (Commission + 18% GST on Commission) 
  *               - (PG Fee + 18% GST on PG Fee) 
- *               - (1% TCS + 1% TDS)
+ *               - (1% TCS + 0.1% TDS)
  *               - (Optional Express 0.5% Early Liquidity Fee + 18% GST)
  */
 export function calculateRestaurantWeeklySettlement(params: {

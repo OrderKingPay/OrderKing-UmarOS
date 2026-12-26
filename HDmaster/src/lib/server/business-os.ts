@@ -59,7 +59,10 @@ export const executeFounderCommandFn = createServerFn({ method: "POST" })
             ws.ctx.userId,
           ]
         );
-      } catch {}
+      } catch (err) {
+        console.error("[BusinessOS] Failed to insert founder_approvals record:", err);
+        throw err;
+      }
     }
     return res;
   });
@@ -86,7 +89,10 @@ export const approveFounderActionFn = createServerFn({ method: "POST" })
         next: gateRes.request ?? { id: data.id, status: "APPROVED" },
         reason: gateRes.message,
       });
-    } catch {}
+    } catch (err) {
+      console.error("[BusinessOS] Failed to persist founder approval:", err);
+      throw err;
+    }
     return gateRes;
   });
 
@@ -111,7 +117,10 @@ export const rejectFounderActionFn = createServerFn({ method: "POST" })
         targetId: data.id,
         reason: data.reason || "Rejected by Founder",
       });
-    } catch {}
+    } catch (err) {
+      console.error("[BusinessOS] Failed to persist founder rejection:", err);
+      throw err;
+    }
     return gateRes;
   });
 

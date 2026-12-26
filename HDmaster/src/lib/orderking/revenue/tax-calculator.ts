@@ -8,12 +8,12 @@
  *    The restaurant does not pay output tax on delivery orders and does NOT collect this tax.
  * 
  * 2. Section 52 CGST Act 2017:
- *    1% Tax Collected at Source (TCS) (0.5% CGST + 0.5% SGST, or 1% IGST) deducted
- *    from net restaurant sales (gross sales minus restaurant-funded discounts).
+ *    0.5% Tax Collected at Source (TCS) (0.25% CGST + 0.25% SGST, or 0.5% IGST) deducted
+ *    from net restaurant sales (CBIC Notification No. 15/2024-CT).
  * 
  * 3. Section 194-O Income Tax Act 1961:
- *    1% Tax Deducted at Source (TDS) deducted on gross sales for registered PANs
- *    (5% if PAN is absent/invalid under Section 206AA). Form 16A issued quarterly.
+ *    0.1% Tax Deducted at Source (TDS) deducted on gross sales for registered PANs
+ *    (5% if PAN is absent/invalid under Section 206AA; Finance Act 2024). Form 16A issued quarterly.
  * 
  * 4. Section 9(1) CGST Act 2017 (SAC 9985):
  *    18% GST on all platform service revenue (commissions, customer platform fees,

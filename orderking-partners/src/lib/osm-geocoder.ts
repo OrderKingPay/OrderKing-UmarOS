@@ -49,7 +49,9 @@ export async function searchRealPlaces(query: string, limit = 6): Promise<GeoSea
         });
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[osm-geocoder] Nominatim forward geocode failed, falling back to Photon:", err);
+  }
 
   // 2. High-reliability fallback: Photon OpenStreetMap geocoding
   try {
@@ -82,7 +84,9 @@ export async function searchRealPlaces(query: string, limit = 6): Promise<GeoSea
         });
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[osm-geocoder] Photon forward geocode failed:", err);
+  }
 
   return [];
 }
@@ -122,7 +126,9 @@ export async function reverseGeocodeReal(lat: number, lng: number): Promise<GeoS
         };
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[osm-geocoder] Nominatim reverse geocode failed, falling back to BigDataCloud:", err);
+  }
 
   // 2. High-reliability fallback: BigDataCloud Reverse Geocoding
   try {
@@ -150,7 +156,9 @@ export async function reverseGeocodeReal(lat: number, lng: number): Promise<GeoS
         };
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("[osm-geocoder] BigDataCloud reverse geocode failed:", err);
+  }
 
   return null;
 }

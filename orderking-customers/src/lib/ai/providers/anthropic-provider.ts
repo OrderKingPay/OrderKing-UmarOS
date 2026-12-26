@@ -211,7 +211,11 @@ export class AnthropicProvider implements AIProvider {
           } else if (parsed.type === "content_block_stop") {
             if (currentToolName) {
               let args = {};
-              try { args = JSON.parse(currentToolArgs); } catch {}
+              try {
+                args = JSON.parse(currentToolArgs);
+              } catch (parseErr) {
+                console.warn("[AnthropicProvider] Failed to parse streamed tool arguments:", parseErr);
+              }
               yield {
                 deltaText: "",
                 toolCalls: [{

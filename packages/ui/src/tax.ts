@@ -13,7 +13,7 @@
  * 2. Section 52 CGST Act 2017:
  *    - 1% Tax Collected at Source (TCS) on net taxable supplies (0.5% CGST + 0.5% SGST or 1% IGST).
  * 3. Section 194-O Income Tax Act 1961:
- *    - 1% Tax Deducted at Source (TDS) on gross sales (100 bps).
+ *    - 0.1% Tax Deducted at Source (TDS) on gross sales (10 bps, Finance Act 2024).
  * 4. T+1 Daily Merchant Settlement:
  *    - Orders completed up to 12:00 Midnight (23:59:59 IST) compiled and tax-deducted.
  *    - Automated bank transfer / UPI payout scheduled for 10:00 AM the following morning (T+1).
@@ -368,7 +368,7 @@ export interface StatutoryWithholdingResultPaise {
   tcsSgstPaise: number;
   tcsIgstPaise: number;
 
-  // Section 194-O TDS (1% on gross sales with PAN, 5% without PAN)
+  // Section 194-O TDS (0.1% on gross sales with PAN, 5% without PAN)
   tdsRateBps: number;
   tdsSection194OPaise: number;
   hasValidPan: boolean;
@@ -415,7 +415,7 @@ export function calculateStatutoryWithholding(
     }
   }
 
-  // 1% TDS under Section 194-O of Income Tax Act (100 bps) with PAN, 500 bps without PAN
+  // 0.1% TDS under Section 194-O of Income Tax Act (10 bps) with PAN, 500 bps without PAN
   const tdsRateBps = hasValidPan
     ? STATUTORY_TAX_RATES.TDS_SEC194_O_BPS
     : STATUTORY_TAX_RATES.TDS_SEC194_O_NO_PAN_BPS;
@@ -488,7 +488,7 @@ export interface TPlus1DailySettlementBatch {
   totalCommissionGstPaise: number; // 18% GST
 
   totalTcsSection52Paise: number; // 1% TCS
-  totalTdsSection194OPaise: number; // 1% TDS
+  totalTdsSection194OPaise: number; // 0.1% TDS
   totalSec9_5FoodGstRemittedPaise: number; // 5% Food GST remitted by platform (NOT debited)
 
   totalDeductionsPaise: number;

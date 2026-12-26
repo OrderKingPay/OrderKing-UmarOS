@@ -1320,7 +1320,7 @@ function WednesdayPayoutReleaseSection() {
             T+1 Daily Automated Payout Release Gateway
           </h2>
           <p className="text-xs text-muted">
-            Daily T+1 settlement reconciliation for deliveries recorded up to 23:59:59 IST with automated RazorpayX IMPS/NEFT/UPI disbursements and Section 9(5) CGST, 1% TCS, 1% TDS.
+            Daily T+1 settlement reconciliation for deliveries recorded up to 23:59:59 IST with automated RazorpayX IMPS/NEFT/UPI disbursements and Section 9(5) CGST, 1% TCS, 0.1% TDS.
           </p>
         </div>
 
@@ -1364,7 +1364,7 @@ function WednesdayPayoutReleaseSection() {
         <div className="flex items-center justify-between border-b border-border/40 pb-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
             <Scale className="size-4 text-orange-400" />
-            Statutory Reconciliation Breakdown (Section 9(5) CGST, 1% TCS, 1% TDS)
+            Statutory Reconciliation Breakdown (Section 9(5) CGST, 1% TCS, 0.1% TDS)
           </span>
           <span className="text-[11px] font-mono text-muted">Integer Paise Precision</span>
         </div>

@@ -164,7 +164,9 @@ async function verifyPhoneOtpChallenge(
           }
         }
       }
-    } catch {}
+    } catch (err) {
+      console.warn("[phone-auth] 2Factor VERIFY3 check failed:", err instanceof Error ? err.message : err);
+    }
   }
 
   if (!isValid) {

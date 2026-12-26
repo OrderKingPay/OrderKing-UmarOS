@@ -103,7 +103,9 @@ export class XAIProvider implements AIProvider {
       let args: Record<string, unknown> = {};
       try {
         args = JSON.parse(c.function.arguments);
-      } catch {}
+      } catch (parseErr) {
+        console.warn("[XAIProvider] Failed to parse tool call arguments:", c.function.name, parseErr);
+      }
       return {
         callId: c.id,
         name: c.function.name,
@@ -206,7 +208,11 @@ export class XAIProvider implements AIProvider {
           if (toolCallBuffers.size > 0) {
             const toolCalls: ToolCall[] = Array.from(toolCallBuffers.values()).map(tc => {
               let parsedArgs = {};
-              try { parsedArgs = JSON.parse(tc.args); } catch {}
+              try {
+                parsedArgs = JSON.parse(tc.args);
+              } catch (parseErr) {
+                console.warn("[XAIProvider] Failed to parse streamed tool call arguments:", tc.name, parseErr);
+              }
               return { callId: tc.id, name: tc.name, arguments: parsedArgs };
             });
             yield { deltaText: "", toolCalls, done: false };
@@ -241,7 +247,11 @@ export class XAIProvider implements AIProvider {
           if (choice.finish_reason === "tool_calls") {
             const toolCalls: ToolCall[] = Array.from(toolCallBuffers.values()).map(tc => {
               let parsedArgs = {};
-              try { parsedArgs = JSON.parse(tc.args); } catch {}
+              try {
+                parsedArgs = JSON.parse(tc.args);
+              } catch (parseErr) {
+                console.warn("[XAIProvider] Failed to parse streamed tool call arguments:", tc.name, parseErr);
+              }
               return { callId: tc.id, name: tc.name, arguments: parsedArgs };
             });
             yield { deltaText: "", toolCalls, done: false };

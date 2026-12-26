@@ -440,7 +440,10 @@ export const placeOrder = createServerFn({ method: "POST" })
         await tx`INSERT INTO kingpay_transactions (id, user_id, amount_paise, type, description) VALUES (${newId("kpt")}, ${context.userId}, ${finalTotalPaise}, 'DEBIT', ${`Order payment for #${publicId}`})`;
       }
 
-      const orderDataMode = built.dataLabel === "SIMULATED" ? "SIMULATED" : "LIVE";
+      if (built.dataLabel === "SIMULATED") {
+        throw new Error("Simulated restaurant listings cannot receive live customer orders.");
+      }
+      const orderDataMode = "LIVE";
       await tx`insert into orders (id, public_id, order_number, user_id, customer_ref, restaurant_id, outlet_id, zone_id, address_snapshot, delivery_address_json, delivery_lat, delivery_lng, status, state, payment_method, payment_status, is_cod, idempotency_key, food_subtotal_paise, food_paise, restaurant_discount_paise, platform_discount_paise, delivery_fee_paise, service_fee_paise, tax_paise, packaging_paise, total_paise, customer_total_paise, commission_bps, commission_paise, restaurant_payable_paise, promotion_id, notes, delivery_otp, data_label, data_mode) values (${orderId}, ${publicId}, ${publicId}, ${context.userId}, ${context.userId}, ${built.restaurantId}, ${built.outletId}, ${built.zoneId}, ${addressSnapshot}, ${addressSnapshot}, ${data.lat}, ${data.lng}, ${initialOrderStatus}, ${initialOrderStatus}, ${method}, ${paymentStatus}, ${method === "COD"}, ${data.idempotencyKey}, ${q.foodSubtotalPaise}, ${q.foodSubtotalPaise}, ${q.restaurantDiscountPaise}, ${q.platformDiscountPaise}, ${q.deliveryFeePaise}, ${q.serviceFeePaise}, ${q.taxPaise}, ${q.packagingPaise}, ${finalTotalPaise}, ${finalTotalPaise}, ${q.commissionBps}, ${q.commissionPaise}, ${q.restaurantPayablePaise}, ${built.promo?.id ?? null}, ${(data.notes ?? "").slice(0, 240)}, ${otp}, ${built.dataLabel}, ${orderDataMode})`;
       for (const line of built.pricedLines) {
         await tx`insert into order_items (id, order_id, item_id, menu_item_id, restaurant_id, variant_id, name_snapshot, name, item_name, quantity, qty, unit_price_paise, unit_paise, addons_snapshot, instructions, line_total_paise) values (${newId("oit")}, ${orderId}, ${line.itemId}, ${line.itemId}, ${built.restaurantId}, ${line.variantId}, ${line.name}, ${line.name}, ${line.name}, ${line.quantity}, ${line.quantity}, ${line.unitPaise}, ${line.unitPaise}, ${JSON.stringify(line.addons)}, ${line.instructions || null}, ${line.unitPaise * line.quantity})`;
@@ -586,7 +589,10 @@ export async function createOrder(
   const deliveryFeePaise = params.deliveryFeePaise ?? 0;
   const zoneId = params.zoneId || "zone_cp";
   const dataLabel = params.dataLabel || "REAL";
-  const dataMode = dataLabel === "SIMULATED" ? "SIMULATED" : "LIVE";
+  if (dataLabel === "SIMULATED") {
+    throw new Error("Simulated order creation is disabled.");
+  }
+  const dataMode = "LIVE";
   const idempotencyKey = params.idempotencyKey || newId("idk");
 
   let resolvedOutletId = params.outletId ?? null;

@@ -408,12 +408,16 @@ export function UmarOsVisualCustomizationStudio({
       if (typeof d.primaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(d.primaryColor)) {
         try {
           engine.updatePaletteColor("primary", d.primaryColor, actor, "Hydrated from PostgreSQL");
-        } catch {}
+        } catch (err) {
+          console.warn("[VisualStudio] Failed to apply hydrated primary color:", err);
+        }
       }
       if (typeof d.secondaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(d.secondaryColor)) {
         try {
           engine.updatePaletteColor("accent", d.secondaryColor, actor, "Hydrated from PostgreSQL");
-        } catch {}
+        } catch (err) {
+          console.warn("[VisualStudio] Failed to apply hydrated accent color:", err);
+        }
       }
       notifyChange();
     }).catch(() => {});
@@ -886,7 +890,7 @@ export function UmarOsVisualCustomizationStudio({
     const foodOrderAmount = 500;
     const grossCommission = (foodOrderAmount * commissionRatePercent) / 100;
     const gstOnCommission = grossCommission * 0.18; // 18% GST on platform services (SAC 9985)
-    const tcsSec52 = foodOrderAmount * 0.01; // 1% TCS
+    const tcsSec52 = foodOrderAmount * 0.005; // 0.5% TCS (CBIC Notif 15/2024)
     const tdsSec194O = foodOrderAmount * 0.001; // 0.1% TDS Sec 194-O
     const promoDiscount = 50; // Reference ₹50 order discount
     const merchantDiscountShare = (promoDiscount * discountCoFundingMerchantPercent) / 100;
@@ -2838,11 +2842,11 @@ export function UmarOsVisualCustomizationStudio({
                     <span className="text-rose-400">-₹{marketplaceSimulation.gstOnCommission.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">1% TCS (Sec 52):</span>
+                    <span className="text-slate-400">0.5% TCS (Sec 52):</span>
                     <span className="text-amber-400">-₹{marketplaceSimulation.tcsSec52.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">1% TDS (Sec 194-O):</span>
+                    <span className="text-slate-400">0.1% TDS (Sec 194-O):</span>
                     <span className="text-amber-400">-₹{marketplaceSimulation.tdsSec194O.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">

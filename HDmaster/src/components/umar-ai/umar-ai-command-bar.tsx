@@ -146,7 +146,9 @@ export function UmarAiCommandBar({ className, onConfigChange }: UmarAiCommandBar
       try {
         const saved = window.localStorage.getItem("umar_os_command_history_v1");
         if (saved) return JSON.parse(saved);
-      } catch { }
+      } catch (err) {
+        console.warn("[UmarAiCommandBar] Failed to read command history from localStorage:", err);
+      }
     }
     return [];
   });
@@ -232,7 +234,9 @@ export function UmarAiCommandBar({ className, onConfigChange }: UmarAiCommandBar
         if (typeof window !== "undefined") {
           window.localStorage.setItem("umar_os_command_history_v1", JSON.stringify(next));
         }
-      } catch { }
+      } catch (err) {
+        console.warn("[UmarAiCommandBar] Failed to save command history to localStorage:", err);
+      }
       return next;
     });
   }, []);
@@ -648,7 +652,9 @@ export function UmarAiCommandBar({ className, onConfigChange }: UmarAiCommandBar
                 setHistory([]);
                 try {
                   window.localStorage.removeItem("umar_os_command_history_v1");
-                } catch { }
+                } catch (err) {
+                  console.warn("[UmarAiCommandBar] Failed to clear command history from localStorage:", err);
+                }
               }}
               className="text-[10px] text-slate-400 hover:text-rose-400"
             >

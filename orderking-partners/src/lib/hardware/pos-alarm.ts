@@ -41,7 +41,9 @@ export async function ringPosAlarm(
     if (audioCtx.state === "suspended") {
       try {
         await audioCtx.resume();
-      } catch {}
+      } catch (err) {
+        console.warn("[ringPosAlarm] AudioContext resume blocked by autoplay policy:", err);
+      }
     }
 
     const now = audioCtx.currentTime;
@@ -80,21 +82,27 @@ export async function ringPosAlarm(
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
         navigator.vibrate([200, 100, 200, 100, 400]);
-      } catch {}
+      } catch {
+        // Benign: vibration API may be unavailable or restricted on desktop browsers
+      }
     }
 
     return new Promise((resolve) => {
       osc.onended = () => {
         try {
           void audioCtx.close();
-        } catch {}
+        } catch {
+          // Benign: AudioContext may already be closed by the timeout fallback
+        }
         resolve();
       };
 
       setTimeout(() => {
         try {
           void audioCtx.close();
-        } catch {}
+        } catch {
+          // Benign: AudioContext already closed in onended handler
+        }
         resolve();
       }, durationMs + 200);
     });

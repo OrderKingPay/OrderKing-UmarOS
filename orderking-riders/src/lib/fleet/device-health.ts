@@ -109,12 +109,16 @@ export function toggleSunlightMode(forceState?: boolean): boolean {
     document.documentElement.classList.add("sunlight-mode");
     try {
       localStorage.setItem("ok_rider_sunlight_mode", "true");
-    } catch {}
+    } catch (err) {
+      console.warn("[device-health] Failed to store sunlight mode preference:", err);
+    }
   } else {
     document.documentElement.classList.remove("sunlight-mode");
     try {
       localStorage.removeItem("ok_rider_sunlight_mode");
-    } catch {}
+    } catch (err) {
+      console.warn("[device-health] Failed to clear sunlight mode preference:", err);
+    }
   }
 
   return next;
